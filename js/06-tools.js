@@ -1579,8 +1579,8 @@ function plausiRun(opt){opt=opt||{};const R=[],E=0.01,f2=v=>(Math.round(v*100)/1
     add(RB,'Rein/Raus/Gespart im Rückblick = Buchungen (eine Quelle)',b);add(RB,'Kopf „übrig“ = Geldfluss = Rein − Raus − Gespart',b2);add(RB,'Am Monatsende noch da setzt sich aus Konten, Budgets und Geplantem zusammen',b3)}
   /* v517: Bericht, Summe-Ansicht und Jahresbilanz rechnen mit derselben Quelle (flowSum): ohne Kontoabgleich, Geplantes nur in Zukunftsmonaten */
   {const RB='Rückblick & Buchungen',b=[],b2=[],b3=[],off0=off,rp0=rpP;try{rpP='Monat';[-1,0].forEach(o=>{const P=period(o);if(P.s.getTime()<histT())return;off=o;
-      const F=flowSum(RX().filter(e=>inP(e,P)&&!isPlan(e))),R=reportData(S.accts.map(a=>a.n));
-      if(Math.abs(R.inc-F.inc)>E)b.push(P.label+' Einnahmen: Bericht '+f2(R.inc)+' statt Buchungen '+f2(F.inc));if(Math.abs(R.out-F.out)>E)b.push(P.label+' Ausgaben: Bericht '+f2(R.out)+' statt Buchungen '+f2(F.out));
+      const F=flowSum(RX().filter(e=>inP(e,P)&&!isPlan(e))),R=reportData(TOT);
+      if(Math.abs(R.inc-F.inc)>E)b.push(P.label+' Einnahmen: Bericht '+f2(R.inc)+' statt Buchungen '+f2(F.inc));if(Math.abs(R.sv-F.sv)>E)b.push(P.label+' Gespart: Bericht '+f2(R.sv)+' statt Buchungen '+f2(F.sv));if(Math.abs(R.out-F.out)>E)b.push(P.label+' Ausgaben: Bericht '+f2(R.out)+' statt Buchungen '+f2(F.out));
       const h=viewSummeM(P),mi=h.match(/Einnahmen<\/span><span class="in">([^<]*)</),mo=h.match(/Ausgaben<\/span><span class="out">([^<]*)</);
       if(mi&&mi[1]!=eur0(F.inc))b2.push(P.label+' Einnahmen: Summe '+mi[1]+' statt '+eur0(F.inc));if(mo&&mo[1]!=eur0(F.out))b2.push(P.label+' Ausgaben: Summe '+mo[1]+' statt '+eur0(F.out))})}finally{off=off0;rpP=rp0}
     {const y=new Date().getFullYear(),D=yearData(y),FY=flowSum(RX().filter(e=>e.t>=new Date(y,0,1).getTime()&&e.t<new Date(y+1,0,1).getTime()&&!isPlan(e)).concat(archIn(new Date(y,0,1).getTime(),new Date(y+1,0,1).getTime())));
