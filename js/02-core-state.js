@@ -53,7 +53,7 @@ function mStart(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);while
 function period(off,start){const P=start||S.start,LW=!start&&S.startLW;let s=mStart(now.getFullYear(),now.getMonth(),start);if(now<s)s=mStart(now.getFullYear(),now.getMonth()-1,start);
   s=mStart(s.getFullYear(),s.getMonth()+off,start);const e=mStart(s.getFullYear(),s.getMonth()+1,start);
   const len=Math.round((e-s)/864e5),idx=off==0?Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-s)/864e5)+1:off<0?len:0;
-  const label=P==1&&!LW?s.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):s.toLocaleDateString('de-DE',{day:'numeric',month:'short'})+' – '+new Date(e-864e5).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+  const label=P==1&&!LW?s.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):s.toLocaleDateString('de-DE',{day:'numeric',month:'short'})+' – '+dayAt(e,-1).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
   /* v460: m = Mitte des Finanzmonats – nach ihm wird der Monat benannt (30.10.–29.11. = November) */const m=new Date(s.getTime()+Math.floor(len/2)*864e5);
   return{s,e,m,len,idx,left:Math.max(len-idx+1,0),label}}
 const pkey=p=>p.s.toISOString().slice(0,10);
@@ -180,6 +180,8 @@ const isSparIn=e=>!!e&&e.type=='in'&&!e.corr&&isVerm(acc(e.b));
 function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr)return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
 /* v520: Neuer Finanzmonat hat begonnen, das Gehalt kommt aber erst in den nächsten Tagen: Budgets zeigen bis dahin den Rest des Vormonats statt des neuen Monatsbudgets */
 /* v525: fundAt = Tag (0 Uhr), an dem die Zuweisung aufs Budget wirksam wird, solange sie aussteht (sonst 0). Bis dahin gilt der Vormonatsrest, der „Monat“ endet dort. */
+/* v532: Kalendertage statt 24-Stunden-Schritte – Sommer-/Winterzeit verschiebt sonst Beschriftungen um einen Tag */
+function dayAt(t,i){const d=new Date(t);d.setDate(d.getDate()+i);return d}
 const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
   const toB=e=>e.type=='tr'&&e.to==b&&!e.corr&&inP(e,p);
@@ -221,7 +223,7 @@ function stat(c){const P=c.p,soll=c.total*Math.min((P.idx||P.len)/P.len,1),over=
 const badge=(s,onbg)=>s.k=='ok'?'':`<span class="badge ${s.k}${onbg?' onb':''}">${I(s.k=='bad'?'alert':'up',13)}${s.txt}</span>`;
 
 function gData(b,c,o=0){let cc=0;const{v}=dayVals([b],o);return{t:Math.round(c.total*100)/100,u:Math.round(c.used*100)/100,s:c.p.s.getTime(),len:c.p.len,idx:c.p.idx,cum:v.map(x=>Math.round((cc+=x)*100)/100)}}
-function gTip(g,d){const today=g.idx>0&&g.idx<=g.len?g.idx:0,dt=new Date(g.s+(d-1)*864e5),soll=g.t*d/g.len,fut=today&&d>today,spent=fut||!g.cum.length?g.u:g.cum[Math.min(d,g.cum.length)-1],diff=soll-spent;
+function gTip(g,d){const today=g.idx>0&&g.idx<=g.len?g.idx:0,dt=dayAt(g.s,d-1),soll=g.t*d/g.len,fut=today&&d>today,spent=fut||!g.cum.length?g.u:g.cum[Math.min(d,g.cum.length)-1],diff=soll-spent;
   return tcHead((d==today?'Heute · ':'Bis ')+dt.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+` · Tag ${d}/${g.len}`)+tcRow('Ausgeben erlaubt',soll,'')+tcRow(fut?'Ausgegeben bis heute':'Ausgegeben',spent,'')+`<span class="tr" style="color:color-mix(in srgb,${diff>=0?'var(--ok)':'var(--bad)'} 80%,var(--bg))">${diff>=0?'Noch im Plan':'Über Plan'} <b>${eur(Math.abs(diff))}</b></span>`+(fut&&soll>g.u?`<span class="tr">Ab heute pro Tag <b>${eur(Math.max(0,(soll-g.u)/(d-today+1)))}</b></span>`:'')}
 /* v301: Füllstand statt Tacho (Variante A „Tank“): Fläche = was übrig ist, gestrichelte Linie = wo der Stand heute sein sollte */
 function tankFx(c,k){const P=c.p||period(0),r=c.total>0?Math.max(0,Math.min(1,c.rest/c.total)):0,pl=1-Math.min((P.idx||P.len)/P.len,1);

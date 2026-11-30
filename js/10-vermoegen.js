@@ -563,7 +563,7 @@ function zinsAt(n,t){const a=acc(n),R=(a.rates||[]).filter(r=>r.p>0).sort((x,y)=
   const r0=new Date(R[0].from+'T00:00').getTime(),from=Math.max(r0,a.baseD||0),end=dayStart(t);if(from>=end)return ZM[k]=0;
   const ev=S.exp.filter(e=>!isPlan(e)&&e.t<end&&(e.b==n||e.to==n)).map(e=>[e.t,((e.type=='in'&&e.b==n)||(e.type=='tr'&&e.to==n))?e.a:-e.a]).sort((x,y)=>x[0]-y[0]);
   const an=ancD(a)&&from>=a.baseD;let p=an?+a.baseVal:(a.start||0),i=0,z=0;for(;i<ev.length&&ev[i][0]<from;i++)if(!an||ev[i][0]>=a.baseD)p+=ev[i][1];
-  for(let d=from;d<end;d+=864e5){const de=d+864e5;while(i<ev.length&&ev[i][0]<de){p+=ev[i][1];i++}const ds=ymd(d+12*36e5);let rate=0;for(const r of R)if(r.from<=ds)rate=r.p;if(p+z>0)z+=(p+z)*rate/36500}
+  /* v532: Kalendertage statt 24-Stunden-Schritte – mit der Winterzeit zählte sonst ein Tag Zinsen zu viel */for(let dd=new Date(from),d=from;d<end;dd.setDate(dd.getDate()+1),d=dd.getTime()){const de=dayAt(d,1).getTime();while(i<ev.length&&ev[i][0]<de){p+=ev[i][1];i++}const ds=ymd(d+12*36e5);let rate=0;for(const r of R)if(r.from<=ds)rate=r.p;if(p+z>0)z+=(p+z)*rate/36500}
   return ZM[k]=Math.round(z*100)/100}
 const rateNow=n=>{const R=(acc(n).rates||[]).filter(r=>r.from<=today()).sort((x,y)=>x.from<y.from?-1:1);return R.length?R[R.length-1].p:0};
 
