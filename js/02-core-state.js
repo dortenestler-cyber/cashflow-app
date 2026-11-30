@@ -179,20 +179,25 @@ let NOWT=Date.now();const isPlan=e=>e.t>Date.now();
 const isSparIn=e=>!!e&&e.type=='in'&&!e.corr&&isVerm(acc(e.b));
 function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr)return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
 /* v520: Neuer Finanzmonat hat begonnen, das Gehalt kommt aber erst in den nächsten Tagen: Budgets zeigen bis dahin den Rest des Vormonats statt des neuen Monatsbudgets */
-function fundWait(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return false;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return false;
-  /* v522: Zuweisung aufs Budget (Umbuchung Konto → Budget) – bis sie wirksam ist (Datum erreicht), gilt der Rest des Vormonats */
+/* v525: fundAt = Tag (0 Uhr), an dem die Zuweisung aufs Budget wirksam wird, solange sie aussteht (sonst 0). Bis dahin gilt der Vormonatsrest, der „Monat“ endet dort. */
+const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
   const toB=e=>e.type=='tr'&&e.to==b&&!e.corr&&inP(e,p);
-  if(S.exp.some(e=>toB(e)&&!isPlan(e)))return false;
-  if(S.exp.some(e=>toB(e)&&isPlan(e)&&e.t<=lim))return true;
+  if(S.exp.some(e=>toB(e)&&!isPlan(e)))return 0;
+  const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim).map(e=>e.t);
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
-  if(R.some(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&d.getTime()>T&&d.getTime()<=lim}))return true;
-  if(R.length)return false;
+  R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&d.getTime()>T&&d.getTime()<=lim)pl.push(d.getTime())});
+  if(pl.length)return dayStart0(Math.min(...pl));
+  if(R.length)return 0;
   /* keine Zuweisung hinterlegt: am Gehalt festmachen (≥ 300 €) */
   const big=e=>e.type=='in'&&!e.corr&&e.a>=300&&inP(e,p)&&!WH(e.b);
-  if(S.exp.some(e=>big(e)&&!isPlan(e)))return false;
-  if(S.startLW)return true;
-  if(S.exp.some(e=>big(e)&&isPlan(e)&&e.t<=lim))return true;
-  return (S.rec||[]).some(r=>{if(r.paused||r.type!='in'||!(r.a>=300)||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&d.getTime()>T&&d.getTime()<=lim})}
+  if(S.exp.some(e=>big(e)&&!isPlan(e)))return 0;
+  const tm=dayStart0(T)+864e5;
+  if(S.startLW)return tm;
+  if(S.exp.some(e=>big(e)&&isPlan(e)&&e.t<=lim))return tm;
+  return (S.rec||[]).some(r=>{if(r.paused||r.type!='in'||!(r.a>=300)||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&d.getTime()>T&&d.getTime()<=lim})?tm:0}
+const fundWait=(p,b)=>!!fundAt(p,b);
+const fundLeft=(p,b)=>{const a=fundAt(p,b);return a?Math.max(1,Math.round((a-dayStart0(Date.now()))/864e5)):0};
 function calc(b,off=0){const p=period(off),L=S.exp.filter(e=>inP(e,p)&&!isPlan(e));
   if(isK(b)){const _a=acc(b),_an=ancD(_a)&&p.e.getTime()>_a.baseD,A=S.exp.filter(e=>e.t<p.e.getTime()&&!isPlan(e)&&(!_an||e.t>=_a.baseD)),sm=(f)=>A.filter(f).reduce((s,e)=>s+e.a,0);
     const bal=(typeof zinsAt=='function'?zinsAt(b,Math.min(p.e.getTime(),Date.now())):0)+(_an?+_a.baseVal:(_a.start||0))+sm(e=>e.type=='in'&&e.b==b)+sm(e=>e.type=='tr'&&e.to==b)-sm(e=>e.type=='out'&&e.b==b)-sm(e=>e.type=='tr'&&e.b==b);
@@ -201,7 +206,7 @@ function calc(b,off=0){const p=period(off),L=S.exp.filter(e=>inP(e,p)&&!isPlan(e
   const out=L.filter(e=>e.type=='out'&&e.b==b).reduce((s,e)=>s+e.a,0),inc=L.filter(e=>e.type=='in'&&e.b==b).reduce((s,e)=>s+e.a,0);
   const trO=L.filter(e=>e.type=='tr'&&e.b==b&&!e.alloc).reduce((s,e)=>s+e.a,0),trI=L.filter(e=>e.type=='tr'&&e.to==b&&!e.alloc).reduce((s,e)=>s+e.a,0);
   const stk=isStock(b);const fw=fundWait(p,b);let carry=0;if(stk){if(p.s.getTime()>S.since)carry=calc(b,off-1).rest}else if((isCarry(acc(b))||fw)&&p.s.getTime()>S.since)carry=Math.max(calc(b,off-1).rest,0);const sa=acc(b),st=(sa.start&&sa.startT===p.s.getTime())?sa.start:0;
-  const total=(fw?0:budFor(b,p))+inc+trI+carry+st,used=out+trO,rest=total-used,tag=stk?0:p.left?Math.max(rest,0)/p.left:0;
+  const total=(fw?0:budFor(b,p))+inc+trI+carry+st,used=out+trO,rest=total-used,tag=stk?0:p.left?Math.max(rest,0)/(fw?Math.min(fundLeft(p,b),p.left):p.left):0;
   return{p,stock:stk,list:L.filter(e=>e.b==b||e.to==b),out,inc,trO,trI,carry,st,total,used,rest,tag,woche:stk?0:Math.min(tag*7,Math.max(rest,0)),pct:stk?0:total?used/total:0}}
 function isStock(b){if(!b||isK(b))return false;const a=S.accts.find(x=>x.n==b);return a&&a.stufe?a.stufe=='sparen':/sinking/i.test(b)}
 const zone=p=>p<.6?'var(--ok)':p<.85?'var(--warn)':'var(--bad)';

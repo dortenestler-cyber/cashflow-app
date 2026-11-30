@@ -24,10 +24,10 @@ const EXTRA=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(a=
   if(k)S.exp.push({id:uid(),type:'out',b:k.n,c:'Sonstiges',a:5000,n:'Plausi ins Minus',t:t(0)});})()`;
 
 /* Stufe 2: dieselbe Zahl an jedem Ort – Heute gegen calc() */
-const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .view')||document.body).innerText,R=[],B='Konten & Budgets · Heute',P=period(0),T=new Date().setHours(0,0,0,0),left=Math.max(P.left||1,1);
+const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .view')||document.body).innerText,R=[],B='Konten & Budgets · Heute',P=period(0),T=new Date().setHours(0,0,0,0),HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1);
   const after=l=>{const m=v.match(new RegExp(l+'\\\\s*\\\\n\\\\s*([^\\\\n]+)'));return m?m[1].trim():null};
   const sp=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)),tot=sp.reduce((s,b)=>s+calc(b).rest,0);
-  const FU=expV(Date.now(),P.e.getTime()).filter(e=>e.t>Date.now()&&inP(e,P)&&!e.corr);/* v501: Geplantes bis Monatsende ist reserviert */const frei=sp.reduce((s,b)=>{const c=calc(b),td=S.exp.filter(e=>e.type=='out'&&e.b==b&&!e.corr&&e.t>=T&&e.t<=Date.now()&&inP(e,P)).reduce((x,e)=>x+e.a,0),pl=FU.filter(e=>e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))).reduce((x,e)=>x+(+e.a||0),0),d=Math.max(0,c.rest-pl+td)/left;return s+d-td},0);
+  const FU=expV(Date.now(),P.e.getTime()).filter(e=>e.t>Date.now()&&inP(e,P)&&(!HZ||e.t<HZ)&&!e.corr);/* v501: Geplantes bis Monatsende ist reserviert */const frei=sp.reduce((s,b)=>{const c=calc(b),td=S.exp.filter(e=>e.type=='out'&&e.b==b&&!e.corr&&e.t>=T&&e.t<=Date.now()&&inP(e,P)).reduce((x,e)=>x+e.a,0),pl=FU.filter(e=>e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))).reduce((x,e)=>x+(+e.a||0),0),d=Math.max(0,c.rest-pl+td)/left;return s+d-td},0);
   const chk=(regel,ist,soll)=>R.push({bereich:B,regel,ok:ist==soll,msg:ist==soll?'':'angezeigt '+ist+', berechnet '+soll});
   if(v.includes('Übrig im Monat'))chk('„Übrig im Monat“ = Summe der Budget-Reste',(v.match(/Übrig im Monat[^\\n]*\\n(?:[^\\n]*Tage?\\n)?\\s*([^\\n]*€)/)||[])[1],eur(tot));
   if(v.includes('Heute noch frei'))chk('„Heute noch frei“ = Summe der Tagesbeträge',after('Heute noch frei'),eur(frei));

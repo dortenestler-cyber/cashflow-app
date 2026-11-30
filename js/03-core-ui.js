@@ -8,9 +8,10 @@ if(ALL.includes('Comdirect')&&!S.bg.Comdirect)S.bg.Comdirect={g:S.gr2?9:8};
 const bgStyle=k=>{const x=S.bg[k]||{g:0};return false?`background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.5)),url(${x.img}) center/cover`:`background:${(GR[x.g||0]||GR[0])[1]}`};
 let carIdx=0;
 /* v363: „Heute noch frei“ = Tagesbudget (Rest zu Tagesbeginn / Resttage) minus heute Ausgegebenes, über alle Ausgabe-Budgets */
-function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0),left=Math.max(P.left||1,1);
-  /* v501: geplante Ausgaben bis Monatsende sind reserviert – sie senken das Tagesbudget gleichmäßig statt am Fälligkeitstag */const FUT=typeof expV=='function'?expV(Date.now(),P.e.getTime()).filter(e=>isPlan(e)&&inP(e,P)&&!e.corr):[];
-  /* v506: offene Rückzahlungen mit Erwartet-bis-Datum in diesem Finanzmonat zählen ins Budget */const RF=typeof refunds=='function'?refunds().filter(e=>{if(e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=P.s.getTime()&&t<P.e.getTime()}):[];
+function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
+  /* v525: steht die Zuweisung fürs neue Budget noch aus, endet der „Monat“ dort: Vormonatsrest bis zum Zuweisungstag, Geplantes ab dann gehört zum neuen Budget */const HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1),PE=HZ||P.e.getTime();
+  /* v501: geplante Ausgaben bis Monatsende sind reserviert – sie senken das Tagesbudget gleichmäßig statt am Fälligkeitstag */const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!e.corr):[];
+  /* v506: offene Rückzahlungen mit Erwartet-bis-Datum in diesem Finanzmonat zählen ins Budget */const RF=typeof refunds=='function'?refunds().filter(e=>{if(e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=P.s.getTime()&&t<PE}):[];
   const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!e.corr&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf+today)/left;return{b,c,day,today,plan,rf,free:Math.max(0,day-today)}});
   /* v425: Tagesrest darf negativ werden (rot), damit Überziehen sichtbar ist */
   /* v435: nach Überziehen statt Minus der neue Tagesschnitt inkl. heute */
@@ -21,7 +22,7 @@ function kontoSlide(b,c){return `<div class="slide" data-k="${b}" style="${bgSty
    <div class="lbl">${esc(b)} <span style="opacity:.7">›</span></div><div class="bal">${WH(b)?MASK:eur(c.rest)}</div><div style="font-size:13px;opacity:.9">Kontostand${acc(b).tot?'':' · nicht im Gesamtbudget'}</div>
    <div class="pills" style="margin-top:8px"><span class="pill" style="background:rgba(255,255,255,.22)">+${eur0(c.inc+c.trI)} rein</span><span class="pill" style="background:rgba(255,255,255,.22)">−${eur0(c.out+c.trO)} raus</span></div>
    <div style="font-size:12px;opacity:.85;margin-top:auto">Diesen Monat</div></div>`}
-function carousel(tot,P){const days=Math.max(P.left||1,1),tf=todayFree().tot,fm=`${P.s.getDate()}.–${new Date(P.e-864e5).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}`;
+function carousel(tot,P){const TFc=todayFree(),days=TFc.left,tf=TFc.tot,fm=`${P.s.getDate()}.–${new Date(P.e-864e5).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}`;
   /* v299: Anker-Karte = Monatsverlauf + Übrig (eine dunkle Karte statt zwei) */const sl=[`<div class="slide hero2" data-k="Gesamt" role="button" tabindex="0" aria-label="Übrig im Monat – Konten öffnen">
    <div class="lbl">Übrig im Monat <span class="lbl-m">noch ${days} ${days==1?'Tag':'Tage'}</span></div><div class="bal ${tot<0?'neg':''}">${eurD(tot)}</div><div class="mcw" style="color:#fff">${miniCum()}</div>
    <div class="h2-ft"><div><span>Heute noch frei</span><b class="${tf<0?'neg':''}">${eur(tf)}</b></div><div><span>Finanzmonat</span><b>${fm}</b></div></div></div>`,
