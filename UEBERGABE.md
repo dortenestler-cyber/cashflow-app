@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: frei
+Belegt: Konto A · Sitzung Gesamtprüfung · seit 2026-11-30 17:40
 Zuletzt aktualisiert: 2026-11-30
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
