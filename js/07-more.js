@@ -174,7 +174,7 @@ function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const 
      ${dots?`<div class="sf-dots">${dots}</div><div class="sf-leg"><span><i class="ok"></i>bezahlt</span>${x.rest?`<span><i class="nx"></i>nächste Rate · ${MS(dAt(pN))}</span><span><i></i>offen</span>`:''}</div>`:''}
      <div class="sf-sh"><span>Restschuld</span><b>${eur(x.rest)}</b></div>
      <div class="sf-bar"><i style="flex:${x.paid};background:var(--accent)"></i><i style="flex:${Math.max(x.rest-zi,0)};background:var(--fill)"></i><i style="flex:${zi};background:var(--warn);opacity:.8"></i></div>
-     <div class="lh-ro"><span>Getilgt <b>${eur0(x.paid)}</b></span>${d.interest?`<span>davon Zinsen <b>${eur0(d.interest)}</b></span>`:''}</div>
+     <div class="lh-ro"><span>Getilgt <b>${eur0(x.paid)}</b></span>${d.interest?`<span>davon Zinsen <b>${eur0(d.interest)}</b></span>`:''}</div>${x.fut?`<div class="note" style="padding:6px 4px 0">Rate über ${eur(x.fut.a)} ist für den ${new Date(x.fut.t).toLocaleDateString('de-DE')} vorgemerkt und zählt als getilgt, sobald dieses Datum erreicht ist. Soll sie schon heute zählen, ändere das Datum der Buchung auf heute.</div>`:''}
      ${ms.length?`<div class="sf-sh"><span>Meilensteine</span><span></span></div><div class="sf-ms">${ms.map(([k,l])=>`<div class="${k<pN?'f':''}"><b>${l}</b><span>${MS(dAt(k))}</span></div>`).join('')}</div>`:''}
      <div class="sf-facts"><span>Gesamt <b>${eur0(tot)}</b></span>${d.interest?`<span>Zinsen <b>${eur0(d.interest)}</b></span>`:''}<span>Rate <b>${eur0(r)}</b></span></div>
      ${x.pays.length?`<div class="sf-note">Erkannte Raten: ${x.pays.slice(-4).map(e=>new Date(e.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+eur0(e.a)).join(', ')}</div>`:''}
