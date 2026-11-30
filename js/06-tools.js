@@ -9,7 +9,7 @@ function openAbgleich(only){const L=only?[only]:abgleichAccs();if(!L.length){tel
   $('scrim').onclick=$('agX').onclick=()=>{$('sheetRoot').innerHTML=''};
   $('agS').onclick=()=>{const res=[];L.forEach((b,i)=>{const v=pNum($('agV'+i).value);if(!isNaN(v)){const d=corrBook(b,v);if(d)res.push(b+' '+(d>0?'+':'−')+eur(Math.abs(d)))}});S.lastAbg=Date.now();save();$('sheetRoot').innerHTML='';render();tell(res.length?'Korrigiert: '+res.join(', '):'Alles stimmt überein. 👍')}}
 function openCheckin(){const ws=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)).getTime(),L=S.exp.filter(e=>e.t>=ws&&e.type=='out'&&TOTM.includes(e.b));
-  const sp=L.reduce((s,e)=>s+e.a,0),p=period(0),plan=budOf(TOTM)/p.len*(Math.floor((Date.now()-ws)/864e5)+1),by={};L.forEach(e=>by[e.c]=(by[e.c]||0)+e.a);
+  const sp=L.reduce((s,e)=>s+e.a,0),p=period(0),plan=budOf(TOTM)/p.len*(Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-ws)/864e5)+1),by={};L.forEach(e=>by[e.c]=(by[e.c]||0)+e.a);
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3),newW=S.wish.filter(w=>w.t>=ws).length,dec=S.wish.filter(w=>(w.dt||0)>=ws&&w.s=='verworfen');let mood=null;
   const draw=()=>{const kv=abgleichAccs().map((b,i)=>$('ciK'+i)?$('ciK'+i).value:'');$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Wochen-Check-in"><div class="sheet-h"><button id="ciX">Später</button><b>Wochen-Check-in</b><span style="width:60px"></span></div>
    <div class="sheet-b"><div class="mmsum"><div>Ausgegeben<b class="${sp>plan?'out':''}">${eur0(sp)}</b></div><div>Plan bis heute<b>${eur0(plan)}</b></div><div>Serie<b>${streak()} Tage</b></div></div>

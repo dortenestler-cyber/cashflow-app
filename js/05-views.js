@@ -215,7 +215,7 @@ function viewSumme(p){const WS=sumWeeks(p);let R=sumR!='m'?WS.find(w=>w[0]+','+w
   const sel=`<label class="ssel"><span>Zeitraum</span><select id="sumR" aria-label="Zeitraum"><option value="m" ${R?'':'selected'}>Ganzer Monat</option>${WS.map(w=>`<option value="${w[0]},${w[1]}" ${R&&w[0]==R[0]?'selected':''}>${wl(w)}${now>=w[0]&&now<w[1]?' (diese Woche)':''}</option>`).join('')}</select></label>`;
   if(R)return sel+viewSummeW(p,R);
   return sel+viewSummeM(p)}
-function viewSummeW(p,R){const RP=[R[0]-7*864e5,R[0]],days=(R[1]-R[0])/864e5,L=S.exp.filter(e=>e.t>=R[0]&&e.t<R[1]&&!isPlan(e)&&!e.corr),LP=S.exp.filter(e=>e.t>=RP[0]&&e.t<RP[1]&&!isPlan(e)&&!e.corr);
+function viewSummeW(p,R){const RP=[new Date(new Date(R[0]).setDate(new Date(R[0]).getDate()-7)).getTime(),R[0]],days=Math.round((R[1]-R[0])/864e5),L=S.exp.filter(e=>e.t>=R[0]&&e.t<R[1]&&!isPlan(e)&&!e.corr),LP=S.exp.filter(e=>e.t>=RP[0]&&e.t<RP[1]&&!isPlan(e)&&!e.corr);
   const ci=flowSum(L).inc,co=flowSum(L).out,pi=flowSum(LP).inc,po=flowSum(LP).out;/* v517: eine Rechenquelle, ohne Kontoabgleich */
   const ch=(a,b)=>b?Math.round((a-b)/b*100):0,byA={},trs={};L.filter(e=>e.type=='out').forEach(e=>byA[e.b]=(byA[e.b]||0)+e.a);
   L.filter(e=>e.type=='tr').forEach(e=>{const k=e.b+' → '+e.to;trs[k]=(trs[k]||0)+e.a});const mxA=Math.max(...Object.values(byA),1);
@@ -404,7 +404,7 @@ function hbChart(bs){const{p,v}=dayVals(bs,0),lim=budNow(bs)||0,n=p.len,W=330,H=
   <text x="${W}" y="${Math.max(Y(lim)-4,11)}" font-size="11" fill="var(--muted)" text-anchor="end">Plan ${eur0(lim)}</text>
   <text x="0" y="${H-4}" font-size="11" fill="var(--muted)">${f(p.s)}</text><text x="${Math.min(Math.max(lx,24),W-60)}" y="${H-4}" font-size="11" fill="var(--fg)" text-anchor="middle">heute</text><text x="${W}" y="${H-4}" font-size="11" fill="var(--muted)" text-anchor="end">${f(new Date(p.e-864e5))}</text><g id="hbCur" style="display:none"><line y1="${pt}" y2="${Y(0)}" stroke="var(--fg)" stroke-opacity=".5"/><circle r="5" fill="var(--accent,var(--ok))" stroke="var(--bg)" stroke-width="2"/><rect y="0" height="18" rx="9" fill="var(--fill,#2a2f2c)"/><text y="13" font-size="12" font-weight="600" fill="var(--fg)" text-anchor="middle"></text></g></svg>
   <div class="hb-leg"><span><i class="l"></i>ausgegeben</span><span><i class="g"></i>geplant</span><span id="hbTip" class="r">${Math.abs(df)<1?'genau im Plan':eur0(Math.abs(df))+(df>0?' über':' unter')+' Plan'}</span></div></div>`}
-function dayVals(bs,o,kf){const p=period(o),v=Array(p.len).fill(0);RX().forEach(e=>{if(inP(e,p)&&!isPlan(e)){const i=Math.floor((e.t-p.s)/864e5);if(i>=0&&i<p.len)v[i]+=used(e,bs,kf)}});return{p,v}}
+function dayVals(bs,o,kf){const p=period(o),v=Array(p.len).fill(0);RX().forEach(e=>{if(inP(e,p)&&!isPlan(e)){const i=Math.round((new Date(e.t).setHours(0,0,0,0)-p.s)/864e5);if(i>=0&&i<p.len)v[i]+=used(e,bs,kf)}});return{p,v}}
 /* v474: Planen › Monat – Verlauf aller Konten und Budgets ohne Sparen: Ist bis heute, Prognose danach (Budgets gleichmäßig verteilt), bis 12 Monate voraus */
 let pmO=0,pmAcc=(()=>{try{return localStorage.getItem('cf_pmAcc')=='1'}catch(e){return false}})();
 const pmF=(e,n)=>(e.type=='in'&&e.b==n)||(e.type=='tr'&&e.to==n)?e.a:(e.type=='out'||e.type=='tr')&&e.b==n?-e.a:0;
