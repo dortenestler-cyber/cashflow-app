@@ -7,7 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
-Patch 1.9.7 (Build 522, 30.11.): Neuer Monat vor Gehaltseingang zeigt Vormonatsrest statt Monatsbudget (`fundWait` in `js/02-core-state.js`), Bug 39. Darunter der ältere Stand:
+Patch 1.9.7 (Build 523, + Live-Aktualisierung `liveTick` in `js/12-boot.js`; Build 522, 30.11.): Neuer Monat vor Gehaltseingang zeigt Vormonatsrest statt Monatsbudget (`fundWait` in `js/02-core-state.js`), Bug 39. Darunter der ältere Stand:
 Patch 1.9.6 (Build 519, 29.11.): Finanzbericht „Alle“ zählte nur Gesamtbudgets (`TOT`), jetzt alle Konten/Budgets über `flowSum`, „Übrig“ = Rein − Raus − Gespart, Bug 38. Darunter der ältere Stand:
 Patch 1.9.5 (Build 518, 28.11.): Bericht, Summe-Ansicht, Jahresbilanz und Monatswechsel rechnen mit `flowSum` (Bug 37); drei neue Plausi-Quervergleiche. Darunter der ältere Stand:
 Patch 1.9.4 (Build 517, 28.11.): Auszug „Gesamt“ nutzt flowSum wie Buchungen (`stmtGes` in `js/06-tools.js`), Saldo rückwärts vom heutigen Kontostand, Bug 36; zuvor 1.9.2, Bug 34; Bericht nutzte bereits alle Buchungen. Darunter der ältere Stand:
