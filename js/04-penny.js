@@ -3,11 +3,11 @@
 function debtRec(d){const R=S.rec||[];let r=d.rid&&R.find(x=>x.id==d.rid);if(!r&&d.match){let re;try{re=new RegExp(d.match,'i')}catch(e){return null}r=R.find(x=>x.type!='in'&&!x.abo&&re.test(x.n||''))}return r||null}
 const debtRate=d=>{const r=debtRec(d);return r&&!r.paused?r.a:(d.rate||0)};
 function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(d.start+'T00:00').getTime(),re=new RegExp(d.match||'^$','i');
-  const pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
+  const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!e.corr&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
   const rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
   const off0=paid>0?first:0,last=new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
   const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;/* v529: schon vorgemerkte Rate (Datum in der Zukunft) */
-  return{paid,rest,n,last,fut,pct:d.total?paid/d.total:0,started:Date.now()>=st,days:Math.max(0,Math.ceil((last-now)/864e5)),pays}}
+  return{paid,rest,n,last,fut,st,re:d.match||'',pct:d.total?paid/d.total:0,started:Date.now()>=st,days:Math.max(0,Math.ceil((last-now)/864e5)),pays}}
 function debtCard(d){const x=debtInfo(d);return `<button class="debt" data-set="debts"><div class="debt-h"><span class="dico">${I('target',18)}</span><div class="t"><b>${esc(d.n)}</b><div class="s">Kredit · ${d.rate?eur0(d.rate)+' pro Monat':'Rate offen'}</div></div><span class="chev">›</span></div>
   <div class="debt-big">${x.rest?`noch <b>${eur0(x.rest)}</b>`:'<b>Geschafft!</b>'}</div><div class="bar" style="height:10px"><i style="width:${(x.pct*100).toFixed(0)}%;background:var(--ok)"></i></div>
   <div class="debt-f"><span>${eur0(x.paid)} von ${eur0(d.total||0)} getilgt</span><span>${x.rest?`${x.n} Raten · frei im ${x.last.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}`:''}</span></div>
@@ -110,7 +110,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='529 (30.11.)';
+const APP_VER='530 (30.11.)';
 /* v481: Release-Version. Bugfixes zählen automatisch als 1.0.x (Build − REL_B), echte Änderungen erhöhen REL (1.1, 1.2 …) und setzen REL_B auf den neuen Build */
 const REL='1.9',REL_B=513;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
