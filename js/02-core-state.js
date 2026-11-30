@@ -188,6 +188,8 @@ function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)ret
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
   R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&d.getTime()>T&&d.getTime()<=lim)pl.push(d.getTime())});
   if(pl.length)return dayStart0(Math.min(...pl));
+  /* Bestand (Sinking Funds) ohne eigene Zuweisung: Monatszufluss kommt mit der Zuteilung der anderen Budgets */
+  if(isStock(b)){const o=BUDG.filter(x=>x!=b&&!isK(x)&&!isStock(x)).map(x=>fundAt(p,x)).filter(Boolean);if(o.length)return Math.min(...o)}
   if(R.length||S.exp.some(e=>toB(e)&&!isPlan(e)))return 0;
   /* keine Zuweisung hinterlegt: am Gehalt festmachen (≥ 300 €) */
   const big=e=>e.type=='in'&&!e.corr&&e.a>=300&&inP(e,p)&&!WH(e.b);

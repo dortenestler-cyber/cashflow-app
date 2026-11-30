@@ -28,7 +28,7 @@ const WECHSEL=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(
   S.exp=S.exp.filter(e=>e.t<period(0).s.getTime());
   S.exp.push({id:uid(),type:'in',b:k.n,a:3000,n:'Gehalt',t:T-36e5});
   const sa=sinkAcc();if(sa)S.exp.push({id:uid(),type:'tr',b:k.n,to:sa,a:600,c:'',n:'Umbuchung heute',t:T-6e4});
-  bs.forEach(b=>S.exp.push({id:uid(),type:'tr',b:k.n,to:b.n,alloc:true,a:400,n:'Zuteilung',t:M}));
+  bs.filter(b=>!isStock(b.n)).forEach(b=>S.exp.push({id:uid(),type:'tr',b:k.n,to:b.n,alloc:true,a:400,n:'Zuteilung',t:M}));
   S.exp.push({id:uid(),type:'out',b:k.n,a:975,c:'Sonstiges',n:'Miete morgen',t:M});if(bs[0])S.exp.push({id:uid(),type:'out',b:bs[0].n,a:30,c:'Sonstiges',n:'Plan morgen',t:M})})()`;
 /* Szenario-Regeln Monatswechsel: nur Buchungen bis heute, Vormonatsrest bleibt, Zuweisung von morgen zählt nicht */
 const WCHK=`(()=>{const R=[],B='Monatswechsel',ok=(regel,c,msg)=>R.push({bereich:B,regel,ok:!!c,msg:c?'':msg}),P=period(0),T=Date.now(),r2=v=>Math.round(v*100)/100;
