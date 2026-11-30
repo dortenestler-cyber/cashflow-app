@@ -1534,7 +1534,7 @@ function plausiRun(opt){opt=opt||{};const R=[],E=0.01,f2=v=>(Math.round(v*100)/1
     if(Math.abs(c.total-c.used-c.rest)>E)b.push(tag+': verfügbar − verbraucht ≠ Rest');
     if(c.tag<0||c.woche<0)b.push(tag+': Tages-/Wochenbetrag negativ')}));add(KB,'Budget: verfügbar − verbraucht = Rest',b)}
   {const b=[];offs.forEach(o=>budgets.forEach(n=>{const c=calc(n,o);if(c.p.s.getTime()<=S.since){return}const pr=calc(n,o-1),a=acc(n),tag=c.p.label+' '+n;
-    const soll=isStock(n)?pr.rest:(isCarry(a)||fundWait(c.p))?Math.max(pr.rest,0):0;if(Math.abs((c.carry||0)-soll)>E)b.push(tag+': Übertrag '+f2(c.carry||0)+' statt '+f2(soll))}));
+    const soll=isStock(n)?pr.rest:(isCarry(a)||fundWait(c.p,n))?Math.max(pr.rest,0):0;if(Math.abs((c.carry||0)-soll)>E)b.push(tag+': Übertrag '+f2(c.carry||0)+' statt '+f2(soll))}));
     add(KB,'Übertrag = Rest des Vormonats',b)}
   {const b=[];S.accts.filter(a=>isStock(a.n)).forEach(a=>{if(BUDG.includes(a.n))b.push(a.n+' steht in BUDG')});
     const sf=S.accts.find(a=>/sinking/i.test(a.n));if(sf&&!isStock(sf.n))b.push(sf.n+' ist kein Bestand');add(KB,'Sinking Funds ist Bestand, kein Monatsbudget',b)}
