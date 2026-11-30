@@ -118,3 +118,8 @@ if(syOn())sync();document.addEventListener('visibilitychange',()=>{if(document.v
 /* v289: Desktop-Breakpoint 1280 px – Heute neu zeichnen (großes Diagramm) */(()=>{let w0=innerWidth>=1280,t=null;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{const w=innerWidth>=1280;if(w===w0)return;w0=w;if(tab=='dash'&&!setView&&!curB&&!$('sheetRoot').innerHTML)render()},150)})})();
 
 /* v414: liegengebliebene Kartenzahlungen aus alten Penny-Chats retten (nach dem ersten Sync) */setTimeout(()=>{try{payQRescue()}catch(e){}},8000);
+/* v522: Live-Stand – Buchungen, deren Zeitpunkt erreicht wird (z. B. Zuweisung morgen früh), zählen sofort, ohne Neuladen */
+let liveT=Date.now();function liveTick(){const a=liveT,t=Date.now();liveT=t;try{if(S.exp.some(e=>e.t>a&&e.t<=t)||(S.startLW&&typeof fundWait=='function'&&BUDG.some(b=>!isK(b)&&!isStock(b)&&fundWait(period(0),b)!==(liveW[b]=liveW[b]))))liveSync()}catch(e){}}
+const liveW={};function liveSync(){BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}});if(!$('sheetRoot').innerHTML)render()}
+setTimeout(()=>BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}}),0);
+setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')liveTick()});
