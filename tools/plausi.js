@@ -23,6 +23,28 @@ const EXTRA=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(a=
   if(k)S.exp.push({id:uid(),type:'in',b:k.n,c:'',a:77,n:'Plausi Abgleich',t:t(1),corr:true},{id:uid(),type:'out',b:k.n,c:'',a:19,n:'Plausi Abgleich',t:t(1),corr:true});/* v513: Kontoabgleich zählt weder in Buchungen noch im Rückblick */
   if(k)S.exp.push({id:uid(),type:'out',b:k.n,c:'Sonstiges',a:5000,n:'Plausi ins Minus',t:t(0)});})()`;
 
+/* Szenario Monatswechsel (Stichtag = letzter Werktag): Gehalt und eine Umbuchung heute, Zuweisungen und Fixkosten morgen */
+const WECHSEL=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(a=>a.kind=='budget'),T=Date.now(),tm=new Date();tm.setHours(0,0,0,0);const M=tm.getTime()+864e5+12*36e5;
+  S.exp=S.exp.filter(e=>e.t<period(0).s.getTime());
+  S.exp.push({id:uid(),type:'in',b:k.n,a:3000,n:'Gehalt',t:T-36e5});
+  const sa=sinkAcc();if(sa)S.exp.push({id:uid(),type:'tr',b:k.n,to:sa,a:600,c:'',n:'Umbuchung heute',t:T-6e4});
+  bs.forEach(b=>S.exp.push({id:uid(),type:'tr',b:k.n,to:b.n,alloc:true,a:400,n:'Zuteilung',t:M}));
+  S.exp.push({id:uid(),type:'out',b:k.n,a:975,c:'Sonstiges',n:'Miete morgen',t:M});if(bs[0])S.exp.push({id:uid(),type:'out',b:bs[0].n,a:30,c:'Sonstiges',n:'Plan morgen',t:M})})()`;
+/* Szenario-Regeln Monatswechsel: nur Buchungen bis heute, Vormonatsrest bleibt, Zuweisung von morgen zählt nicht */
+const WCHK=`(()=>{const R=[],B='Monatswechsel',ok=(regel,c,msg)=>R.push({bereich:B,regel,ok:!!c,msg:c?'':msg}),P=period(0),T=Date.now(),r2=v=>Math.round(v*100)/100;
+  const bud=BUDG.filter(b=>!isK(b)&&!isStock(b));
+  bud.forEach(b=>{const c=calc(b),pr=calc(b,-1),soll=r2(Math.max(pr.rest,0));ok('Budget '+b+': heute nur Vormonatsrest (Zuweisung von morgen zählt nicht)',Math.abs(c.total-soll)<.01,'total '+c.total+' statt '+soll);
+    ok('Budget '+b+': Tagesbetrag = Rest / Tage bis Zuteilung',Math.abs(c.tag-c.rest/Math.max(1,fundLeft(P,b)||1))<.01,'tag '+c.tag)});
+  const sa=sinkAcc();if(sa){const c=calc(sa),pr=calc(sa,-1),soll=r2(pr.rest+600);ok('Sinking: Übertrag + heutige Umbuchung, ohne Zuweisung von morgen',Math.abs(c.total-soll)<.01,'total '+c.total+' statt '+soll)}
+  const k=S.accts.find(a=>a.kind=='konto'),A=S.exp.filter(e=>e.t<=T&&!e.corr);
+  tab='dash';curB=null;render();const v=(document.querySelector('#app .view')||document.body).innerText;
+  ok('Heute: „bis Zuteilung“ statt Monatsende, 1 Tag',/bis Zuteilung/.test(v),'Beschriftung fehlt');
+  const TF=todayFree();ok('Heute: Tage = Tage bis Zuteilung',TF.left===1,'Tage '+TF.left);
+  bud.forEach(b=>{curB=b;render();const t=document.querySelector('#app .view').innerText,c=calc(b);ok('Detail '+b+': übrig von = Vormonatsrest',t.includes('übrig von '+eur0(c.total)),'Detail zeigt anderes Budget')});curB=null;
+  tab='list';render();const l=document.querySelector('#app .view').innerText;const inn=A.filter(e=>e.type=='in'&&inP(e,P)).reduce((s,e)=>s+e.a,0);
+  ok('Buchungen: Rein ohne Geplantes',l.includes('Rein '+eur0(inn)),'Rein weicht ab');
+  const kb=calc(k.n);ok('Konto: Stand heute ohne Buchungen von morgen',Math.abs(kb.rest-(kb.total))<.01&&kb.rest<=kb.total,'Konto '+kb.rest);
+  return R})()`;
 /* Stufe 2: dieselbe Zahl an jedem Ort – Heute gegen calc() */
 const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .view')||document.body).innerText,R=[],B='Konten & Budgets · Heute',P=period(0),T=new Date().setHours(0,0,0,0),HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1);
   const after=l=>{const m=v.match(new RegExp(l+'\\\\s*\\\\n\\\\s*([^\\\\n]+)'));return m?m[1].trim():null};
@@ -34,19 +56,22 @@ const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .vie
   const miss=sp.filter(b=>!WH(b)&&!v.includes(eur(calc(b).rest))).map(b=>b+' '+eur(calc(b).rest));
   R.push({bereich:B,regel:'Budget-Reste wie berechnet angezeigt',ok:!miss.length,msg:miss.join(' | ')});return R})()`;
 (async()=>{const br=await pw.chromium.launch();let fail=0,warn=0,runs=0;const seen={};
-  const run=async(label,day,start,raw)=>{const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage(),errs=[];
+  const run=async(label,day,start,raw,more)=>{const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage(),errs=[];
     pg.on('pageerror',e=>errs.push(e.message));await pg.clock.setFixedTime(new Date(day));
     await pg.route(/^https?:/,r=>r.abort());
     if(raw)await pg.addInitScript(s=>{if(!sessionStorage.getItem('pl')){sessionStorage.setItem('pl',1);localStorage.setItem('dodo4',s)}},raw);
     await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');
-    if(!raw){await pg.evaluate(`${start=='lw'?'S.startLW=true':'S.start='+start};S.since=period(-12).s.getTime();S.closed=[];${EXTRA};applyRec();saveNow()`);await pg.reload();await pg.waitForFunction(()=>typeof calc=='function')}
+    if(!raw){await pg.evaluate(`${start=='lw'?'S.startLW=true':'S.start='+start};S.since=period(-12).s.getTime();S.closed=[];${EXTRA};${more||''};applyRec();saveNow()`);await pg.reload();await pg.waitForFunction(()=>typeof calc=='function')}
     let res;try{res=await pg.evaluate(RULES+'\nplausiRun()')}catch(e){res=[{bereich:'Ablauf',regel:'Prüfung lief durch',ok:false,msg:e.message.split('\n')[0]}]}
+    if(more)try{res.push(...await pg.evaluate(WCHK))}catch(e){res.push({bereich:'Monatswechsel',regel:'Szenario lesbar',ok:false,msg:e.message.split('\n')[0]})}
     try{res.push(...await pg.evaluate(DASH))}catch(e){res.push({bereich:'Ansichten',regel:'Heute lesbar',ok:false,msg:e.message.split('\n')[0]})}
     if(errs.length)res.push({bereich:'Ablauf',regel:'Keine JS-Fehler',ok:false,msg:errs.slice(0,3).join(' | ')});
     runs++;res.filter(r=>!r.ok).forEach(r=>{const key=r.regel+'|'+r.msg;r.warn?warn++:fail++;if(seen[key]){seen[key]++;return}seen[key]=1;
       console.log(`${r.warn?'WARNUNG':'FEHLER '} [${label}] ${r.bereich} · ${r.regel}\n         ${r.msg}`)});
     await ctx.close();return res.length};
   let n=0;for(const d of DAYS)for(const s of STARTS)n=await run(`${d.replace('T',' ')} · Beginn ${s}.`,d,s,null);
+  /* Monatswechsel: neuer Finanzmonat hat heute begonnen, Zuweisungen/Fixkosten kommen morgen, einzelne Umbuchungen schon heute */
+  for(const d of ['2026-11-30T12:00','2026-11-30T23:30'])n=await run(`${d.replace('T',' ')} · Monatswechsel, Zuweisung morgen`,d,'lw',null,WECHSEL);
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();

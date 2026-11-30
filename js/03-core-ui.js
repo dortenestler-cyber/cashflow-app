@@ -17,7 +17,7 @@ function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
   /* v435: nach Überziehen statt Minus der neue Tagesschnitt inkl. heute */
   /* v509: geplante Umbuchungen auf Vermögen von Konten ohne Tagesbudget (z. B. Sparplan ab Girokonto) vorab reservieren; ab Budget-Quellen zählen sie schon oben */const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
   const plan=B.reduce((s,x)=>s+x.plan,0)+svp,rf=B.reduce((s,x)=>s+x.rf,0),rest=B.reduce((s,x)=>s+x.c.rest,0)-plan+rf,next=Math.max(0,rest)/left;
-  return{tot:B.reduce((s,x)=>s+x.day-x.today,0)-svp/left,B,left,next,plan,rf,rest}}
+  return{tot:B.reduce((s,x)=>s+x.day-x.today,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
 function kontoSlide(b,c){return `<div class="slide" data-k="${b}" style="${bgStyle(b)}" role="button" tabindex="0" aria-label="${esc(b)} öffnen">
    <div class="lbl">${esc(b)} <span style="opacity:.7">›</span></div><div class="bal">${WH(b)?MASK:eur(c.rest)}</div><div style="font-size:13px;opacity:.9">Kontostand${acc(b).tot?'':' · nicht im Gesamtbudget'}</div>
    <div class="pills" style="margin-top:8px"><span class="pill" style="background:rgba(255,255,255,.22)">+${eur0(c.inc+c.trI)} rein</span><span class="pill" style="background:rgba(255,255,255,.22)">−${eur0(c.out+c.trO)} raus</span></div>
