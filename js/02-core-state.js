@@ -183,12 +183,12 @@ function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr)retur
 const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
   const toB=e=>e.type=='tr'&&e.to==b&&!e.corr&&inP(e,p);
-  if(S.exp.some(e=>toB(e)&&!isPlan(e)))return 0;
-  const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim).map(e=>e.t);
+  /* eine heute schon gebuchte Umbuchung (z. B. manuell) hebt das Warten auf die Zuweisung nicht auf */
+  const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim&&(e.alloc||e.rid)).map(e=>e.t);
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
   R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&d.getTime()>T&&d.getTime()<=lim)pl.push(d.getTime())});
   if(pl.length)return dayStart0(Math.min(...pl));
-  if(R.length)return 0;
+  if(R.length||S.exp.some(e=>toB(e)&&!isPlan(e)))return 0;
   /* keine Zuweisung hinterlegt: am Gehalt festmachen (≥ 300 €) */
   const big=e=>e.type=='in'&&!e.corr&&e.a>=300&&inP(e,p)&&!WH(e.b);
   if(S.exp.some(e=>big(e)&&!isPlan(e)))return 0;
