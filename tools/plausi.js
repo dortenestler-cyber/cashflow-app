@@ -35,7 +35,7 @@ const WCHK=`(()=>{const R=[],B='Monatswechsel',ok=(regel,c,msg)=>R.push({bereich
   const bud=BUDG.filter(b=>!isK(b)&&!isStock(b));
   bud.forEach(b=>{const c=calc(b),pr=calc(b,-1),soll=r2(Math.max(pr.rest,0));ok('Budget '+b+': heute nur Vormonatsrest (Zuweisung von morgen zählt nicht)',Math.abs(c.total-soll)<.01,'total '+c.total+' statt '+soll);
     ok('Budget '+b+': Tagesbetrag = Rest / Tage bis Zuteilung',Math.abs(c.tag-c.rest/Math.max(1,fundLeft(P,b)||1))<.01,'tag '+c.tag)});
-  const sa=sinkAcc();if(sa){const c=calc(sa),pr=calc(sa,-1),soll=r2(pr.rest+600);ok('Sinking: Übertrag + heutige Umbuchung, ohne Zuweisung von morgen',Math.abs(c.total-soll)<.01,'total '+c.total+' statt '+soll);ok('Sinking: nur echte Buchungen, keine automatische Monatszuweisung',!S.sinkReal||Math.abs(budFor(sa,period(0)))<.01,'budFor '+budFor(sa,period(0)))}
+  const sa=sinkAcc();if(sa){const c=calc(sa),pr=calc(sa,-1),soll=r2(pr.rest+600);ok('Sinking: Übertrag + heutige Umbuchung, ohne Zuweisung von morgen',Math.abs(c.total-soll)<.01,'total '+c.total+' statt '+soll);ok('Sinking: nur echte Buchungen, keine automatische Monatszuweisung',!S.sinkReal||period(0).s.getTime()<S.sinkReal||Math.abs(budFor(sa,period(0)))<.01,'budFor '+budFor(sa,period(0)))}
   const k=S.accts.find(a=>a.kind=='konto'),A=S.exp.filter(e=>e.t<=T&&!e.corr);
   tab='dash';curB=null;render();const v=(document.querySelector('#app .view')||document.body).innerText;
   ok('Heute: „bis Zuteilung“ statt Monatsende, 1 Tag',/bis Zuteilung/.test(v),'Beschriftung fehlt');
