@@ -186,9 +186,10 @@ const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
   const toB=e=>e.type=='tr'&&e.to==b&&!e.corr&&inP(e,p);
   /* eine heute schon gebuchte Umbuchung (z. B. manuell) hebt das Warten auf die Zuweisung nicht auf */
-  const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim&&(e.alloc||e.rid)).map(e=>e.t);
+  const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim&&(e.alloc||e.rid)&&dayStart0(e.t)>T).map(e=>e.t);
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
-  R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&d.getTime()>T&&d.getTime()<=lim)pl.push(d.getTime())});
+  R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&dayStart0(d)>T&&d.getTime()<=lim)pl.push(d.getTime())});
+  /* v533: Tagesgrenze – ab 0 Uhr des Zuweisungstags gilt das neue Budget, nicht erst ab der Uhrzeit der Buchung (meist 12:00) */
   if(pl.length)return dayStart0(Math.min(...pl));
   /* Bestand (Sinking Funds) ohne eigene Zuweisung: Monatszufluss kommt mit der Zuteilung der anderen Budgets */
   if(isStock(b)){const o=BUDG.filter(x=>x!=b&&!isK(x)&&!isStock(x)).map(x=>fundAt(p,x)).filter(Boolean);if(o.length)return Math.min(...o)}
@@ -196,10 +197,12 @@ function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)ret
   /* keine Zuweisung hinterlegt: am Gehalt festmachen (≥ 300 €) */
   const big=e=>e.type=='in'&&!e.corr&&e.a>=300&&inP(e,p)&&!WH(e.b);
   if(S.exp.some(e=>big(e)&&!isPlan(e)))return 0;
+  /* Zuweisung/Gehalt ist für heute erfasst (z. B. 12:00): Tag hat begonnen, nicht mehr warten */
+  if(S.exp.some(e=>isPlan(e)&&e.t<=lim&&dayStart0(e.t)<=T&&((toB(e)&&(e.alloc||e.rid))||big(e)))||R.some(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&dayStart0(d)<=T&&d.getTime()>T}))return 0;
   const tm=dayStart0(T)+864e5;
   if(S.startLW)return tm;
-  if(S.exp.some(e=>big(e)&&isPlan(e)&&e.t<=lim))return tm;
-  return (S.rec||[]).some(r=>{if(r.paused||r.type!='in'||!(r.a>=300)||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&d.getTime()>T&&d.getTime()<=lim})?tm:0}
+  if(S.exp.some(e=>big(e)&&isPlan(e)&&e.t<=lim&&dayStart0(e.t)>T))return tm;
+  return (S.rec||[]).some(r=>{if(r.paused||r.type!='in'||!(r.a>=300)||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&dayStart0(d)>T&&d.getTime()<=lim})?tm:0}
 const fundWait=(p,b)=>!!fundAt(p,b);
 const fundLeft=(p,b)=>{const a=fundAt(p,b);return a?Math.max(1,Math.round((a-dayStart0(Date.now()))/864e5)):0};
 function calc(b,off=0){const p=period(off),L=S.exp.filter(e=>inP(e,p)&&!isPlan(e));
