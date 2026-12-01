@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-11-30
+Zuletzt aktualisiert: 2026-12-01
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.10 (Build 538, 01.12.): Planen › Monat, Rücklagen-Chart – grüne Verlaufslinie des Stands am Monatsende über den Balken „fällig“ (gleiche €-Skala, Tiefstand rot umkreist, Höchststand beschriftet), ersetzt die Zahlenzeile; Berechnung (`rlSim`) unverändert, Chart in `rlCardH` (`js/06-tools.js`). Freigabe der Nutzerin am 01.12.2026, außerhalb des Fensters. `tools/qa.py` nimmt Chrome-Pfad aus `CHROME`. Darunter der ältere Stand:
 Build 536 (01.12.), auf Wunsch der Nutzerin: Budgets sind eigene Konten, der Rest wird immer in den Folgemonat übertragen (`rest='bleibt'`, einmalige Umstellung `carryAll1` in `ensureFlags`); Budget-Detail zeigt „Kontostand“ statt „Pro Woche“; Plausi-Szenario „Budget-Restübertrag“. „Restgeld verteilen“ im Monatsabschluss bleibt für Budgets, die wieder auf „→ Ziel“ gestellt werden. Darunter der ältere Stand:
 Patch 1.9.22 (Build 535, 01.12.): „verplant“ in Heute zog über Rücklagen angesparte Zahlungen voll ab, ohne die Rückbuchung aus der Rücklage gegenzurechnen (`todayFree`, Bug 46); Plausi-Szenario „Rücklagen-Zahlung heute“. Darunter der ältere Stand:
 Patch 1.9.20 (Build 533, 01.12.): Zuweisungstag – Budgets/Ausblick warteten bis zur Uhrzeit der Zuteilung (12:00) auf den Vormonat; `fundAt` in `js/02-core-state.js` zählt jetzt ab 0 Uhr des Zuweisungstags, neue Plausi-Regel „Zuweisungstag“. Darunter der ältere Stand:
