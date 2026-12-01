@@ -71,6 +71,8 @@ if(!S.goals){S.goals=[];if(S.ex){const D=864e5;
 function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657A','Sinking Funds':'#22A699','Comdirect':'#5C6B8A','Vermögensaufbau':'#1F9D6B','ETFs':'#D4A23A','ETF':'#D4A23A'},G={'Gesamt':0,'Flow':2,'Gönn dir':3,'Sinking Funds':4,'Comdirect':10,'Vermögensaufbau':5,'ETFs':6,'ETF':6};
   S.accts.forEach(a=>{if(C[a.n])a.col=C[a.n]});S.bg=S.bg||{};Object.keys(S.bg).forEach(k=>{if(!S.bg[k].img)delete S.bg[k]});Object.entries(G).forEach(([k,g])=>{if(!(S.bg[k]&&S.bg[k].img))S.bg[k]={g}});S.lila=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3)S.accts.forEach(a=>{if((a.n=='Flow'||a.n=='Gönn dir')&&a.roll==null)a.roll=true;if(a.n=='Sinking Funds'&&a.carry==null)a.carry=true;if(a.n=='Gönn dir'&&a.lock==null)a.lock=true;if((a.verm||a.n=='Vermögensaufbau')&&a.tabu==null)a.tabu=true});
+  /* v536: Budgets sind eigene Konten – Rest wandert in den Folgemonat (einmalig für bestehende Daten) */
+  if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3&&!S.accts.some(a=>a.puffer)){const c=S.accts.find(a=>a.n=='Comdirect');if(c)c.puffer=true}
   migFlags(S);
   if(!S.kwhfix1){const fx=(o,a)=>{if(o&&o.kwh>=1000&&a>0&&a/o.kwh<.05)o.kwh=Math.round(o.kwh/10)/100};(S.exp||[]).forEach(e=>{fx(e,e.a);if(e.sam){(e.sam.it||[]).forEach(x=>fx(x,x.a));if(e.sam.inv)fx(e.sam.inv,e.sam.inv.a)}});(S.sam||[]).forEach(p=>(p.hist||[]).forEach(h=>fx(h,h.a)));S.kwhfix1=true}
