@@ -517,7 +517,6 @@ function notifOpen(n){if(!n)return;{const k=String(n.tag||'')+'|'+(n.title||'')+
   else if(/^wish-/.test(tag)){gl='Wunsch ansehen';go=()=>{tab='wish';wishV='Wünsche';render();const i=(S.wish||[]).findIndex(w=>w.id==id);if(i>=0)setTimeout(()=>openKaufCheck(i),200)}}
   else if(/^rg-/.test(tag)){gl='Buchung ansehen';go=()=>{const e=S.exp.find(x=>x.id==id);tab='list';render();if(e)setTimeout(()=>openSheet(e),200)}}
   else if(tag=='chk'){gl='Check-in starten';go=()=>{tab='dash';render();setTimeout(()=>openCheckin(),200)}}
-  else if(/^sal-/.test(tag)&&salP().rows.length){gl='Gehalt verteilen';go=()=>{tab='dash';render();setTimeout(()=>salGo(),250)}}
   else if(/^(sal|close)-/.test(tag)){gl='Monatsabschluss';go=()=>{tab='more';setView='close';render()}}
   else if(/^b80-/.test(tag)){const b=tag.split('-')[1];gl='Was darf ich noch ausgeben?';go=()=>{tab='dash';setView=null;curB=BUDG.includes(b)?b:null;render();setTimeout(()=>asstAsk('Was darf ich heute noch ausgeben?'),250)}}
   else if(/^abo-/.test(tag)){gl='Abos ansehen';go=()=>{tab='more';setView='abos';render()}}

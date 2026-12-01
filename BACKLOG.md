@@ -497,3 +497,5 @@ Bericht: Claude Doc „App-Review CashFlow 01.12.2026“. Fehler daraus sind in 
 ## 31. Rücklagen: Monatsrate bei geänderten Beträgen (Wunsch 01.12.2026, umgesetzt in v540)
 Freigabe der Nutzerin am 01.12.2026 sofort, außerhalb des Änderungsfensters.
 Planen › Monat › Rücklagen: Bei jeder Zahlung lässt sich ein neuer Betrag durchspielen (z. B. Versicherung teurer). Angezeigt wird sofort, wie hoch die monatliche Rücklage dann sein müsste (Regelrate und nötiger Dauerauftrag, Linie im Chart als Vorschau), mit „Übernehmen“. Eins raus (Vorschlag): Aufklapper „Weitere Möglichkeiten“ (3/6/12-Monats-Varianten). 
+## Gehalt verteilen entfernt (umgesetzt in v544 = Version 1.13, 01.12.2026)
+Wunsch der Nutzerin am 01.12.2026 sofort, außerhalb des Fensters („brauche ich eigentlich gar nicht“). Raus: Verteilplan (Einstellungsseite), Schritt „Gehalt verteilen“ im Monatswechsel (jetzt 2 Schritte), Zahltag-Vorschau in Planen › Monat, Penny-Hinweis „Gehalt ist da: jetzt verteilen“, Suche und Mitteilungs-Sprung. Die Mitteilung „Gehalt sollte heute da sein“ bleibt und führt zum Monatsabschluss. Gespeicherte Daten (`S.salPlan`, `S.salDone`) bleiben unangetastet.
