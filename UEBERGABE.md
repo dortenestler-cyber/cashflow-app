@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: Konto A · Sitzung https://claude.ai/code/session_017zWr1Ujxd9uyyYeZ96xj3L · seit 2026-12-01 17:52
+Belegt: frei
 Zuletzt aktualisiert: 2026-12-01
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.11 (Build 540, 01.12.): Rücklagen-Karte – Betrag je Zahlung antippen und durchspielen (`rlPrev`/`rlPrevH`, Override `RLW` in `rlDues`/`rlMonthly`), zeigt neue Monatsrate, nötigen Dauerauftrag und Vorschau-Linie (gestrichelt = bisher), „Übernehmen“ setzt den Betrag. Eins raus: Aufklapper „Weitere Möglichkeiten“ (3/6/12 Monate). Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Patch 1.10.1 (Build 539, 01.12.): App-Review – Kopieren meldet Fehler, KI-Test ohne Sync mit klarer Meldung, Journal-Uhrzeit über Zeitumstellung (Bugs 47–49); Streich- und Verbesserungsliste in BACKLOG.md Punkt 30. Darunter der ältere Stand:
 Release 1.10 (Build 538, 01.12.): Planen › Monat, Rücklagen-Chart – grüne Verlaufslinie des Stands am Monatsende über den Balken „fällig“ (gleiche €-Skala, Tiefstand rot umkreist, Höchststand beschriftet), ersetzt die Zahlenzeile; Berechnung (`rlSim`) unverändert, Chart in `rlCardH` (`js/06-tools.js`). Freigabe der Nutzerin am 01.12.2026, außerhalb des Fensters. `tools/qa.py` nimmt Chrome-Pfad aus `CHROME`. Darunter der ältere Stand:
 Build 536 (01.12.), auf Wunsch der Nutzerin: Budgets sind eigene Konten, der Rest wird immer in den Folgemonat übertragen (`rest='bleibt'`, einmalige Umstellung `carryAll1` in `ensureFlags`); Budget-Detail zeigt „Kontostand“ statt „Pro Woche“; Plausi-Szenario „Budget-Restübertrag“. „Restgeld verteilen“ im Monatsabschluss bleibt für Budgets, die wieder auf „→ Ziel“ gestellt werden. Darunter der ältere Stand:
