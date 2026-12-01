@@ -480,3 +480,6 @@ Freigabe der Nutzerin am 28.11.2026 sofort, außerhalb des Änderungsfensters. E
 
 ## Kontoauszug im Bericht (umgesetzt in v512, 28.11.2026)
 Freigabe der Nutzerin am 28.11.2026 sofort, außerhalb des Änderungsfensters. Auszug liegt jetzt als Umschalter „Bericht | Auszug“ im Finanzbericht (Rückblick), mit Monat/Quartal/Jahr/Frei. Eins raus: Einstieg Mehr › Daten & Sync › Kontoauszug und eigene Ansicht; Einstieg im Konto bleibt (öffnet den Auszug im Bericht).
+
+## Sinking Funds nur echte Buchungen (umgesetzt in v537, 01.12.2026)
+Freigabe der Nutzerin am 01.12.2026 sofort, außerhalb des Änderungsfensters. Die automatische Monatszuweisung („Zufluss pro Monat“) zählt beim Bestand Sinking Funds nicht mehr, nur noch Buchungen (Bestand 800 statt 900 €). Eins rein, eins raus: ersetzt die automatische Zuweisung.
