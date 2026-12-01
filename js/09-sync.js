@@ -334,7 +334,7 @@ function openRkSetup(){const code=rkGen();let ok=false;const draw=()=>{$('sheetR
    <div class="rkcode" id="rkCode">${code}</div><button class="btn soft" id="rkCopy">Kopieren</button>
    <div class="anchor">${I('lock',16)}<span>Am besten in der iPhone-App „Passwörter“ als Notiz speichern oder auf Papier aufschreiben. Nicht im selben Ort wie das Sync-Passwort.</span></div>
    <label class="cell plain" style="border-radius:14px;background:var(--card)"><input type="checkbox" id="rkOk" ${ok?'checked':''} style="width:20px;height:20px"><span style="flex:1">Ich habe den Schlüssel sicher notiert.</span></label></div></div>`;
-   $('scrim').onclick=$('rkX').onclick=()=>{$('sheetRoot').innerHTML=''};$('rkCopy').onclick=()=>{try{navigator.clipboard.writeText(code).then(()=>toast('Kopiert.'))}catch(e){}};
+   $('scrim').onclick=$('rkX').onclick=()=>{$('sheetRoot').innerHTML=''};$('rkCopy').onclick=()=>{try{navigator.clipboard.writeText(code).then(()=>toast('Kopiert.'),()=>toast('Kopieren ging nicht. Bitte den Code abschreiben.'))}catch(e){}};
    $('rkOk').onchange=()=>{ok=$('rkOk').checked;draw()};
    $('rkS').onclick=async()=>{if(!ok)return;await rkSet(code);$('sheetRoot').innerHTML='';const r=await bakNow(true);render();toast(r?'Notfall-Schlüssel gespeichert, erste Sicherung liegt online.':SY.bakErr=='table'?'Schlüssel gespeichert. Jetzt noch die Tabelle in Supabase anlegen (Schritt unten).':'Schlüssel gespeichert. Sicherung folgt beim nächsten Sync.')}};draw()}
 function openRkAdd(){$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Notfall-Schlüssel hinterlegen"><div class="sheet-h"><button id="raX">Abbrechen</button><b>Schlüssel hinterlegen</b><button id="raS" style="font-weight:600">Prüfen</button></div>
@@ -373,7 +373,7 @@ async function syLoadKey(){if(syKey)return syKey;if(SY.k){syKey=await crypto.sub
 async function syEnc(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},syKey,new TextEncoder().encode(JSON.stringify(obj)));return{data:b64big(ct),iv:b64(iv)}}
 async function syDec(row){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(row.iv)},syKey,ub64(row.data));return JSON.parse(new TextDecoder().decode(pt))}
 const syOn=()=>!!(SY.url&&SY.key&&SY.refresh);
-async function syFetch(path,opt={},auth=true){const h=Object.assign({apikey:SY.key,'Content-Type':'application/json'},opt.headers||{});
+async function syFetch(path,opt={},auth=true){if(!SY.url||!SY.key)throw new Error('Online-Synchronisierung ist noch nicht eingerichtet (Einstellungen › Daten & Sync).');const h=Object.assign({apikey:SY.key,'Content-Type':'application/json'},opt.headers||{});
   if(auth){if(!SY.access||Date.now()>(SY.exp||0)-60000)await syRefresh();h.Authorization='Bearer '+SY.access}
   const r=await fetch(SY.url.replace(/\/$/,'')+path,Object.assign({},opt,{headers:h}));if(r.status==401&&auth&&!opt._retry){await syRefresh();return syFetch(path,Object.assign({},opt,{_retry:1}),auth)}return r}
 async function syAuthSet(j){if(!j.access_token)throw new Error(j.error_description||j.msg||j.error||'Anmeldung fehlgeschlagen');SY.access=j.access_token;SY.refresh=j.refresh_token;SY.exp=Date.now()+(j.expires_in||3600)*1000;SY.uid=j.user&&j.user.id||SY.uid;SY.email=j.user&&j.user.email||SY.email;sySave()}
@@ -499,7 +499,7 @@ create policy "belege_own" on storage.objects for all to authenticated
 function bindSync(){if(setView!='sync')return;const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   on('syIn',()=>syLogin(false));on('syRec',openRecover);on('syChk',()=>syCheck());on('syUp',()=>syLogin(true));on('syNow',()=>{syMsg='Synchronisiere …';render();S._m=Math.max(S._m||0,(SY.at||0)+1);sync(false)});
   on('syOut',()=>syLogout(false));on('syWipe',()=>{const b=$('syWipe');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Wirklich? Nochmal tippen';return}syLogout(true)});
-  on('syCopy',()=>{const t=$('sySql');t.select();try{navigator.clipboard.writeText(SYSQL).then(()=>toast('SQL kopiert.'))}catch(e){document.execCommand('copy');toast('SQL kopiert.')}})}
+  on('syCopy',()=>{const t=$('sySql');t.select();try{navigator.clipboard.writeText(SYSQL).then(()=>toast('SQL kopiert.'),()=>{try{document.execCommand('copy');toast('SQL kopiert.')}catch(_){toast('Kopieren ging nicht.')}})}catch(e){document.execCommand('copy');toast('SQL kopiert.')}})}
 
 /* Belege: Datei (Foto/PDF) liegt in IndexedDB und verschlüsselt im Supabase-Bucket „belege“ (Pfad uid/docId). In der Buchung stehen nur e.doc={id,typ,name,kb} und ein kleines Vorschaubild e.img. */
 function docDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-docs',1);r.onupgradeneeded=()=>{r.result.createObjectStore('f');r.result.createObjectStore('q')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
