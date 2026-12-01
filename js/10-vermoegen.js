@@ -597,7 +597,7 @@ function wParts(){const pa=pufAcc(),V=vaultCash(),D=depot(),out=[];
    /* Restschuld zählt erst ab Starttermin des Kreditlaufplans, danach sinkt sie mit jeder Rate. Heute gleiche Formel wie im Verlauf. */
    const restAt=t=>-I.reduce((s,x)=>t<x.st?s:s+Math.max((x.d.total||0)-(x.d.paidBefore||0)-x.i.pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0),0);
    const v=restAt(Date.now());if(v<-0.5)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt})}}
-  if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
+  if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>t>=new Date().setHours(0,0,0,0)?D.reduce((x,h)=>x+posVal(h),0):D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
   return out}
 function wSeries(P,r){const now=Date.now();let t0=WR[r][1]?now-WR[r][1]*864e5:Math.min(now-30*864e5,...S.exp.map(e=>e.t).filter(t=>t>0).slice(0,5000),...depot().flatMap(h=>(h.tx||[]).map(x=>new Date(x.d||0).getTime()).filter(Boolean)));
   t0=Math.max(t0,now-10*365*864e5);/* echte Datenpunkte: Tagesendstand je Tag (bei langen Zeiträumen je Woche), zuletzt heute */
