@@ -1,13 +1,13 @@
 /* ---------- views ---------- */
 /* ---------- debts: Schuldenfrei-Ziel ---------- */
-/* v531: Suchbegriff ist freier Text – ungültige Zeichen (+ ( [ …) dürfen die Ansicht nicht zerstören */const debtRe=m=>{try{return new RegExp(m||'^$','i')}catch(e){return new RegExp(String(m).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i')}};
+const debtRe=m=>{try{return new RegExp(m||'^$','i')}catch(e){return new RegExp(String(m).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i')}};
 function debtRec(d){const R=S.rec||[];let r=d.rid&&R.find(x=>x.id==d.rid);if(!r&&d.match){const re=debtRe(d.match);r=R.find(x=>x.type!='in'&&!x.abo&&re.test(x.n||''))}return r||null}
 const debtRate=d=>{const r=debtRec(d);return r&&!r.paused?r.a:(d.rate||0)};
 function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(d.start+'T00:00').getTime(),re=debtRe(d.match);
   const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!e.corr&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
   const rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
   const off0=paid>0?first:0,last=new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
-  const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;/* v529: schon vorgemerkte Rate (Datum in der Zukunft) */
+  const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;
   return{paid,rest,n,last,fut,st,re:d.match||'',pct:d.total?paid/d.total:0,started:Date.now()>=st,days:Math.max(0,Math.ceil((last-now)/864e5)),pays}}
 function debtCard(d){const x=debtInfo(d);return `<button class="debt" data-set="debts"><div class="debt-h"><span class="dico">${I('target',18)}</span><div class="t"><b>${esc(d.n)}</b><div class="s">Kredit · ${d.rate?eur0(d.rate)+' pro Monat':'Rate offen'}</div></div><span class="chev">›</span></div>
   <div class="debt-big">${x.rest?`noch <b>${eur0(x.rest)}</b>`:'<b>Geschafft!</b>'}</div><div class="bar" style="height:10px"><i style="width:${(x.pct*100).toFixed(0)}%;background:var(--ok)"></i></div>
@@ -17,8 +17,6 @@ function debtCard(d){const x=debtInfo(d);return `<button class="debt" data-set="
 let toastT=null;
 function toast(msg,undo){const r=$('toastRoot');{const ps=document.getElementById('pnSay');if(ps&&/…$/.test(ps.textContent))ps.classList.remove('on')}clearTimeout(toastT);r.innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button id="tUndo">Rückgängig</button>':''}</div>`;
   if(undo)$('tUndo').onclick=()=>{r.innerHTML='';undo();toast('Rückgängig gemacht.')};toastT=setTimeout(()=>r.innerHTML='',undo?5000:2600)}
-/* v265: tell() – Rückmeldungen über Penny statt Toast; toast() bleibt für System/Fehler (oben) und als Fallback.
-   quiet: nur Nicken ohne Text (Fallback zeigt den Text). */
 let pnMsg=null,pnMsgT=null,pnQuiet=0;
 function tell(m,undo,fx,quiet){clearTimeout(pnMsgT);pnMsg={m:m||'',u:undo||null,fx,q:!!quiet};pnMsgT=setTimeout(()=>{if(pnMsg)pnReact(pnMsg.fx||pnFx(pnMsg.m))},180)}
 function pnFx(m){return/…$/.test(m)?'read':/^(Bitte|Noch |Kein|Nichts|Du hast noch|Lege zuerst|Der Einkaufszettel ist leer|In Sinking|Auf dem (Foto|Beleg)|Tippe auf das Mikrofon)/.test(m)?'shrug':/gelöscht|entfernt|geleert|ausgeblendet|verworfen/i.test(m)?'blow':'nod'}
@@ -42,10 +40,8 @@ function fixGuard(){const pa=pufAcc();if(!pa)return null;const n=pa.n,ev=[],now0
   S.exp.forEach(e=>{if(!isPlan(e)||e.t>hor)return;if((e.type=='in'&&e.b==n)||(e.type=='tr'&&e.to==n))ev.push({d:new Date(e.t),a:e.a,n:e.n||e.c});else if(e.b==n&&(e.type=='out'||e.type=='tr'))ev.push({d:new Date(e.t),a:-e.a,n:e.n||e.c})});
   ev.sort((x,y)=>dayStart(x.d)-dayStart(y.d)||y.a-x.a);const bal0=calc(n).rest;let bal=bal0,min=bal,at=null;const run=[];ev.forEach(x=>{bal+=x.a;run.push([x,bal]);if(bal<min){min=bal;at=x}});
   return at&&min<50?{n,min,at,bal0,run:run.filter(([x])=>x.d<=at.d),big:ev.filter(x=>x.a<0&&dayStart(x.d)==dayStart(at.d))}:null}
-/* v346: wiederkehrend wirkende Buchung (Dauerauftrag/Vorlage oder gleicher Name, ähnlicher Betrag in ≥3 der letzten 4 Monate) – z. B. Miete ohne Dauerauftrag */
 function fixLike(e){if(isRecE(e))return true;const k=subKey(e.n||'');if(!k||k.length<2)return false;const c=fixLike.c&&fixLike.k===DV?fixLike.c:(fixLike.k=DV,fixLike.c={});const ck=k+'|'+Math.round(e.a)+'|'+Math.floor(e.t/(28*864e5));if(ck in c)return c[ck];
   let hit=0;const ps=[-1,-2,-3,-4].map(o=>period(o));const cur=ps.findIndex(p=>inP(e,p));ps.forEach((p,i)=>{if(i===cur)return;if(S.exp.some(x=>x.id!==e.id&&x.type=='out'&&!x.corr&&!isPlan(x)&&inP(x,p)&&subKey(x.n||'')==k&&Math.abs(x.a-e.a)<=Math.max(5,e.a*.1)))hit++});return c[ck]=hit>=3}
-/* v362: Schalter „Fixkosten“ je Kategorie (S.fixCat), ohne Schalter automatisch: ≥ 80 % der letzten 3 Monate sind fixLike. „Ist normal“ (S.normCat) blendet eine Kategorie aus Auffälligkeiten aus. */
 function catFixAuto(c){const k=DV;if(catFixAuto.k!==k){catFixAuto.k=k;catFixAuto.c={}}if(c in catFixAuto.c)return catFixAuto.c[c];const ps=[-1,-2,-3].map(o=>period(o));let f=0,a=0;S.exp.forEach(e=>{if(e.type!='out'||e.corr||isPlan(e)||(e.c||'Sonstiges')!=c||!ps.some(p=>inP(e,p)))return;a+=e.a;if(fixLike(e))f+=e.a});return catFixAuto.c[c]=a>0&&f/a>=.8}
 function catFix(c){c=c||'Sonstiges';const v=(S.fixCat||{})[c];return v===undefined?catFixAuto(c):!!v}
 const catNorm=c=>!!(S.normCat||{})[c||'Sonstiges'];
@@ -65,7 +61,6 @@ function subAdopt(k){const x=newSubs().find(y=>y.k==k);if(!x)return;const e=x.e,
   const r={id:uid(),type:'out',b:e.b,c:e.c||'Abos',a:e.a,n:e.n,day:nd.getDate(),every:1,start:ymd(nx.getTime()),abo:true};S.rec.push(r);save();render();tell(e.n+' ist jetzt in den Fixkosten, ab nächstem Monat automatisch gebucht.');setTimeout(()=>openAbo(r.id),200)}
 let TIPC={k:'',v:null};function tipsList(){const k=DV+'|'+Math.floor(Date.now()/3e5)+'|'+((S.dismTips||[]).length)+'|'+(S.exp||[]).length+'|'+(S.qk?S.qk.ids.length+'.'+(S.qk.ed||[]).length+'.'+S.qk.t:'');if(TIPC.k===k&&TIPC.v)return TIPC.v.slice();const SR={bad:0,warn:1,info:2},v=tipsList0().map((x,i)=>[x,i]).sort((a,b)=>((SR[a[0].sev]??3)-(SR[b[0].sev]??3))||a[1]-b[1]).map(a=>a[0]);TIPC={k,v};return v.slice()}
 function goPst(){asstOpen=false;prevTab=tab;tab='more';setView='push';render();setTimeout(()=>{const h=[...document.querySelectorAll('.sh')].find(x=>x.textContent=='Zustellung heute');h?h.scrollIntoView({block:'start',behavior:'smooth'}):scrollTo(0,0)},60)}
-/* v410: Betragsvorschlag bei überzogenem Budget – Überzug plus Tagesbudget bis Monatsende, aus dem Topf mit dem meisten Spielraum, sonst aus dem Puffer */
 function umSug(b,c){const P=c.p,left=Math.max((P.len||30)-(P.idx||0),0),need=Math.ceil((-c.rest+Math.min(left,7)*(c.total/(P.len||30))*.5)/10)*10;if(!(need>0))return null;
   const soll=Math.min((P.idx||P.len)/P.len,1),D=BUDG.filter(x=>x!=b&&!isLock(x)&&!isStock(x)&&!isTabu(x)).map(x=>{const cc=calc(x);return{x,free:cc.rest-cc.total*(1-soll)}}).filter(d=>d.free>=need).sort((a,z)=>z.free-a.free)[0];
   if(D)return{from:D.x,to:b,a:need,why:SHORT[D.x]+' liegt '+eur0(D.free)+' unter Plan'};const pa=pufAcc();let pv=0;try{pv=pufVal()}catch(e){}if(pa&&pv>=need)return{from:pa.n,to:b,a:need,why:'Puffer '+eur0(pv)};return null}
@@ -111,9 +106,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='541 (01.12.)';
-/* v481: Release-Version. Bugfixes zählen automatisch als 1.0.x (Build − REL_B), echte Änderungen erhöhen REL (1.1, 1.2 …) und setzen REL_B auf den neuen Build */
-const REL='1.11',REL_B=540;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='542 (01.12.)';
+const REL='1.12',REL_B=542;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -133,11 +127,9 @@ function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach
   if(aiOn()&&A.length<3)add('Wo kann ich sparen?');return A.slice(0,3)}
 function fuGo(t){if(t=='KI-Rückblick'){aiReview();return}if(t=='Journal: '){const i=$('aqI');if(i){i.value=t;i.focus()}return}if(t=='Wunsch entscheiden'){asstOpen=false;renderAsst();tab='wish';wishV='Wünsche';render();return}asstAsk(t)}
 /* ---------- Penny: Avatar C (Monokel, Fliege, Börsennadel) mit Stimmungen ---------- */
-/* v429: Penny ruhig – gedämpfte Farben, keine Effekte (Hut, Umhang, Konfetti) */
 const PNYCOL={plus:'#A9D4B8',ausgeglichen:'#DCC48C',gruebelt:'#DDB896',minus:'#D99A9A'};
-/* v432: Penny als Symbol – Ring mit Funken, keine Gesichter. Farbe je Stimmung. */
 const PNSYM={plus:'#A9D4B8',ausgeglichen:'#8FC1A6',gruebelt:'#DCC48C',minus:'#D99A9A'};
-function penny(m,size){const z=size||32,c=PNSYM.ausgeglichen/* v440: eine Penny-Darstellung, keine Stimmungsfarben */;
+function penny(m,size){const z=size||32,c=PNSYM.ausgeglichen;
   return `<svg class="penny pmin" viewBox="0 0 32 32" width="${z}" height="${z}" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="${c}" stroke-width="${z>48?1:1.6}" opacity=".9"/><path d="M16 9.6c.5 3.6 2.8 5.9 6.4 6.4-3.6.5-5.9 2.8-6.4 6.4-.5-3.6-2.8-5.9-6.4-6.4 3.6-.5 5.9-2.8 6.4-6.4z" fill="${c}"/></svg>`}
 const PNFX3=`<g class="pn-fx pn-coin3"><circle cx="30.6" cy="40" r="2.4" fill="#F5B92E" stroke="#B7791F" stroke-width=".8"/></g>
 <g class="pn-fx pn-pig"><ellipse cx="69" cy="47" rx="8" ry="6" fill="#F9A8D4"/><path d="M64 42l1.5-4 2.5 3z" fill="#F472B6"/><ellipse cx="76.5" cy="47" rx="2" ry="2.4" fill="#F472B6"/><circle cx="66" cy="45.5" r=".9" fill="#1F2937"/><path d="M66.5 41.6h5" stroke="#9D174D" stroke-width="1.2" stroke-linecap="round"/><path d="M64 52v2.5M73 52v2.5" stroke="#F472B6" stroke-width="2" stroke-linecap="round"/></g>
@@ -157,26 +149,13 @@ const PNFX3=`<g class="pn-fx pn-coin3"><circle cx="30.6" cy="40" r="2.4" fill="#
 /* Penny-Animationen: Leerlauf (verspielt), Seitenreaktion einmal pro Sitzung, Stimmungswechsel */
 const PNRM=matchMedia('(prefers-reduced-motion: reduce)'),PNSEEN=new Set(),PNDUR={wave:1300,read:1900,scan:1900,shine:1500,tongue:2700,brow:1900,star:1900,tie:1300,yay:1700,sweat:1900};let pnRT=null,pnIT=null,pnMood=null;
 Object.assign(PNDUR,{coins:1900,pling:2000,chart:2000,bull:2200,bear:2200,stamp:1600,juggle:1800,cal:1700,tear:1800,sip:2000,fuel:2000,basket:1500,hero:2200,skeptic:1900,progress:2300,trophy:2300,coffee:2300,pop:1200,yawn:2300,bye:1000,nod:800,ear:3200,idea:2100,shrug:1900,gulp:1600,rain:2300,blow:1500,gasp:1900,alarm:1700,salute:1300,facepalm:2100,party:2500,tickle:1300,dizzy:2500,startle:1000});
-/* v366: Penny schlichter („nie kindisch“) – nur Reaktionen mit Bedeutung, übrige werden zu einem Nicken oder entfallen */
 const PNKEEP=new Set(['idea','shrug','party','facepalm','alarm','gasp','nod','yay','sweat','progress','pling','pop','bye']);
 function pnReact(k){if(!PNKEEP.has(k)){if(!pnMsg)return;k='nod'}if(pnMsg&&!pnCan()){const p=pnMsg;pnMsg=null;clearTimeout(pnMsgT);if(p.m)toast(p.m,p.u)}if(PNRM.matches||document.hidden){pnSayA=null;pnSayX=null;return}const b=document.body;delete b.dataset.pi;delete b.dataset.pr;void b.offsetWidth;b.dataset.pr=k;clearTimeout(pnRT);pnRT=setTimeout(()=>{if(b.dataset.pr==k)delete b.dataset.pr},PNDUR[k]||1500);if(pnMsg){const p=pnMsg;pnMsg=null;clearTimeout(pnMsgT);pnQuiet=Date.now()+1600;const t=p.q?(pnSayX||''):p.m+(pnSayX?'\n'+pnSayX:'');if(t)pnSay(t,p.u);pnSayX=null}else if(Date.now()>pnQuiet){const L=PNSAY[k];pnSay(pnSayX||(L&&L[Math.floor(Math.random()*L.length)]));pnSayX=null}else pnSayX=null;if(['party','trophy','pling','bull','gasp','rain','dizzy','startle'].includes(k))try{navigator.vibrate&&navigator.vibrate(k=='party'?[30,40,30]:35)}catch(e){}}
-function pnHat(){const d=new Date(),mi=d.getHours()*60+d.getMinutes(),md=String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),cap=(c,b)=>`<g class="pn-hat"><path d="M10 16Q28 -10 55 2Q49 7 53 14z" fill="${c}"/><rect x="8" y="11" width="46" height="6" rx="3" fill="${b}"/><circle cx="55" cy="3" r="3.4" fill="${b}"/></g>`;
-  if(S.pnBday&&S.pnBday.slice(5)==md)return`<g class="pn-hat"><path d="M23 15L33 -12L43 15z" fill="#EC4899"/><path d="M26.5 6l11-2M24.6 11l16-2.5M29 -1l7-1.4" stroke="#FDE047" stroke-width="1.6"/><circle cx="33" cy="-12" r="3" fill="#FDE047"/></g>`;
-  return'';/* v366: keine Tageszeit-, Monats- und Feiertags-Accessoires mehr, nur der Geburtstagshut */
-  if(d.getMonth()==11&&d.getDate()<=26)return cap('#DC2626','#fff');
-  /* v263: abends Mondsichel mit zwei Sternen statt Schlafmütze */if(mi>=20*60+30||mi<6*60)return`<g class="pn-hat pn-moon"><path d="M53.88 1.83A5.5 5.5 0 1 0 56.21 10.54A4.6 4.6 0 0 1 53.88 1.83z" fill="#FDE68A"/><path class="pn-twk" d="M44 1.6l0.72 1.68 1.68 0.72-1.68 0.72-0.72 1.68-0.72-1.68-1.68-0.72 1.68-0.72z" fill="#E0E7FF"/><path class="pn-twk t2" d="M61 13.2l0.54 1.26 1.26 0.54-1.26 0.54-0.54 1.26-0.54-1.26-1.26-0.54 1.26-0.54z" fill="#E0E7FF"/></g>`;
-  try{if(period(0).idx<=3)return`<g class="pn-hat"><rect x="14" y="25" width="15" height="10" rx="4" fill="#111" stroke="#F5B92E" stroke-width="1.2"/><rect x="33" y="25" width="15" height="10" rx="4" fill="#111" stroke="#F5B92E" stroke-width="1.2"/><path d="M29 28.5h4" stroke="#F5B92E" stroke-width="1.4"/><path d="M17 27.5l4 0" stroke="#fff" stroke-width="1" opacity=".6"/></g>`}catch(e){}return''}
 function pnLS(k,v){try{if(v===undefined)return JSON.parse(localStorage[k]||'null');localStorage[k]=JSON.stringify(v)}catch(e){return null}}
-function pnNoSpend(){const d=new Date().toDateString();return!(S.exp||[]).some(e=>e.type=='out'&&!e.corr&&new Date(e.t).toDateString()==d)}
-function pnAcc(){return'';/* v366: kein Heiligenschein, keine Flamme */let o='';try{if(new Date().getHours()>=18&&pnNoSpend())o+=`<ellipse class="pn-halo" cx="32" cy="-3" rx="11" ry="3" fill="none" stroke="#FDE047" stroke-width="2"/>`;const k=pnLS('pnStk');if(k&&k.n>=7)o+=`<path class="pn-flame" d="M32 -6q-4 4-2.6 7.6q-2.6-1.2-1.8-4.4q-3.2 4 .4 7.6h8q3.6-3.6.4-7.6q.8 3.2-1.8 4.4q1.4-3.6-2.6-7.6z" fill="#FB923C" stroke="#F97316" stroke-width=".6"/>`}catch(e){}return o}
 const PNSAY={pop:['Da bin ich!','Was gibt’s?','Zu Diensten!'],yawn:['Uaah … guten Morgen!'],bye:['Bis gleich!','Tschüss!'],nod:['Verstanden.','Bin dran!'],ear:['Ich höre zu …'],idea:['Hab’s!','Aha!'],shrug:['Hmm, schwierig …'],gulp:['Lecker Münze!','Gebucht.'],rain:['Geld regnet!','Zahltag!','Ka-ching!'],blow:['Weg damit!','Pfff – weg.'],gasp:['Uff, ganz schön viel!','Oha!'],alarm:['Ich hab was für dich!'],salute:['Zu Befehl!','Alles klar.'],facepalm:['Budget überschritten …','Autsch.'],party:['Geschafft! 🎉','Ziel erreicht!'],tickle:['Hihi, das kitzelt!'],dizzy:['Mir ist schwindelig …'],startle:['Huch! Ich war gar nicht weg!'],coins:['Ab ins Sparschwein!','Kleinvieh macht auch Mist.'],pling:['Pling! Runde Summe gespart!'],chart:['Ab ins Depot!','Lass es wachsen.'],bull:['Der Bulle rennt! 📈'],bear:['Kopf hoch, das wird wieder.'],stamp:['Sparplan erledigt ✓'],juggle:['Hin und her …','Umgebucht!'],cal:['Notiert für später.'],tear:['Gekündigt! Ritsch-ratsch.'],sip:['Schmeckt’s?','Gönn dir.'],fuel:['Schon wieder Tanken?','Puh, Sprit …'],basket:['Vorräte aufgefüllt!'],hero:['Held des Verzichts!','Stark geblieben!'],skeptic:['Hm, wirklich nötig?','Na gut …'],progress:['Weiter so!','Worauf sparen wir?'],trophy:['Periode im Plus! 🏆'],coffee:['Erst mal Kaffee ☕'],wave:['Hallo!','Schön, dass du da bist!'],read:['Mal sehen …'],scan:['Was steht an?','Alles im Blick.'],shine:['Mal zurückschauen …','Wie lief’s?'],tongue:['Bätsch, Vermögen!'],brow:['Erst mal 14 Tage warten …','Wirklich nötig?'],star:['Blick in die Zukunft ✨'],tie:['Einstellungssache.'],yay:['Läuft!'],sweat:['Oh oh, knapp.']};
 let pnSayT=null,pnSayA=null;function pnSay(t,u){const a=pnSayA;pnSayA=null;try{if(!t)return;const an=pnAnchor();if(!an)return;const r=an.getBoundingClientRect();if(!r.width)return;let el=$('pnSay');if(!el){el=document.createElement('div');el.id='pnSay';el.setAttribute('role','status');document.body.appendChild(el)}
   el.innerHTML=pnFmt(t)+(a?' ›':'')+(u?'<button type="button" class="pnU">Rückgängig</button>':'');el.classList.toggle('act',!!(a||u));el.onclick=a?(e=>{e.stopPropagation();el.classList.remove('on');a()}):null;if(u)el.querySelector('.pnU').onclick=e=>{e.stopPropagation();el.classList.remove('on');u();tell('Rückgängig gemacht.',0,'nod')};el.classList.remove('on','un');void el.offsetWidth;el.classList.toggle('un',!!u);const sh=!!an.closest('#sheetRoot');el.classList.toggle('dn',sh);if(sh){el.style.bottom='auto';el.style.top=(r.bottom+6)+'px';el.style.left='auto';el.style.right=Math.max(8,innerWidth-r.right)+'px'}else{if(!asstOpen&&document.body.classList.contains('pn-hide'))return;const tb=$('tabbar'),tt=tb&&tb.offsetParent?tb.getBoundingClientRect().top:innerHeight;el.style.top='auto';el.style.right='auto';el.style.left=Math.max(8,Math.min(innerWidth-268,r.left+(asstOpen?r.width/2-40:0)))+'px';const ph=an.offsetHeight||r.height,pt=Math.min(r.top,r.bottom-ph)-ph*.35;el.style.bottom=Math.max(innerHeight-pt+6,innerHeight-tt+8)+'px'}el.classList.add('on');clearTimeout(pnSayT);pnSayT=setTimeout(()=>el.classList.remove('on'),u?5000:/…$/.test(t)?20000:a?4500:Math.max(2300,t.length*55))}catch(e){}}
-let pnSK=null;function pnSheet(){try{if(!$('bkAmt')||typeof E=='undefined'||!E){pnSK=null;return}const a=Math.round((evalAmt(E.amt)||0)*100)/100,t=((E.c||'')+' '+(E.n||'')).toLowerCase(),
-    c=E.type=='in'?(a>0?'rain':''):E.type=='tr'?(a>0?'juggle':''):/tank|sprit|benzin|diesel|aral|shell|esso/.test(t)?'fuel':/restaurant|café|cafe|kaffee|coffee|bäcker|imbiss/.test(t)?'sip':/lebensmittel|supermarkt|rewe|edeka|aldi|lidl|netto|penny|kaufland/.test(t)?'basket':'',
-    k=E.type+'|'+(a>=100?'big':'')+'|'+c;if(pnSK==null){pnSK=k;return}if(k==pnSK)return;const o=pnSK.split('|');pnSK=k;
-    if(a>=100&&o[1]!='big'&&E.type=='out')pnReact('gasp');else if(c&&c!=o[2])pnReact(c)}catch(e){}}
-/* v366: keine Live-Reaktionen mehr beim Tippen in der Buchungsmaske (pnSheet) */
+
 setInterval(()=>{try{const b=document.body;b.classList.toggle('pn-sync',!!(typeof syBusy!='undefined'&&syBusy));b.classList.toggle('pn-off',!navigator.onLine)}catch(e){}},1000);
 let pnSayX=null,pnSt=null,pnLast=Date.now(),pnTaps=[],pnLP=false,pnTT=null;
 function pnTick(){try{const m=pMood(),ex=S.exp||[],ids=new Set(ex.map(e=>e.id)),tl=tipsList(),bad=tl.filter(x=>x.sev=='bad').length,W=S.wish||[],P0=period(0);
@@ -210,7 +189,7 @@ function pnOpenFx(open){if(!open)return pnReact('bye');const d=new Date().toDate
 document.addEventListener('pointerdown',()=>{pnLast=Date.now();const b=document.body;if(b.dataset.pz){delete b.dataset.pz;pnReact('startle');pnIdle()}},true);document.addEventListener('keydown',()=>{pnLast=Date.now()},true);
 function pnPage(){try{const bv=curB&&BUDG.includes(curB)?['b',curB,0]:tab=='rep'&&!setView&&!curB&&repV!='Vermögen'&&BUDG.includes(repB)?['rep',repB,off]:null,k=curB?null:setView?(setView=='shop'?'shop':setFrom&&setFrom!='more'?null:'more'):isVermV()?'verm':tab=='wish'?'wish:'+wishV:tab,R={dash:'wave',list:'read',cal:'scan',rep:'shine',verm:'tongue','wish:Ziele':'progress','wish:Wünsche':'brow','wish:Fixkosten':'scan','wish:Zukunft':'star',more:'tie',shop:'read'};
   const m=pMood();if(bv){if(m!='gruebelt')pnMood=m;pnBudget(...bv);return}if(m!='gruebelt'){if(pnMood&&m!=pnMood&&(m=='plus'||m=='minus')){pnMood=m;pnReact(m=='plus'?'yay':'sweat');return}pnMood=m}
-  /* v398: keine inhaltslose Begrüßung mehr – Penny fragen steht oben auf jeder Seite */}catch(e){}}
+  }catch(e){}}
 /* Penny reagiert auf ein einzelnes Budget: Budgetseite (laufender Monat) und Auswertung je Budget (angezeigter Monat + Trend) */
 const PNBA={ok:'salute',fast:'brow',over:'sweat',far:'facepalm',empty:'shrug',again:'bear',back:'yay',t3o:'bear',t3k:'trophy'};
 function pnBudLv(b,o){const c=calc(b,o),P=c.p;if(!(c.total>0)&&!c.used)return null;const ov=c.used-c.total,isOv=x=>x.total>0&&x.used-x.total>.5;
@@ -227,8 +206,8 @@ function pnBudget(v,b,o){try{if(o>0)return;const R=pnBudLv(b,o);if(!R)return;con
     back:'Wieder im Plan!',t3o:'3 Monate in Folge drüber – Budget anpassen?',t3k:'3 Monate im Plan – stark!'};
   const q=lv=='t3o'||lv=='again'?`Warum liegt ${b} immer wieder über dem Budget?`:past?`Wie lief ${b} im ${mon}?`:['over','far','empty','fast'].includes(lv)?`Wie komme ich mit ${b} bis Monatsende hin?`:`Wie steht ${b} gerade?`;
   setTimeout(()=>{pnSayX=T[lv];pnSayA=()=>asstAsk(q);pnReact(PNBA[lv])},350)}catch(e){}}
-function pnIdle(){clearTimeout(pnIT);pnIT=setTimeout(()=>{const b=document.body;if(!document.hidden&&!b.dataset.pr){const k='blink';/* v366: im Leerlauf nur noch blinzeln */b.dataset.pi=k;setTimeout(()=>{if(b.dataset.pi==k)delete b.dataset.pi},1300)}if(!document.hidden)pnIdle()},2500+Math.random()*3000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pnIdle()});pnIdle();
+function pnIdle(){clearTimeout(pnIT);pnIT=setTimeout(()=>{const b=document.body;if(!document.hidden&&!b.dataset.pr){const k='blink';b.dataset.pi=k;setTimeout(()=>{if(b.dataset.pi==k)delete b.dataset.pi},1300)}if(!document.hidden)pnIdle()},2500+Math.random()*3000)}
+onShow(pnIdle);pnIdle();
 const PCARDS=[['coins','Tagesbudget','Was darf ich heute noch ausgeben?'],['chart','Monatsprognose','Wie endet der Monat?'],['cart','Einkaufszettel','Was steht auf dem Einkaufszettel?'],['piggy','Sparpotenzial','Wo kann ich kürzen?'],['heart','Impulse','Wie läuft meine Impulskontrolle?']];
 function pennyWelcome(t){const d=new Date();
   return `<div class="pw"><div class="pw-face">${penny(pMood(),116)}</div><div class="pw-d">${d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}</div><h2 class="pw-h">Willkommen zurück${uName()?', '+esc(uName()):''}.</h2>
@@ -270,7 +249,6 @@ function aList(L,max=25){return `<div class="alist">${L.slice(0,max).map(aRow).j
 /* ---------- Assistent: feste Antworten für die Vorschlags-Fragen ---------- */
 function asstExtra(l){const P=period(0),PP=period(-1),D=864e5,td=new Date();td.setHours(0,0,0,0);const T=td.getTime();
   const outE=(p,f)=>S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!e.corr&&inP(e,p)&&(!f||f(e)));const sum=L=>L.reduce((s,e)=>s+e.a,0);
-  /* v428: „Wo finde ich …?“ – Antwort aus dem Funktionsverzeichnis mit Sprung */
   {const m=/^wo (finde ich|find ich|ist|sind|steht|stehen|kann ich|gibt es|hab ich|habe ich)\s+(.*)$/.exec(l);if(m&&typeof fFind=='function'){const q=m[2].replace(/\b(die|der|das|den|dem|meine?[nrms]?|ein|eine|einen|jetzt|denn|noch|hier|in der app|eintragen|sehen|anlegen|ändern|finden)\b/g,' ').trim(),F=fFind(q).slice(0,4);
     if(F.length)return{h:`<p>${F.length==1?'Das findest du hier:':'Das kommt infrage:'}</p><div class="group">${F.map(fCell).join('')}</div>`}}}
   const row=(a,b,c)=>`<div class="srow"><div class="srow-h"><span>${a}</span><span></span><b>${b}</b></div>${c?`<div class="a-s" style="font-size:12px">${c}</div>`:''}</div>`;
@@ -306,7 +284,7 @@ function askAI(q){const l=spoken(q).toLowerCase().replace(/[?!.]+$/,'').trim();i
   if(/\babos?\b|abonnement|verträge|vertrag/.test(l)&&!/such|buchung/.test(l)){const L=aboList();const y=L.reduce((s,x)=>s+x.year,0);return{h:`<p class="a-big">${eur(y)} im Jahr</p><p>${L.length} Abos und Verträge, ${eur(y/12)} pro Monat.</p><div class="alist">${L.slice(0,12).map(x=>`<div class="arow"><span class="arow-t"><b>${esc(x.r.n||x.r.c)}</b><small>${aboKind(x.r)=='vertrag'?'Vertrag':'Abo'} · ${esc(x.r.b)}</small></span><span class="arow-v">${eur(x.mon)}/M.</span></div>`).join('')}</div>`,a:[['Fixkosten öffnen',()=>{tab='rep';repV='Verträge';curB=null;setView=null;render()}]]}}
   if(/abgebucht|fällig|was kommt|steht .*\ban\b|anstehend|demnächst|abbuchung/.test(l)){const D0=new Date();D0.setHours(0,0,0,0);const mo=D0.getTime()-((D0.getDay()+6)%7)*864e5;const end=/diese[nr]? woche/.test(l)?mo+7*864e5:/nächste[nr]? woche/.test(l)?mo+14*864e5:/diese[nr]? monat/.test(l)?period(0).e.getTime():/monat/.test(l)?Date.now()+31*864e5:Date.now()+7*864e5,r={lab:'bis '+new Date(end-1).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})},L=[];
     const coll=(en,A)=>{[0,1,2].forEach(o=>{const P=period(o),k=pkey(P);(S.rec||[]).forEach(x=>{if(x.paused||x.type=='in')return;const d=recDue(x,P);if(!d||d.getTime()<Date.now()-864e5||d.getTime()>en||S.exp.some(e=>e.rid==x.id&&e.pk==k)||WH(x.b))return;A.push({d,x})})});A.sort((a,b)=>a.d-b.d)};coll(end,L);
-    /* v253: steht im Zeitraum nichts an, nennt Penny gleich das Nächste */if(!L.length){let N=[];coll(Date.now()+62*864e5,N);N=N.filter((y,i)=>N.findIndex(z=>z.x.id==y.x.id)==i);if(N.length)return{h:`<p><b>${esc(r.lab.replace(/^b/,'B'))} steht nichts an.</b></p><p class="a-s">Als Nächstes fällig:</p><div class="alist">${N.slice(0,3).map(y=>`<div class="arow"><span class="arow-t"><b>${esc(y.x.n||y.x.c)}</b><small>${y.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${esc(y.x.b)}</small></span><span class="arow-v">−${eur(y.x.a)}</span></div>`).join('')}</div>`}}
+    if(!L.length){let N=[];coll(Date.now()+62*864e5,N);N=N.filter((y,i)=>N.findIndex(z=>z.x.id==y.x.id)==i);if(N.length)return{h:`<p><b>${esc(r.lab.replace(/^b/,'B'))} steht nichts an.</b></p><p class="a-s">Als Nächstes fällig:</p><div class="alist">${N.slice(0,3).map(y=>`<div class="arow"><span class="arow-t"><b>${esc(y.x.n||y.x.c)}</b><small>${y.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${esc(y.x.b)}</small></span><span class="arow-v">−${eur(y.x.a)}</span></div>`).join('')}</div>`}}
     return{h:`<p class="a-big">${eur(L.reduce((s,y)=>s+y.x.a,0))}</p><p>${L.length} Abbuchung${L.length==1?'':'en'} ${esc(r.lab)}</p><div class="alist">${L.map(y=>`<div class="arow"><span class="arow-t"><b>${esc(y.x.n||y.x.c)}</b><small>${y.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${esc(y.x.b)}</small></span><span class="arow-v">−${eur(y.x.a)}</span></div>`).join('')||'<div class="a-s">Nichts geplant.</div>'}</div>`}}
   if(/wunsch|wünsche|wunschliste/.test(l)){const W=(S.wish||[]).filter(w=>w.s=='offen');return{h:`<p class="a-big">${W.length} offen</p><div class="alist">${W.map(w=>`<div class="arow"><span class="arow-t"><b>${esc(w.n)}</b><small>${Date.now()>=w.t+wait(w.p)?'Wartezeit vorbei':'frei ab '+new Date(w.t+wait(w.p)).toLocaleDateString('de-DE')}</small></span><span class="arow-v">${eur(w.p)}</span></div>`).join('')}</div>`,a:[['Impulse öffnen',()=>{tab='wish';setView=null;curB=null;render()}]]}}
   if(/puffer/.test(l)){const o=pufOpen();return{h:`<p class="a-big">${eur(pufVal())}</p><p>Kontostand ${eur(pufBal())} minus ${eur(o.sum)} offene Fixkosten.</p>`}}
@@ -431,10 +409,8 @@ const aiTools={
     (S.wish||[]).filter(w=>w.s=='offen').forEach(w=>{const t=w.t+wait(w.p);if(t<=end)L.push({datum:ymd(Math.max(t,now0)),was:'Wartezeit vorbei: '+w.n,betrag:aiR2(-w.p),art:'Wunsch'})});
     return{bis:ymd(end),eintraege:L.sort((x,y)=>x.datum<y.datum?-1:1).slice(0,40)}},
   subscriptions(){const L=aboList();return{jahr:aiR2(L.reduce((s,x)=>s+x.year,0)),abos:L.slice(0,40).map(x=>({name:x.r.n||x.r.c,monatlich:aiR2(x.mon),jaehrlich:aiR2(x.year),art:aboKind(x.r)=='vertrag'?'Vertrag':'Abo',konto:SHORT[x.r.b]||x.r.b}))}},
-  /* v248: Penny kennt den Einkaufszettel */
   shopping_list(){const sh=shopS(),ck=shopCheck(),it=x=>({name:x.n,menge:x.q||1,preis_je:x.p?aiR2(x.p):undefined,geschaetzt:x.est||undefined,pflicht:x.opt?'kann':'muss',bereich:(()=>{try{return shopGrp(x)}catch(e){return undefined}})()});
     return{topf:SHORT[sh.acct]||sh.acct,noch_zu_kaufen:sh.items.filter(x=>!x.done).map(it),im_wagen:sh.items.filter(x=>x.done).map(it),summe_geschaetzt:aiR2(ck.est),topf_frei:aiR2(ck.rest),haeufig_gekauft:Object.entries(sh.hist||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([n])=>n)}},
-  /* v346: Auffälligkeiten = Abweichung vom eigenen Normal, nie absolute Höhe */
   auffaelligkeiten(a,acts){const L=[],ui=S.unIgn||[],pi=S.pwIgn||{},N=[];
     catOutliers().forEach(x=>N.push(['k',x.k])&&L.push({art:'Kategorie ungewöhnlich hoch',was:x.k,betrag:aiR2(x.v),vergleich:'sonst Ø '+aiR2(x.a)+' € im ganzen Monat (3 Monate)'}));
     try{catPace().forEach(x=>{if(!L.some(y=>y.was==x.c))N.push(['k',x.c])&&L.push({art:'Kategorie schneller als sonst',was:x.c,betrag:aiR2(x.now),vergleich:'bis heute üblich '+aiR2(x.exp)+' € (Ø Monat '+aiR2(x.avg)+' €)'})})}catch(e){}
@@ -442,7 +418,6 @@ const aiTools={
     try{priceWatch().forEach(x=>{if(pi[x.r.id+'|'+x.e.a])return;N.push(['p',x.r.id+'|'+x.e.a,x.r.n||x.r.c])&&L.push({art:'Fixkosten-Betrag geändert',was:x.r.n||x.r.c,datum:ymd(x.e.t),betrag:aiR2(x.e.a),vergleich:'geplant '+aiR2(x.plan)+' € ('+(x.d>0?'+':'')+aiR2(x.d)+' €)'})})}catch(e){}
     if(acts)N.slice(0,3).forEach(([t,id,n])=>acts.push(['Ist normal: '+(t=='k'?id:n||'Buchung'),()=>{normMark(t,id);tell('Merke ich mir. '+(t=='k'?'„'+id+'“ melde ich nicht mehr als auffällig.':'Diese Buchung gilt als normal.'))}]));
     return L.length?{finanzmonat:period(0).label,treffer:L.slice(0,8),hinweis:'Fixkosten, Daueraufträge, Umbuchungen, geplante und als „Passt so“ markierte Buchungen sind bereits herausgefiltert.'}:{nichts:true,hinweis:'Keine Abweichung vom üblichen Ausgabeverhalten gefunden.'}},
-  /* v399: Ziele, Sparkonten, Schulden, Projekte, Rückzahlungen und Vermögen für die KI */
   goals_status(){const T=Date.now();let sp=null;try{const SP=sinkPot();if(SP.sa)sp={bestand:aiR2(SP.bal),fuer_ziele_gebunden:aiR2(SP.alloc),frei:aiR2(SP.free),zufluss_pro_monat:aiR2(sinkSum()+(+S.sinkExtra||0))}}catch(e){}
     return{sparziele:(S.goals||[]).filter(g=>!g.done&&!g.dropped).map(g=>{const ist=gSaved(g),D=(g.dep||[]).filter(d=>d.t>T-90*864e5).reduce((s,d)=>s+d.a,0)/3,rest=Math.max((g.ziel||0)-ist,0);return{name:g.n,ziel:aiR2(g.ziel||0),gespart:aiR2(ist),fehlt:aiR2(rest),schnitt_pro_monat_90_tage:aiR2(D),erreicht_etwa:D>0&&rest>0?ymd(T+rest/D*30.4*864e5):null}}),
      sinking_funds:sp,sparkonten:(()=>{try{return vaultAccs().map(n=>({name:SHORT[n]||n,stand:aiR2(balAt(n,T))}))}catch(e){return[]}})(),
@@ -463,7 +438,6 @@ function aiRun(name,a,acts){
     acts.push(['Auf den Einkaufszettel: '+L.join(', '),()=>{asstOpen=false;renderAsst();shopVoiceDone(shopVoice(L.join(', ')));render()}]);return{ok:true,hinweis:'Als Knopf angezeigt. Die Nutzerin bestätigt selbst.'}}
   if(name=='propose_wish'){const n=String(a.name||'').trim().slice(0,60),p=+a.preis;if(!n)return{fehler:'name fehlt'};acts.push(['Auf die Wunschliste: '+n+(p>0?' ('+eur(p)+')':''),()=>{asstOpen=false;renderAsst();if(!voiceCmd('Wunsch '+n+(p>0?' '+String(aiR2(p)).replace('.',',')+' Euro':'')))openWish()}]);return{ok:true,hinweis:'Als Knopf angezeigt.'}}
   const f=aiTools[name];if(!f)return{fehler:'Unbekanntes Werkzeug'};return f(a||{},acts)}
-/* v362: „Ist normal“ – gilt für Hinweise und KI. k = Kategorie, e = Buchung, p = geänderter Fixkosten-Betrag */
 function normMark(t,id){if(t=='k'){S.normCat=S.normCat||{};S.normCat[id]=1}else if(t=='e')S.unIgn=(S.unIgn||[]).concat(id).slice(-200);else{S.pwIgn=S.pwIgn||{};S.pwIgn[id]=1}save();render()}
 function aiFill(t){asstOpen=false;renderAsst();openSheet();qp(t);drawSheet();tell('Vorschlag der KI: kurz prüfen und sichern.')}
 const AISYS=`Du bist „Penny“, die Finanzassistentin in der App CashFlow. Du bist ein freundlicher Finanz-Nerd: präzise mit Zahlen, begeistert von sauberen Budgets, mit trockenem Humor, aber nie belehrend.
@@ -629,7 +603,6 @@ function bindSal(){if(!$('spSrc'))return;const P=salP();$('spSrc').onchange=()=>
   document.querySelectorAll('[data-spdel]').forEach(b=>b.onclick=()=>{P.rows.splice(+b.dataset.spdel,1);save();render()});
   if($('spGo'))$('spGo').onclick=()=>{salPrev=true;salPrevB=[];setView=null;curB=null;tab='wish';wishV='Monat';render();scrollTo(0,0)}}
 const AIRX=/^(warum|wieso|weshalb|soll(te)? ich|wie (kann|könnte|sollte) ich|wo kann ich|wie spare|spartipps?|tipps?\b|hilf mir|was (empfiehlst|rätst) du|analysier|erklär|bewerte|wie (sieht|steht) es (insgesamt|allgemein)|plane?\b)/i;
-/* v362: „Penny weiß“ – eigene Kurznotizen, eine pro Zeile, gehen als Kontext mit */
 const pnKnowL=()=>String(S.pnKnow||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20);
 const pnKnowTxt=()=>{const L=pnKnowL();return L.length?'Penny weiß (Notizen der Nutzerin, gelten als Fakten):\n'+L.map(x=>'- '+x.slice(0,160)).join('\n')+'\n':''};
 function aiHtml(){const c=aiCfg(),u=aiUse(),opts=v=>Object.keys(AIPRICE).map(k=>`<option value="${k}" ${v==k?'selected':''}>${AINAME[k]}</option>`).join('');

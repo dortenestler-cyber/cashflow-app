@@ -29,18 +29,15 @@ const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sin
   wish:[{n:"Kopfhörer",p:249,l:"",w:"Alte sind kaputt",g:"gestresst",t:Date.now()-3*864e5,s:"offen"},{n:"Sneaker",p:89,l:"",w:"Sale",g:"gelangweilt",t:Date.now()-3*864e5,s:"offen"}],
   puffer:650,gespart:0,lohn:19.4,pin:"",exp:[],goals:null});
 let S,RAW0=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
-/* v233: Sicherung vor jeder Datenmigration. Der Rohstand wird vor allen Umbauten gelesen und in IndexedDB abgelegt (mehr Platz als localStorage). */
 const SCHEMA=233;
 function bakDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-bak',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function preBakPut(raw,from){return bakDB().then(db=>new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({t:Date.now(),from:from||0,to:SCHEMA,data:raw},'pre');tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})).catch(()=>false)}
-/* v256: Ursprung vor dem Umbau – einmalig gesichert, wird nie automatisch überschrieben */
 function baseBakGet(){return bakDB().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('base');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}
 function baseBakEnsure(raw){if(!raw)return;baseBakGet().then(b=>{if(b)return;bakDB().then(db=>{db.transaction('s','readwrite').objectStore('s').put({t:Date.now(),ver:'255',data:raw},'base')}).catch(()=>{})})}
 function preBakGet(){return bakDB().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('pre');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}
 if(S&&RAW0)baseBakEnsure(RAW0);if(S&&RAW0&&(S.schema||0)<SCHEMA){preBakPut(RAW0,S.schema||0);S.schema=SCHEMA;try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}}
-if(S&&(S.fut||S.futPlan||S.futOff1||(S.featO&&'fut' in S.featO))){delete S.fut;delete S.futPlan;delete S.futOff1;if(S.featO)delete S.featO.fut;try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}} /* v231: Future-Reiter entfernt, Altdaten aufgeräumt */
-if(S&&S.exp&&S.exp.some(e=>e.sh&&e.sh.by!='me'&&e.a)){S.exp.forEach(e=>{if(e.sh&&e.sh.by!='me')e.a=0});try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}} /* v229: Zahlungen anderer belasten kein eigenes Konto */
-/* v461: Werktage – Feiertage Bayern (rechnerisch, Osterformel) */
+if(S&&(S.fut||S.futPlan||S.futOff1||(S.featO&&'fut' in S.featO))){delete S.fut;delete S.futPlan;delete S.futOff1;if(S.featO)delete S.featO.fut;try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}} 
+if(S&&S.exp&&S.exp.some(e=>e.sh&&e.sh.by!='me'&&e.a)){S.exp.forEach(e=>{if(e.sh&&e.sh.by!='me')e.a=0});try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}} 
 const HOLC={};function holBY(y){if(HOLC[y])return HOLC[y];const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1,E=new Date(y,mo-1,da),o=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return (x.getMonth()+1)+'-'+x.getDate()};
   return HOLC[y]=new Set(['1-1','1-6','5-1','8-15','10-3','11-1','12-25','12-26',o(-2),o(1),o(39),o(50),o(60)])}
 const isHol=d=>holBY(d.getFullYear()).has((d.getMonth()+1)+'-'+d.getDate()),isWD=d=>d.getDay()!=0&&d.getDay()!=6&&!isHol(d);
@@ -48,13 +45,12 @@ const isHol=d=>holBY(d.getFullYear()).has((d.getMonth()+1)+'-'+d.getDate()),isWD
 const recIsSp=r=>{try{return typeof depot=='function'&&depot().some(h=>h.rid==r.id)}catch(e){return false}};
 const recWdOn=r=>r.wd===false?false:r.wd===true?true:!recIsSp(r);
 function recWD(r,d,p){if(!d||!recWdOn(r)||isWD(d))return d;const dir=r.type=='in'?-1:1,mv=n=>{const x=new Date(d);while(!isWD(x))x.setDate(x.getDate()+n);return x};let x=mv(dir);if(x>=p.e||x<p.s)x=mv(-dir);if(x>=p.e||x<p.s)return d;x.mv=d.getDate();return x}
-/* v419: Monatsbeginn – fester Tag (1–28) oder letzter Werktag (Mo–Fr) des Monats, Feiertage zählen als Werktag */
 function mStart(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);while(!isWD(d))d.setDate(d.getDate()-1);return d}return new Date(y,m,start||S.start)}
 function period(off,start){const P=start||S.start,LW=!start&&S.startLW;let s=mStart(now.getFullYear(),now.getMonth(),start);if(now<s)s=mStart(now.getFullYear(),now.getMonth()-1,start);
   s=mStart(s.getFullYear(),s.getMonth()+off,start);const e=mStart(s.getFullYear(),s.getMonth()+1,start);
   const len=Math.round((e-s)/864e5),idx=off==0?Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-s)/864e5)+1:off<0?len:0;
   const label=P==1&&!LW?s.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):s.toLocaleDateString('de-DE',{day:'numeric',month:'short'})+' – '+dayAt(e,-1).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
-  /* v460: m = Mitte des Finanzmonats – nach ihm wird der Monat benannt (30.10.–29.11. = November) */const m=new Date(s.getTime()+Math.floor(len/2)*864e5);
+  const m=new Date(s.getTime()+Math.floor(len/2)*864e5);
   return{s,e,m,len,idx,left:Math.max(len-idx+1,0),label}}
 const pkey=p=>p.s.toISOString().slice(0,10);
 if(!S){S=DEF();S.exp=sample()}
@@ -71,9 +67,7 @@ if(!S.goals){S.goals=[];if(S.ex){const D=864e5;
 function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657A','Sinking Funds':'#22A699','Comdirect':'#5C6B8A','Vermögensaufbau':'#1F9D6B','ETFs':'#D4A23A','ETF':'#D4A23A'},G={'Gesamt':0,'Flow':2,'Gönn dir':3,'Sinking Funds':4,'Comdirect':10,'Vermögensaufbau':5,'ETFs':6,'ETF':6};
   S.accts.forEach(a=>{if(C[a.n])a.col=C[a.n]});S.bg=S.bg||{};Object.keys(S.bg).forEach(k=>{if(!S.bg[k].img)delete S.bg[k]});Object.entries(G).forEach(([k,g])=>{if(!(S.bg[k]&&S.bg[k].img))S.bg[k]={g}});S.lila=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3)S.accts.forEach(a=>{if((a.n=='Flow'||a.n=='Gönn dir')&&a.roll==null)a.roll=true;if(a.n=='Sinking Funds'&&a.carry==null)a.carry=true;if(a.n=='Gönn dir'&&a.lock==null)a.lock=true;if((a.verm||a.n=='Vermögensaufbau')&&a.tabu==null)a.tabu=true});
-  /* v537: Sinking Funds ohne automatische Zuweisung (einmalig, ab laufendem Monat) */
   if(!S.sinkReal){S.sinkReal=period(0).s.getTime();setTimeout(()=>{try{save()}catch(e){}},0)}
-  /* v536: Budgets sind eigene Konten – Rest wandert in den Folgemonat (einmalig für bestehende Daten) */
   if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3&&!S.accts.some(a=>a.puffer)){const c=S.accts.find(a=>a.n=='Comdirect');if(c)c.puffer=true}
   migFlags(S);
@@ -89,19 +83,16 @@ function ensureAccts(){if(S.accts){refreshA();ensureFlags();return}
       {id:uid(),type:'out',b:'Comdirect',c:'Budgets & Sparen',a:1075,n:'Monatsverteilung auf Konten',t:t(1,9)},{id:uid(),type:'out',b:'Comdirect',c:'Abos',a:47.97,n:'Handy, Streaming, Cloud',t:t(2,10)},
       {id:uid(),type:'out',b:'Comdirect',c:'Versicherung',a:96.4,n:'Haftpflicht & Hausrat',t:t(3,9)})}
   refreshA();ensureFlags()}
-/* v379: Speichern gebündelt (250 ms), beim Verlassen sofort. SVOFF sperrt das Nachschreiben vor einem Neuladen mit fremdem Stand. */
 let saveWarn=0,DV=0,svT=0,SVOFF=false;const saveNow=()=>{clearTimeout(svT);svT=0;if(SVOFF)return;try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){if(Date.now()-saveWarn>6e4){saveWarn=Date.now();setTimeout(()=>{try{toast('Speicher voll: Änderungen konnten auf diesem Gerät nicht gesichert werden. Belegfotos entfernen oder Online-Sync nutzen.')}catch(_){}},0)}}try{syDirty()}catch(e){}};
 const save=()=>{DV++;clearTimeout(svT);svT=setTimeout(saveNow,250);try{pushSoon()}catch(e){}};
-addEventListener('pagehide',()=>{if(svT)saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&svT)saveNow()});
+addEventListener('pagehide',()=>{if(svT)saveNow()});/* Ein Ablauf beim Verlassen/Zurückkehren: onHide/onShow sammeln, ein Listener ruft alles in Reihenfolge auf (PIN-Sperre zuerst) */const VISH={show:[],hide:[]},onShow=f=>VISH.show.push(f),onHide=f=>VISH.hide.push(f);document.addEventListener('visibilitychange',()=>{const L=document.visibilityState==='hidden'?VISH.hide:VISH.show;L.forEach(f=>{try{f()}catch(e){console.warn(e)}})});onHide(()=>{if(svT)saveNow()});
 
 /* recurring entries become real bookings once due */
-/* v453: Rhythmus > monatlich ohne Startdatum lief jeden Monat – Anker aus erster Buchung, sonst aktueller Monat (einmalig gemerkt) */
 function recAnc(r){if((r.every||1)<=1)return '';if(r.anc)return r.anc;const L=(S.exp||[]).filter(e=>e.rid==r.id&&!e.corr);const t=L.length?Math.min(...L.map(e=>e.t)):Date.now(),d=new Date(t);r.anc=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';try{save()}catch(e){}return r.anc}
-/* v466: alle Kandidaten-Monate des Finanzmonats prüfen – bei „letzter Werktag“ fielen Termine am 28.–31. bei vierteljährlich/halbjährlich/jährlich weg */
 function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),12),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
   for(let i=0;i<3;i++){const d=mk(p.s.getFullYear(),p.s.getMonth()+i);if(d<p.s)continue;if(d>=p.e)break;if(s){if(d<s)continue;const md=(d.getFullYear()-s.getFullYear())*12+d.getMonth()-s.getMonth();if(ev>1&&md%ev!==0)continue}
     if(en&&d>en)return null;return recWD(r,d,p)}return null}
-const budFor=(b,p)=>{/* v537: Sinking Funds ist ein Bestand – ab dem Umstellungsmonat zählen nur echte Buchungen, keine automatische Zuweisung */if(S.sinkReal&&b==sinkAcc()&&p.s.getTime()>=S.sinkReal)return 0;if(S.sink3&&b==sinkAcc()&&p.s.getTime()>=S.sink3){/* v253: Zufluss vergangener Monate bleibt eingefroren, damit der Bestand sich nicht rückwirkend ändert */const k=pkey(p),past=p.e.getTime()<Date.now();if(past&&S.sinkIn&&S.sinkIn[k]!=null)return S.sinkIn[k];const v=sinkSum()+(+S.sinkExtra||0);if(!past&&p.s.getTime()<=Date.now())(S.sinkIn||(S.sinkIn={}))[k]=v;return v}const k=pkey(p),o=(S.monthOv||{})[k];if(o&&o.b&&o.b[b]!=null)return o.b[b];const pn=S.planNext;if(pn&&pn.b&&pn.b[b]!=null&&k>=pn.pk)return pn.b[b];return S.budgets[b]||0};
+const budFor=(b,p)=>{if(S.sinkReal&&b==sinkAcc()&&p.s.getTime()>=S.sinkReal)return 0;if(S.sink3&&b==sinkAcc()&&p.s.getTime()>=S.sink3){const k=pkey(p),past=p.e.getTime()<Date.now();if(past&&S.sinkIn&&S.sinkIn[k]!=null)return S.sinkIn[k];const v=sinkSum()+(+S.sinkExtra||0);if(!past&&p.s.getTime()<=Date.now())(S.sinkIn||(S.sinkIn={}))[k]=v;return v}const k=pkey(p),o=(S.monthOv||{})[k];if(o&&o.b&&o.b[b]!=null)return o.b[b];const pn=S.planNext;if(pn&&pn.b&&pn.b[b]!=null&&k>=pn.pk)return pn.b[b];return S.budgets[b]||0};
 const monS=p=>p.m.toLocaleDateString('de-DE',{month:'short'}).replace('.','');
 /* Eine Quelle für den Betrag einer wiederkehrenden Buchung in einem Monat: normal · Monats-Ausnahme · Vormerkung · neuer Betrag */
 function recView(r,p){const k=pkey(p),o=(S.monthOv||{})[k],base=r.a;let a=r.a,kind=null,lab='',src=null;
@@ -118,7 +109,6 @@ function adjReset(rid,v){if(!v)return;const r=(S.rec||[]).find(x=>x.id==rid);con
   if(v.kind=='once'){const o=(S.monthOv||{})[v.pk];if(o){if(o.r)delete o.r[rid];const pa=pufAcc();if(r&&o.b&&pa&&r.b==pa.n&&o.b[r.to]!=null)delete o.b[r.to];if(!Object.keys(o.r||{}).length&&!Object.keys(o.b||{}).length)delete S.monthOv[v.pk]}}
   else if(v.kind=='next'&&S.planNext){const pn=S.planNext;if(v.src&&v.src.startsWith('b:'))delete (pn.b||{})[v.src.slice(2)];else delete (pn.r||{})[rid];if(!Object.keys(pn.r||{}).length&&!Object.keys(pn.b||{}).length)delete S.planNext}
   save();render();tell('Anpassung entfernt – es gilt wieder '+eur(v.base)+'.',()=>{const o=JSON.parse(snap);S.monthOv=o.ov;if(o.pn)S.planNext=o.pn;else delete S.planNext;save();render()})}
-/* v374: verpasste Zeiträume nachholen (nur Vorlagen, die beim letzten Lauf schon da waren) · Vorlage ohne Deckung wird zurückgehalten statt ins Minus gebucht */
 function applyRec(){try{rlTick()}catch(e){}const cur=pkey(period(0)),run=S.recRun,ids=(run&&run.ids)||[];S.recHold=(S.recHold||[]).filter(h=>(S.rec||[]).some(r=>r.id==h.rid));
   const R=[...S.rec].sort((a,b)=>(a.type=='in'?0:1)-(b.type=='in'?0:1));
   for(let o=-3;o<=0;o++){const p=period(o),k=pkey(p);if(o<0&&(!run||k<=run.pk||p.e.getTime()<=S.since))continue;
@@ -133,7 +123,6 @@ function applyRec(){try{rlTick()}catch(e){}const cur=pkey(period(0)),run=S.recRu
 /* month close: leftovers of roll-accounts move to the roll target on the last minute of the month */
 function closeMonths(){if(!S.rollTo||!ALL.includes(S.rollTo))return;const done=[];
   for(let o=-1;o>-25;o--){const p=period(o);if(p.s.getTime()<S.since)break;const k=pkey(p);if(S.closed.includes(k))continue;
-    /* v236: Restgeld wird nicht mehr automatisch umgebucht, sondern im Monatsabschluss vorgeschlagen */
     const it=[];S.accts.filter(a=>isRoll(a)&&a.kind=='budget'&&a.n!=S.rollTo&&!isStock(a.n)).forEach(a=>{const c=calc(a.n,o);if(c.rest>0.004)it.push([a.n,Math.round(c.rest*100)/100])});
     if(it.length){S.restProp=(S.restProp||[]).filter(x=>x.pk!=k);S.restProp.push({pk:k,t:p.e.getTime()-60000,label:p.label,to:S.rollTo,items:it});done.push(k)}S.closed.push(k)}
   save()}
@@ -143,10 +132,9 @@ const pufAcc=()=>S.accts.find(a=>a.rolle=='eingang');
 function pufOpen(){const a=pufAcc();if(!a)return{list:[],sum:0};const P=period(0),k=pkey(P),L=[];
   (S.rec||[]).forEach(r=>{if(r.paused||r.b!=a.n||r.type=='in')return;const d=recDue(r,P);if(!d||(r.skip||[]).includes(k))return;if(S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({n:r.n,a:r.a,d})});
   S.exp.forEach(e=>{if(e.b==a.n&&isPlan(e)&&inP(e,P)&&(e.type=='out'||e.type=='tr')&&!L.some(x=>x.n==e.n&&Math.abs(x.a-e.a)<.01))L.push({n:e.n||e.c,a:e.a,d:new Date(e.t)})});
-  /* v454: nur noch kommende Abbuchungen – Vergangenes steckt schon im Kontostand */const t0=new Date();t0.setHours(0,0,0,0);const F=L.filter(x=>x.d>=t0);
+  const t0=new Date();t0.setHours(0,0,0,0);const F=L.filter(x=>x.d>=t0);
   F.sort((x,y)=>x.d-y.d);return{list:F,sum:F.reduce((s,x)=>s+x.a,0)}}
 const pufBal=()=>{const a=pufAcc();return a?calc(a.n).rest:0};
-/* v258: Puffer-Ziel einstellbar, Standard 1.000 € */
 const pufZiel=()=>(+S.pufZiel>0?+S.pufZiel:1000);
 const pufVal=()=>pufAcc()?pufBal()-pufOpen().sum:0;
 function vermAcc(){let a=S.vermZiel&&S.accts.find(x=>x.n==S.vermZiel);if(!a){a=S.accts.find(x=>x.n=='Vermögensaufbau');if(!a){a={n:'Vermögensaufbau',kind:'konto',col:'#2fb36b',vis:false,tot:false,start:0};S.accts.push(a);S.cats[a.n]=[["Sparen","target"],["Sonstiges","dot"]];S.bg=S.bg||{};S.bg[a.n]={g:5}}S.vermZiel=a.n;a.rolle='vermoegen';a.sperre={art:'tabu'};refreshA();save()}return a.n}
@@ -160,17 +148,14 @@ const std=p=>{const x=p/S.lohn;return x<1?Math.round(x*60)+' Min. Arbeit':x.toLo
 const WAITD=14,wait=p=>WAITD*864e5;
 const ANCHOR='Mein Geld hat bereits einen Job. Mein Gönn-dir-Budget ist mein bewusstes, erlaubtes Limit. Ist es leer, ist es leer.';
 const KONSUM=['Restaurant','Café','Freizeit','Shopping','Beauty','Hobby','Geschenke','Restaurant/Café','Barbesuch','Veranstaltungen','Ausflüge','Klettergear','Sportkleidung','Schmuck','Accessoires','Taschen','Elektronik','Wellness','Essen bestellen','Kleidung','Schuhe'];
-/* v235: Konto-Flags von sieben auf drei – sichtbar (vis), im Gesamt (tot), gesperrt (sperre:{art:'tabu'|'bremse',bis?,frei?}).
-   Rolle (eingang | vermoegen) und Restgeld-Regel (rest: umbuchen | bleibt) sind eigene Felder. Umwandlung je Konto, wiederholbar (auch für Sync-Daten). */
 function migAcct(a,S0){const OLDF=['tabu','untabu','lock','vault','verm','puffer','roll','carry'];if(!OLDF.some(k=>k in a))return false;const vh=a.vault!=null?!!a.vault:!!(a.verm||a.tabu||/etf/i.test(a.n||''));
   if(a.tabu)a.sperre=Object.assign({art:'tabu'},a.untabu?{frei:a.untabu}:{});else if(a.lock)a.sperre={art:'bremse'};else if('tabu' in a||'lock' in a)delete a.sperre;
   if(a.puffer)a.rolle='eingang';else if(vh)a.rolle='vermoegen';else if('puffer' in a||'vault' in a||'verm' in a||'tabu' in a)delete a.rolle;
   if(a.verm)S0.vermZiel=a.n;if(a.roll)a.rest='umbuchen';else if(a.carry)a.rest='bleibt';else if('roll' in a||'carry' in a)delete a.rest;
   OLDF.forEach(k=>delete a[k]);return true}
-/* v258: Kontostufe (eingang | ausgeben | sparen | vermoegen) und Konsum-Topf als eigene Felder – Funktionen hängen nicht mehr am Namen. Ergänzend, alte Felder bleiben. */
 function stufeOf(a){if(!a)return '';if(a.stufe)return a.stufe;if(a.rolle=='eingang')return 'eingang';if(a.rolle=='vermoegen')return 'vermoegen';return a.kind=='budget'?(/sinking/i.test(a.n||'')?'sparen':'ausgeben'):''}
 function migStufe(S0){if(!S0||!S0.accts||S0.stufen1)return false;S0.accts.forEach(a=>{if(!a.stufe){const s=stufeOf(a);if(s)a.stufe=s}if(a.kind=='budget'&&/g[öo]nn/i.test(a.n||'')&&!S0.accts.some(x=>x.konsum))a.konsum=true});S0.stufen1=true;return true}
-function migFlags(S0){if(!S0||!S0.accts)return;let ch=false;S0.accts.forEach(a=>{if(migAcct(a,S0))ch=true});if(migStufe(S0))ch=true;if(!S0.vermZiel){const v=S0.accts.find(x=>x.n=='Vermögensaufbau');if(v)S0.vermZiel=v.n}if(!S0.flags3){S0.flags3=true;ch=true}/* v428: Funktionsprofil zeigt standardmäßig alles */if(!S0.featAll){S0.featAll=1;if(S0.featP==null||S0.featP==1)S0.featP=2;ch=true}if(ch&&S0===S)setTimeout(()=>{try{save()}catch(e){}},0)}
+function migFlags(S0){if(!S0||!S0.accts)return;let ch=false;S0.accts.forEach(a=>{if(migAcct(a,S0))ch=true});if(migStufe(S0))ch=true;if(!S0.vermZiel){const v=S0.accts.find(x=>x.n=='Vermögensaufbau');if(v)S0.vermZiel=v.n}if(!S0.flags3){S0.flags3=true;ch=true}if(!S0.featAll){S0.featAll=1;if(S0.featP==null||S0.featP==1)S0.featP=2;ch=true}if(ch&&S0===S)setTimeout(()=>{try{save()}catch(e){}},0)}
 const sperOf=a=>{const s=a&&a.sperre;if(!s)return null;const t=Date.now();if((s.frei&&t>=s.frei)||(s.bis&&t>=s.bis)){delete a.sperre;setTimeout(save,0);return null}return s};
 const isTabu=n=>{const s=sperOf(acc(n));return !!(s&&s.art=='tabu')};const isLock=n=>{const s=sperOf(acc(n));return !!(s&&s.art=='bremse')};
 const tabuFrei=a=>{const s=sperOf(a);return s&&s.art=='tabu'&&s.frei?s.frei:null};
@@ -178,13 +163,9 @@ const isCarry=a=>!!a&&a.rest=='bleibt',isRoll=a=>!!a&&a.rest=='umbuchen',isVerm=
 function setSperre(a,art,on){if(on){a.sperre=Object.assign({},a.sperre&&a.sperre.art==art?a.sperre:{},{art});delete a.sperre.frei}else if(a.sperre&&a.sperre.art==art)delete a.sperre}
 const inP=(e,p)=>e.t>=p.s.getTime()&&e.t<p.e.getTime();
 let NOWT=Date.now();const isPlan=e=>e.t>Date.now();
-/* v509: Umbuchung auf Vermögen/Bestand (Sparen) – senkt den Monatsrest, zählt aber nicht als Ausgabe */const isSpar=e=>!!e&&e.type=='tr'&&!e.alloc&&!!e.to&&e.b!=e.to&&!e.corr&&(isVerm(acc(e.to))||isStock(e.to))&&!(isVerm(acc(e.b))||isStock(e.b));
-/* v513: eine Rechenquelle für Rein/Raus/Gespart – Buchungen-Kopf, Kalender, Rückblick-Kopf und Geldfluss rechnen alle damit (ohne Kontoabgleich-Buchungen) */
+const isSpar=e=>!!e&&e.type=='tr'&&!e.alloc&&!!e.to&&e.b!=e.to&&!e.corr&&(isVerm(acc(e.to))||isStock(e.to))&&!(isVerm(acc(e.b))||isStock(e.b));
 const isSparIn=e=>!!e&&e.type=='in'&&!e.corr&&isVerm(acc(e.b));
 function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr)return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
-/* v520: Neuer Finanzmonat hat begonnen, das Gehalt kommt aber erst in den nächsten Tagen: Budgets zeigen bis dahin den Rest des Vormonats statt des neuen Monatsbudgets */
-/* v525: fundAt = Tag (0 Uhr), an dem die Zuweisung aufs Budget wirksam wird, solange sie aussteht (sonst 0). Bis dahin gilt der Vormonatsrest, der „Monat“ endet dort. */
-/* v532: Kalendertage statt 24-Stunden-Schritte – Sommer-/Winterzeit verschiebt sonst Beschriftungen um einen Tag */
 function dayAt(t,i){const d=new Date(t);d.setDate(d.getDate()+i);return d}
 const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
@@ -193,7 +174,6 @@ function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)ret
   const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim&&(e.alloc||e.rid)&&dayStart0(e.t)>T).map(e=>e.t);
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
   R.forEach(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return;const d=recDue(r,p);if(d&&dayStart0(d)>T&&d.getTime()<=lim)pl.push(d.getTime())});
-  /* v533: Tagesgrenze – ab 0 Uhr des Zuweisungstags gilt das neue Budget, nicht erst ab der Uhrzeit der Buchung (meist 12:00) */
   if(pl.length)return dayStart0(Math.min(...pl));
   /* Bestand (Sinking Funds) ohne eigene Zuweisung: Monatszufluss kommt mit der Zuteilung der anderen Budgets */
   if(isStock(b)){const o=BUDG.filter(x=>x!=b&&!isK(x)&&!isStock(x)).map(x=>fundAt(p,x)).filter(Boolean);if(o.length)return Math.min(...o)}
@@ -229,10 +209,8 @@ function stat(c){const P=c.p,soll=c.total*Math.min((P.idx||P.len)/P.len,1),over=
   return{k:'ok',col:'var(--ok)',txt:'Im Plan',over}}
 const badge=(s,onbg)=>s.k=='ok'?'':`<span class="badge ${s.k}${onbg?' onb':''}">${I(s.k=='bad'?'alert':'up',13)}${s.txt}</span>`;
 
-function gData(b,c,o=0){let cc=0;const{v}=dayVals([b],o);return{t:Math.round(c.total*100)/100,u:Math.round(c.used*100)/100,s:c.p.s.getTime(),len:c.p.len,idx:c.p.idx,cum:v.map(x=>Math.round((cc+=x)*100)/100)}}
 function gTip(g,d){const today=g.idx>0&&g.idx<=g.len?g.idx:0,dt=dayAt(g.s,d-1),soll=g.t*d/g.len,fut=today&&d>today,spent=fut||!g.cum.length?g.u:g.cum[Math.min(d,g.cum.length)-1],diff=soll-spent;
   return tcHead((d==today?'Heute · ':'Bis ')+dt.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+` · Tag ${d}/${g.len}`)+tcRow('Ausgeben erlaubt',soll,'')+tcRow(fut?'Ausgegeben bis heute':'Ausgegeben',spent,'')+`<span class="tr" style="color:color-mix(in srgb,${diff>=0?'var(--ok)':'var(--bad)'} 80%,var(--bg))">${diff>=0?'Noch im Plan':'Über Plan'} <b>${eur(Math.abs(diff))}</b></span>`+(fut&&soll>g.u?`<span class="tr">Ab heute pro Tag <b>${eur(Math.max(0,(soll-g.u)/(d-today+1)))}</b></span>`:'')}
-/* v301: Füllstand statt Tacho (Variante A „Tank“): Fläche = was übrig ist, gestrichelte Linie = wo der Stand heute sein sollte */
 function tankFx(c,k){const P=c.p||period(0),r=c.total>0?Math.max(0,Math.min(1,c.rest/c.total)):0,pl=1-Math.min((P.idx||P.len)/P.len,1);
   const sc=k&&!S.scnOff?`<i class="tk-sc" aria-hidden="true">${scene(k)}</i>`:'';
   return sc+`<i class="tk-f" style="height:${(r*100).toFixed(1)}%" aria-hidden="true"></i>${pl>0.005&&pl<0.995?`<i class="tk-p" style="bottom:${(pl*100).toFixed(1)}%" aria-hidden="true"><span>heute</span></i>`:''}`}

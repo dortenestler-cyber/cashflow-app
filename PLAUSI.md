@@ -35,10 +35,14 @@ Stichtage: Monatsmitte, Monatsende 23:30, Monatsanfang 00:30, 29.02.2028, Zeitum
 ### 2 Rückblick & Buchungen – umgesetzt seit v513
 - Rein/Raus/Gespart im Rückblick = Buchungen (Quelle `flowSum`, ohne Kontoabgleich); Kopf „übrig“ = Geldfluss = Rein − Raus − Gespart; „Am Monatsende noch da“ = Konten + Budgets + Geplantes.
 
-### 2 Rückblick & Prognose – offen
-Rückblick-Summen = Summe der Buchungen je Monat/Kategorie; Jahr = Σ Monate; Prognose = Stand + Fixkosten + Geplantes.
-### 3 Vermögen & Depot – offen
-Vermögen = Σ Konten + Bestände − Schulden (ohne Live-Kurse); Sicherung ↔ Wiederherstellung verlustfrei; Sync-Verschlüsselung hin und zurück.
+### 2 Rückblick & Prognose – teilweise umgesetzt seit v541
+- Zukunft (`tresorProj`): Start = heutiger Stand (Depot + Sparkonten), lückenlos ohne NaN, Einzahlungen sinken nie (1, 5, 10 Jahre).
+- Rücklagen: Fälligkeiten je Monat (`rlMonths`) = Plan (`rlDues`), Verlauf (`rlSim`) = Stand + Raten − Fälligkeiten.
+- Rückblick-Summen und Jahr = Σ Monate: siehe Teil 2 Rückblick & Buchungen.
+- Offen: Monatsprognose = Stand + Fixkosten + Geplantes (teilweise über „Am Monatsende noch da“).
+### 3 Vermögen & Depot – umgesetzt seit v541 (ohne Live-Kurse und Sync)
+- Je Teil Wert heute = Verlaufsformel heute; Chart endet in jedem Zeitraum beim Gesamtwert; Restschuld zwischen 0 und Kreditsumme; Sparkonten im Vermögen = Startwert in Zukunft; Sicherung verlustfrei (JSON hin und zurück).
+- Offen: Sync-Verschlüsselung hin und zurück (braucht Supabase).
 ### 4 Penny – offen
 Zahlen in Penny-Antworten und -Hinweisen = calc-Werte.
 

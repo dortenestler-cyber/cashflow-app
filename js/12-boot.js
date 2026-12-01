@@ -1,5 +1,4 @@
 /* ---------- PIN lock ---------- */
-/* v306: Finanzkarten in der Ersteinrichtung – zeigen, was die App kann, mit den eigenen bzw. Beispielzahlen */
 function onbCards(){try{const b=BUDG.find(x=>!isStock(x)),c=b&&calc(b),P=period(0),pa=pufAcc(),D=depot().filter(h=>(h.qty||0)>0);let dep='';
   if(D.length){const BB=D.map(h=>posBase(h)),t0=Date.now()-91*864e5,v0=D.reduce((x,h,i)=>x+posAt(h,BB[i],t0).q*(priceAt(h,t0,'d')||h.price||0),0),v1=D.reduce((x,h)=>x+posVal(h),0);if(v0>0){const pc=(v1-v0)/v0*100;dep=`<div class="ofc ofc-d"><small>Depot · 3 Monate</small><b class="${pc>=0?'in':'out'}">${pc>=0?'↑':'↓'} ${Math.abs(pc).toFixed(1).replace('.',',')} %</b></div>`}}
   const r=c&&c.total>0?Math.max(0,Math.min(1,c.rest/c.total)):0;
@@ -30,9 +29,8 @@ async function bioSetup(){const rnd=n=>crypto.getRandomValues(new Uint8Array(n))
   localStorage.setItem(BIOK,JSON.stringify({id:waE(c.rawId),t:Date.now()}))}
 async function bioCheck(){const b=bioGet();if(!b)return false;const r=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:waD(b.id),transports:['internal','hybrid']}],userVerification:'required',timeout:60000}});
   if(!r||!r.response||!r.response.authenticatorData)return false;const f=new Uint8Array(r.response.authenticatorData)[32];return !!(f&4)}
-let hidAt=0;document.addEventListener('visibilitychange',()=>{const bioQuiet=window.__bioRun||Date.now()-(window.__bioOkAt||0)<5000;if(document.visibilityState==='hidden'){hidAt=bioQuiet?0:Date.now()}else if(hidAt&&!bioQuiet&&pinActive()&&!$('lockRoot').innerHTML){const m=S.lockAfter==null?5:S.lockAfter;if(m>=0&&Date.now()-hidAt>=m*6e4)lock()}});
+let hidAt=0;const bioQuiet=()=>window.__bioRun||Date.now()-(window.__bioOkAt||0)<5000;onHide(()=>{hidAt=bioQuiet()?0:Date.now()});VISH.show.unshift(()=>{if(hidAt&&!bioQuiet()&&pinActive()&&!$('lockRoot').innerHTML){const m=S.lockAfter==null?5:S.lockAfter;if(m>=0&&Date.now()-hidAt>=m*6e4)lock()}});
 const PINK='cf_pin';function pinGet(){try{return JSON.parse(localStorage.getItem(PINK)||'null')}catch(e){return null}}
-/* v380: PIN mit PBKDF2 (150.000 Runden) statt einfachem SHA-256; alte Hashes werden beim nächsten richtigen Entsperren umgestellt. Nach 5 Fehlversuchen Wartezeit (30 s, dann doppelt). */
 async function pinHash2(v,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'},km,256);return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 const PINF='cf_pinfail',pinFail=()=>{try{return JSON.parse(localStorage.getItem(PINF))||{n:0,u:0}}catch(e){return{n:0,u:0}}},pinWait=()=>Math.max(0,Math.ceil((pinFail().u-Date.now())/1000));
 function pinFailed(){const f=pinFail();f.n++;if(f.n>=5)f.u=Date.now()+30000*Math.pow(2,Math.min(f.n-5,6));try{localStorage.setItem(PINF,JSON.stringify(f))}catch(e){}}
@@ -43,7 +41,6 @@ async function pinOk(v){const p=pinGet();let ok;if(p){ok=p.k==2?(await pinHash2(
 const pinActive=()=>!!pinGet()||(!!S.pin&&S.pin!=='set');
 (async()=>{if(S.pin&&S.pin!=='set'&&!pinGet()){await pinSet(S.pin)}})();
 const IOSDEV=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
-/* v338: Einkaufsmodus – Einkaufszettel ohne PIN, sonst nichts erreichbar */
 window.SHOPM=false;
 function shopModeOn(){if(S.shopNoPin===false)return;window.SHOPM=true;document.body.classList.add('shopm');$('lockRoot').innerHTML='';try{tcHide()}catch(e){}prevTab='dash';tab='more';setView='shop';curB=null;asstOpen=false;document.body.classList.remove('asst-open','swback');render();renderAsst();scrollTo(0,0)}
 function shopModeOff(){window.SHOPM=false;document.body.classList.remove('shopm');setView=null;tab='dash';if(/[?&]einkauf\b/.test(location.search))history.replaceState(history.state,'',location.pathname);render();scrollTo(0,0);lock()}
@@ -52,7 +49,7 @@ function lock(){if(window.SHOPM||!pinActive())return;if($('lockRoot').innerHTML)
   const tryBio=async(auto)=>{if(window.__bioRun||!hasBio||!$('lockRoot').innerHTML)return;window.__bioRun=true;try{if(await bioCheck()){window.__bioOkAt=Date.now();hidAt=0;$('lockRoot').innerHTML='';notifFlush();return}draw(bioName()+' hat nicht geklappt')}catch(e){if(!auto||e.name!='NotAllowedError'||Date.now()-t0>1500)draw(e.name=='NotAllowedError'&&auto?'':bioName()+' abgebrochen')}finally{window.__bioRun=false}};const t0=Date.now();
   /* Rechner (Maus/Trackpad): Windows-Anmeldung mit Penny-Avatar und PIN-Feld; iPhone/iPad: Penny statt Face-ID-Symbol, Ziffernfeld bleibt */
   const win=!tapMode&&matchMedia('(pointer:fine)').matches;let showPad=!win;
-  const pn=()=>''/* v431: keine Figur auf dem Sperrbildschirm */,
+  const pn=()=>'',
     pad=()=>`<div class="pad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-k="${k}">${k=='⌫'?I('backspace',24):k}</button>`:'<span></span>').join('')}</div>`,
     dots=()=>`<div class="dots">${[0,1,2,3].map(i=>`<i class="${i<v.length?'f':''}"></i>`).join('')}</div>`;
   const press=k=>{v=k=='⌫'?v.slice(0,-1):(v+k).slice(0,4);
@@ -106,20 +103,19 @@ function goBack(){const b=backTarget();if(b){b.click();return true}while(NAVS.le
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
 /* Tageswechsel erkennen: "heute" neu setzen, wenn die App aus dem Hintergrund kommt oder Mitternacht vorbei ist */
 function dayRefresh(){const d=new Date();if(d.toDateString()===now.toDateString()){now=d;NOWT=d.getTime();return false}DV++;now=d;NOWT=d.getTime();try{applyRec();closeMonths()}catch(e){}if(!$('sheetRoot').innerHTML)render();else renderAsst();return true}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){dayRefresh();try{useSnap()}catch(e){}}});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cwgo]')){prevTab=tab;tab='more';setView='usage';render();scrollTo(0,0)}});setInterval(()=>{if(document.visibilityState==='visible')dayRefresh()},60000);
-/* v299: Farbliste beginnt jetzt mit „Dunkel“ – gewählte Farben behalten ihren Ton */if(!S.gr2){Object.values(S.bg||{}).forEach(x=>{if(x&&typeof x.g=='number')x.g++});S.bg=S.bg||{};S.bg.Gesamt={g:0};S.gr2=true;save()}
+onShow(()=>{dayRefresh();try{useSnap()}catch(e){}});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cwgo]')){prevTab=tab;tab='more';setView='usage';render();scrollTo(0,0)}});setInterval(()=>{if(document.visibilityState==='visible')dayRefresh()},60000);
+if(!S.gr2){Object.values(S.bg||{}).forEach(x=>{if(x&&typeof x.g=='number')x.g++});S.bg=S.bg||{};S.bg.Gesamt={g:0};S.gr2=true;save()}
 try{const mo=new MutationObserver(()=>fillify());mo.observe($('app'),{childList:true,subtree:true});mo.observe($('sheetRoot'),{childList:true,subtree:true})}catch(e){}
 applyRec();closeMonths();try{useSnap()}catch(e){}if(/[?&]einkauf\b/.test(location.search)&&S.shopNoPin!==false&&pinActive())shopModeOn();else{render();lock()}setTimeout(()=>pushPlan(false),3000);if(!S.onb)openOnb();
-/* v230: nach einem Update kurz melden, welche Version jetzt läuft */try{const lv=localStorage.getItem('cfVer'),cv=APP_VER.split(' ')[0];if(lv&&lv!==cv)setTimeout(()=>toast('Aktualisiert auf Version '+relVer()),1200);localStorage.setItem('cfVer',cv)}catch(e){}
-if(syOn())sync();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
-/* v253: Ruhezustand für Penny */let PNRT=null;function pnRest(){document.body.classList.remove('pn-rest');clearTimeout(PNRT);PNRT=setTimeout(()=>document.body.classList.add('pn-rest'),3500)}pnRest();new MutationObserver(()=>{if(document.body.dataset.pr)pnRest()}).observe(document.body,{attributes:true,attributeFilter:['data-pr']});
-/* v230: Penny weicht beim Runterscrollen aus, damit sie keine Zeilen verdeckt */(()=>{let y0=0;addEventListener('scroll',()=>{const y=scrollY||document.documentElement.scrollTop||0,d=y-y0;if(Math.abs(d)<6)return;document.body.classList.toggle('pn-hide',d>0&&y>40);y0=y},{passive:true})})();
+try{const lv=localStorage.getItem('cfVer'),cv=APP_VER.split(' ')[0];if(lv&&lv!==cv)setTimeout(()=>toast('Aktualisiert auf Version '+relVer()),1200);localStorage.setItem('cfVer',cv)}catch(e){}
+if(syOn())sync();onShow(()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
+let PNRT=null;function pnRest(){document.body.classList.remove('pn-rest');clearTimeout(PNRT);PNRT=setTimeout(()=>document.body.classList.add('pn-rest'),3500)}pnRest();new MutationObserver(()=>{if(document.body.dataset.pr)pnRest()}).observe(document.body,{attributes:true,attributeFilter:['data-pr']});
+(()=>{let y0=0;addEventListener('scroll',()=>{const y=scrollY||document.documentElement.scrollTop||0,d=y-y0;if(Math.abs(d)<6)return;document.body.classList.toggle('pn-hide',d>0&&y>40);y0=y},{passive:true})})();
 /* Belege: alte Fotos aus der Buchung nach IndexedDB umziehen, offene Uploads nachholen */setTimeout(()=>{docMigrate().catch(()=>{}).then(()=>docFlush())},3000);
-/* v289: Desktop-Breakpoint 1280 px – Heute neu zeichnen (großes Diagramm) */(()=>{let w0=innerWidth>=1280,t=null;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{const w=innerWidth>=1280;if(w===w0)return;w0=w;if(tab=='dash'&&!setView&&!curB&&!$('sheetRoot').innerHTML)render()},150)})})();
+(()=>{let w0=innerWidth>=1280,t=null;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{const w=innerWidth>=1280;if(w===w0)return;w0=w;if(tab=='dash'&&!setView&&!curB&&!$('sheetRoot').innerHTML)render()},150)})})();
 
-/* v414: liegengebliebene Kartenzahlungen aus alten Penny-Chats retten (nach dem ersten Sync) */setTimeout(()=>{try{payQRescue()}catch(e){}},8000);
-/* v522: Live-Stand – Buchungen, deren Zeitpunkt erreicht wird (z. B. Zuweisung morgen früh), zählen sofort, ohne Neuladen */
+setTimeout(()=>{try{payQRescue()}catch(e){}},8000);
 let liveT=Date.now();function liveTick(){const a=liveT,t=Date.now();liveT=t;try{if(S.exp.some(e=>e.t>a&&e.t<=t)||(S.startLW&&typeof fundWait=='function'&&BUDG.some(b=>!isK(b)&&!isStock(b)&&fundWait(period(0),b)!==(liveW[b]=liveW[b]))))liveSync()}catch(e){}}
 const liveW={};function liveSync(){BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}});if(!$('sheetRoot').innerHTML)render()}
 setTimeout(()=>BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}}),0);
-setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')liveTick()});
+setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);onShow(liveTick);

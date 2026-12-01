@@ -305,7 +305,7 @@ function briefData(){const O=S.pushOpt||{},showAmt=!!O.amt,P=period(0),k=pkey(P)
 let briefLast='';async function briefSend(force){const O=S.pushOpt||{};if(O.bm===false&&O.be===false&&!force)return;const d=briefData(),h=JSON.stringify(Object.assign({},d,{at:0}));if(!force&&h==briefLast)return;try{await pushCall('brief',{data:d});briefLast=h;S.briefOld=false}catch(e){if(/unknown op/.test(String(e.message||e)))S.briefOld=true}}
 let pushT=null,pushLast='';async function pushPlan(force){if(!pushOn()||!syOn())return;briefSend(force);try{const items=pushItems(),h=JSON.stringify(items);if(!force&&h==pushLast)return;await pushCall('plan',{items});pushLast=h;S.pushAt=Date.now()}catch(e){}}
 function pushSoon(){clearTimeout(pushT);pushT=setTimeout(()=>pushPlan(false),4000)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(pushT);pushPlan(false)}});
+onHide(()=>{clearTimeout(pushT);pushPlan(false)});
 /* ---------- Notfall-Schlüssel & Monats-Sicherung ---------- */
 const BAKSQL=`create table if not exists public.cashflow_backup (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -381,7 +381,6 @@ async function syRefresh(){const r=await fetch(SY.url.replace(/\/$/,'')+'/auth/v
   const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==400||r.status==401){SY.refresh=null;SY.access=null;sySave();throw new Error('Sitzung abgelaufen. Bitte neu anmelden.')}throw new Error('Keine Verbindung zu Supabase ('+r.status+'). Später erneut versuchen.')}await syAuthSet(j)}
 async function syGet(sel){const r=await syFetch('/rest/v1/cashflow?select='+(sel||'*')+'&user_id=eq.'+SY.uid);if(!r.ok)throw new Error('Laden fehlgeschlagen ('+r.status+'). Ist die Tabelle angelegt?');const a=await r.json();return a[0]||null}
 setTimeout(()=>{try{syMarkKeys()}catch(e){}},0);
-/* v348: Basis merkt sich je Eintrag und je Schlüssel einen Prüfwert – beim Zusammenführen gewinnt die Seite, die seit dem letzten gemeinsamen Stand wirklich geändert hat */
 const syH=v=>{let j;try{j=JSON.stringify(v)}catch(e){j=''}return sh32(j||'')},syTH=(st,k)=>syH(k=='shop'?Object.assign({},st.shop,{items:0}):st[k]);
 function syBase(st){syIds(st);const b={},ih={},th={};COLS.forEach(c=>{b[c]=[];ih[c]={};cGet(st,c).forEach(x=>{if(x&&x.id){b[c].push(x.id);ih[c][x.id]=syH(x)}})});SYTOP(st).forEach(k=>th[k]=syTH(st,k));b._ih=ih;b._th=th;return b}
 function syMerge(loc,rem,base){syIds(loc);syIds(rem);const out=JSON.parse(JSON.stringify((loc._m||0)>=(rem._m||0)?loc:rem)),locNew=(loc._m||0)>=(rem._m||0);
@@ -395,9 +394,8 @@ function syMerge(loc,rem,base){syIds(loc);syIds(rem);const out=JSON.parse(JSON.s
   try{syDepRu(out,locNew?rem:loc)}catch(e){}
   try{syAccBase(out,loc,rem)}catch(e){}
   try{syPayU(out,loc,rem)}catch(e){}
-  /* v481: Nutzungsstände je Gerät zusammenführen, neuerer Stand gewinnt */try{const a=loc.useSnap||{},b=rem.useSnap||{},m={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];m[k]=!x?y:!y?x:(x.at||0)>=(y.at||0)?x:y});if(Object.keys(m).length)out.useSnap=m}catch(e){}
+  try{const a=loc.useSnap||{},b=rem.useSnap||{},m={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];m[k]=!x?y:!y?x:(x.at||0)>=(y.at||0)?x:y});if(Object.keys(m).length)out.useSnap=m}catch(e){}
   return out}
-/* v452: offene Kartenzahlungen und „schon übernommen“-Listen beider Geräte vereinen – sonst gewann ein Gerät komplett und Zahlungen verschwanden */
 function syPayU(out,loc,rem){['clipSeen','paySeen'].forEach(k=>{if(loc[k]||rem[k])out[k]=[...new Set([...(loc[k]||[]),...(rem[k]||[])])].slice(-600)});
   const seen=new Set([...(out.clipSeen||[]),...(out.paySeen||[])]),K=new Set(),Q=[];[...(loc.payQ||[]),...(rem.payQ||[])].forEach(x=>{const k=x&&String(x.l||'').trim().toLowerCase();if(!k||K.has(k)||seen.has(k))return;K.add(k);Q.push(x)});if(loc.payQ||rem.payQ)out.payQ=Q.slice(-100)}
 /* Bestand & Zinsen je Konto: neuester Stand (baseAt) gewinnt, auch wenn das andere Gerät die Kontenliste zuletzt geändert hat */
@@ -408,12 +406,11 @@ function syAccBase(out,loc,rem){const F=['start','baseD','baseVal','baseAt','rat
 function syDepRu(out,oth){const trs=new Set((out.exp||[]).filter(e=>e&&e.type=='tr').map(e=>e.id)),om=new Map((oth.depot||[]).filter(h=>h&&h.id).map(h=>[h.id,h]));
   (out.depot||[]).forEach(h=>{const o=om.get(h&&h.id);if(!o||!o.tx)return;h.tx=h.tx||[];const have=new Set(h.tx.filter(x=>x.ru).map(x=>x.ru));
     o.tx.filter(x=>x&&x.ru&&!have.has(x.ru)&&trs.has(x.ru)).forEach(x=>{h.tx.push(JSON.parse(JSON.stringify(x)));have.add(x.ru);if(x.q)h.qty=Math.round(((h.qty||0)+x.q)*1e8)/1e8;else if(x.pv)h.pendVal=Math.round(((h.pendVal||0)+x.pv)*100)/100;h.inv=Math.round(((h.inv||0)+(x.a||0))*100)/100})})}
-/* v389: offene Änderungen sofort hochladen, wenn die App in den Hintergrund geht */
-const syFlush=()=>{if(syOn()&&(S._m||0)>(SY.at||0)){clearTimeout(syTimer);sync()}};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')syFlush()});window.addEventListener('pagehide',syFlush);
+const syFlush=()=>{if(syOn()&&(S._m||0)>(SY.at||0)){clearTimeout(syTimer);sync()}};onHide(syFlush);window.addEventListener('pagehide',syFlush);
 const syHash=()=>{const s=JSON.stringify(Object.assign({},S,{_m:0,_km:0}));let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}return (h2>>>0).toString(36)+(h1>>>0).toString(36)};
 function syDirty(){if(!syOn())return;if(syHash()===SY.h)return;syMarkKeys();S._m=Date.now();try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}clearTimeout(syTimer);syTimer=setTimeout(()=>sync(),2500)}
 async function sync(quiet=true){if(!syOn()||syBusy||!navigator.onLine)return;if(!await syLoadKey()){syMsg='Sync-Passwort fehlt auf diesem Gerät.';return}
-  syBusy=true;try{for(let tries=0;tries<3;tries++){/* v482: erst nur die Revision fragen, Daten nur bei Änderung laden */let row=await syGet('rev');if(row&&row.rev!==SY.rev)row=await syGet();
+  syBusy=true;try{for(let tries=0;tries<3;tries++){let row=await syGet('rev');if(row&&row.rev!==SY.rev)row=await syGet();
       if(row&&row.rev!==SY.rev){const rem=await syDec(row);const dirty=(S._m||0)>(SY.at||0)||syBaseNewer(S,rem);
         if(!dirty){S=rem}else{S=syMerge(S,rem,SY.base);S._m=Date.now()}migFlags(S);syKH={};syMarkKeys();DV++;
         try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){}SY.rev=row.rev;SY.base=syBase(rem);if(!dirty){SY.at=Date.now();SY.h=syHash()}sySave();if(!dirty){refreshA&&refreshA();render();syMsg='Aktualisiert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return}

@@ -19,7 +19,7 @@ SCROLLJUMP="""async()=>{const sc=document.body.scrollHeight>document.body.client
 async def main():
   os.makedirs('/tmp/qa',exist_ok=True)
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
+    b=await p.chromium.launch(executable_path=next((x for x in [os.environ.get('CHROME'),'/usr/bin/google-chrome','/opt/pw-browsers/chromium'] if x and os.path.exists(x)),None),args=['--no-sandbox'])
     for n in names:
       W,H,touch=PROFILES[n]
       pg=await b.new_page(viewport={'width':W,'height':H},has_touch=touch,is_mobile=touch and W<700)
