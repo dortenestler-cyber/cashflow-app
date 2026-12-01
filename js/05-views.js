@@ -250,15 +250,15 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
-  const LA=off>0?LW:LW.filter(e=>!isPlan(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv;
+  const LA=off>0?LW:LW.filter(e=>!isPlan(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:flowSum(LW.filter(e=>isPlan(e)&&!e.corr)).rest;
   const fAct=flt!='Alle'||tflt!='Alle'||!!q||!!wk;
-  const bal=inc-out-sv;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
+  const bal=inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
   const qc=q?(Object.values(S.cats||{}).flat().map(x=>x&&x[0]).find(c=>c&&c.toLowerCase()==q.toLowerCase())||null):null;
   const tc=(()=>{const by={};LA.filter(e=>e.type=='out'&&e.c).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);return Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])})();if(qc&&!tc.includes(qc))tc.unshift(qc);
   const scn=S.scnOff||!qc?'':`<div class="lscene" style="--sky:${scnSky(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}">${scene(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}<span class="lscene-l">${qc?I(scnIco(qc)||'dot',14)+esc(qc):'Alle Kategorien'}</span></div>`;
   const qch=tc.length?`<div class="qcats"><button class="chip ${qc?'':'on'}" data-qclr="1">Alle</button>${tc.map(c=>`<button class="chip ${qc==c?'on':''}" data-qcat="${esc(c)}" style="--cc:${catCol(c)}">${I(scnIco(c)||'dot',15)}${esc(c)}</button>`).join('')}</div>`:'';
   const head=scn+head0;
-  const hero=(i,o)=>heroH(i,o,off>0?'geplant im Zeitraum':null,'',null,sv);
+  const hero=(i,o)=>heroH(i,o,off>0?'geplant im Zeitraum':null,'',null,sv,pl);
   const sum=(i,o)=>`<div class="mmsum1" aria-label="Einnahmen, Ausgaben, Saldo">${off>0?'<span class="pl1">geplant</span>':''}<span class="in">+${eur(i)}</span><span class="out">−${eur(o)}</span><b class="${i-o<0?'out':''}">= ${eur(i-o)}</b></div>`;
   const filt=!(showF||fAct)?'':`<div class="fpanel"><label class="search" for="q">${I('search',17)}<input id="q" type="search" placeholder="Suchen: Notiz, Kategorie, Person, Betrag" value="${esc(q)}"></label>
   ${fltSeg()}
