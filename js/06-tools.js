@@ -732,7 +732,7 @@ function bindIdeas(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f},all=(s
     on('yrShare',()=>{const D=yearData(yrY||new Date().getFullYear()),txt=`Mein Jahr ${D.y} mit CashFlow: ${eur0(D.inc-D.out-D.saved)} unterm Strich, ${eur0(D.saved+D.bav)} fürs Alter zurückgelegt, ${D.nW} Impulsen widerstanden (${eur0(D.letGo)}), ${D.ns} ausgabenfreie Tage.`;try{navigator.clipboard.writeText(txt).then(()=>$('yrMsg').textContent='Kopiert.',()=>$('yrMsg').textContent=txt)}catch(e){$('yrMsg').textContent=txt}})}
   if(!setView&&!curB&&tab=='wish'&&wishV=='Monat'){on('clAbg',()=>openAbgleich());all('[data-rpt]',b=>restPropDo(+b.dataset.rpt,true));all('[data-rpx]',b=>restPropDo(+b.dataset.rpx,false));on('clPuf',()=>{pufMoveDo([[vermAcc(),pufExcess()]],'Monatsabschluss: ')});all('[data-clm]',b=>{const[f,t2]=b.dataset.clm.split('|');closeMove(f,t2)});on('clYp',()=>{setView='yplan';render();scrollTo(0,0)});on('clSim',()=>{setView=null;tab='rep';repV='Simulator';SIM=null;render();scrollTo(0,0)});on('clRev',()=>{setView='review';S.revOff=closeTarget();render();scrollTo(0,0)});on('clAi',()=>aiReview());
     if(yeTarget()!=null)bindYearEnd();on('clDone',()=>{const pk=pkey(period(closeTarget()));S.closeDone=S.closeDone||{};S.closeDone[pk]=Date.now();save();tell('Monat abgeschlossen. Gut gemacht!',0,'trophy');setView=null;render();scrollTo(0,0)})}
-  if(setView=='yplan'||(tab=='wish'&&!setView&&wishV=='Zukunft'&&zukV=='Jahr')){all('[data-ysk]',b=>{const x=(S.goals||[]).find(q=>q.id==b.dataset.ysk);if(!x)return;const k=pkey(period(1));x.skip=x.skip||[];x.skip=x.skip.includes(k)?x.skip.filter(q=>q!=k):x.skip.concat(k);save();render()})}}
+  if(setView=='yplan'||(tab=='wish'&&!setView&&wishV=='Ziele'&&zielV=='Jahr')){all('[data-ysk]',b=>{const x=(S.goals||[]).find(q=>q.id==b.dataset.ysk);if(!x)return;const k=pkey(period(1));x.skip=x.skip||[];x.skip=x.skip.includes(k)?x.skip.filter(q=>q!=k):x.skip.concat(k);save();render()})}}
 /* ---------- Hauptgruppen (über alle Konten), Symbol-Bibliothek, Aufräum-Assistent ---------- */
 const HG=[['essen','Essen & Trinken','fork','#E2725B'],['wohnen','Wohnen & Haushalt','home','#3B82F6'],['mobil','Mobilität','bus','#14A3A3'],['gesund','Gesundheit & Pflege','heartpulse','#E11D74'],['freizeit','Freizeit & Genuss','ticket','#8B5CF6'],['shop','Shopping','bag','#F08C2E'],['vertrag','Verträge & Finanzen','receipt','#64748B'],['sonst','Sonstiges','dot','#9CA3AF']];
 const HGI=Object.fromEntries(HG.map(x=>[x[0],x]));
@@ -1230,15 +1230,18 @@ function rlPay(r,from,pk,t){if(!(from>=0.01))return;r.fund.got=rl2(r.fund.got-fr
 /* offene Rücküberweisungen: 7 Tage vor bis 14 Tage nach Fälligkeit, solange nicht als erledigt gebucht */
 function rlPend(){const L=[],nT=Date.now();rlRecs().forEach(r=>{for(let o=-1;o<=1;o++){const P=period(o),d=recDue(r,P);if(!d)continue;const k=pkey(P),dt=d.getTime();if((r.skip||[]).includes(k)||dt-nT>7*864e5||nT-dt>14*864e5||S.exp.some(e=>e.rlp==r.id&&e.pk==k))continue;const bk=S.exp.find(e=>e.rid==r.id&&e.pk==k),a=bk?bk.a:recA(r,P),from=rl2(Math.min(a,Math.max(0,(r.fund&&r.fund.got)||0)));if(from>=1)L.push({r,k,d,a,from})}});return L}
 TIPFN.rlDone=arg=>{const[rid,k]=String(arg).split('|'),x=rlPend().find(p=>p.r.id==rid&&p.k==k);if(!x)return;const sn=JSON.stringify({exp:S.exp,rec:S.rec});rlPay(x.r,x.from,k,Math.min(Date.now(),x.d.getTime()));save();render();renderAsst();tell(`${eur0(x.from)} von ${SHORT[rlAccN()]||rlAccN()} gebucht.`,()=>{const o=JSON.parse(sn);S.exp=o.exp;S.rec=o.rec;save();render()})};
-TIPFN.rlGo=()=>{asstOpen=false;renderAsst();tab='wish';wishV='Monat';render();scrollTo(0,0)};
+TIPFN.rlGo=()=>{asstOpen=false;renderAsst();tab='wish';wishV='Zukunft';zukV='Rl';render();scrollTo(0,0)};
 function rlOnce(x){const pa=pufAcc(),ra=rlAccN();if(!pa||!(x>=1))return false;S.exp.push({id:uid(),type:'tr',b:pa.n,to:ra,a:x,n:'Rücklagen: Lücke',c:'',t:Date.now(),rlf:1});return true}
 /* v545: Plan statt Mindestbetrag – dauerhaft die Regelrate (Jahressumme ÷ 12, nichts sammelt sich), Lücke einmalig ausgleichen (bevorzugt, Wunsch 01.12.2026); Alternative: befristet erhöhen bis zum tiefsten Monat */
-function rlPlan(){const R=rlMonthly(),s=rlSim(()=>R),gap=s.ok?0:Math.ceil(-s.low-0.001),sur=s.low>=20?Math.floor(s.low):0;let alt=null;const n=s.lo;
+function rlPlan(){const R=rlMonthly(),da=rlDAnow(),c=rlSim();
+  /* reicht der heutige, höhere Dauerauftrag: nicht einzahlen, sondern so früh wie möglich auf die Regelrate senken */
+  if(c.ok&&da!=null&&da>R+0.5){let m=1;for(;m<24;m++){const M=m;if(rlSim(o=>o<M?da:R).ok)break}const f=o=>o<m?da:R,s2=rlSim(f);return{R,gap:0,m,sur:s2.low>=20?Math.floor(s2.low):0,alt:null,PJ:rlSim(f,0,12).PJ}}
+  const s=rlSim(()=>R),gap=s.ok?0:Math.ceil(-s.low-0.001),sur=s.low>=20?Math.floor(s.low):0;let alt=null;const n=s.lo;
   if(gap>0&&n>=1){let a=R+Math.ceil(gap/n);for(let i=0;i<300;i++,a++){const A=a;if(rlSim(o=>o<=n?A:R).ok){alt={a:A,n};break}}}
-  return{R,gap,sur,alt,PJ:rlSim(()=>R,gap,12).PJ}}
+  return{R,gap,m:1,sur,alt,PJ:rlSim(()=>R,gap,12).PJ}}
 function rlAct(kind,v){const sn=JSON.stringify({exp:S.exp,h:S.rlDAh||[],sk:S.rlSkip||[],mk:S.rlMk||[]}),undo=()=>{const o=JSON.parse(sn);S.exp=o.exp;S.rlDAh=o.h;S.rlSkip=o.sk;S.rlMk=o.mk;save();render();renderAsst()},k=pkey(period(0));let msg='';
   if(kind=='raise'){const a=rlMin(0);if(a==null)return;rlSetDA(a,1);msg=`Dauerauftrag ab 1. ${rlMonL(1)}: ${eur0(a)}. Stell ihn bei der Bank um.`}
-  else if(kind=='plan'){const P=rlPlan(),da=rlDAnow();if(da==null||Math.abs(da-P.R)>0.5)rlSetDA(P.R,1);if(P.gap>0)rlOnce(P.gap);msg=`${P.gap>0?eur0(P.gap)+' einmalig in die Rücklagen, ':''}Dauerauftrag ab 1. ${rlMonL(1)}: ${eur0(P.R)}. Stell ihn bei der Bank um.`}
+  else if(kind=='plan'){const P=rlPlan(),da=rlDAnow();if(da==null||Math.abs(da-P.R)>0.5)rlSetDA(P.R,P.m||1);if(P.gap>0)rlOnce(P.gap);msg=`${P.gap>0?eur0(P.gap)+' einmalig in die Rücklagen, ':''}Dauerauftrag ab 1. ${rlMonL(P.m||1)}: ${eur0(P.R)}. Stell ihn bei der Bank um.`}
   else if(kind=='alt'){const P=rlPlan();if(!P.alt)return;rlSetDA(P.alt.a,1,P.alt.n);msg=`Dauerauftrag ${rlMonL(1)} bis ${rlMonL(P.alt.n)}: ${eur0(P.alt.a)}, ab ${rlMonL(P.alt.n+1)} ${eur0(P.R)}. Stell ihn bei der Bank um und im ${rlMonL(P.alt.n+1)} wieder zurück.`}
   else if(kind=='back'){const P=rlPlan(),pa=pufAcc();if(!pa||P.sur<1)return;S.exp.push({id:uid(),type:'tr',b:rlAccN(),to:pa.n,a:P.sur,n:'Rücklagen: Überschuss zurück',c:'',t:Date.now()});msg=`${eur0(P.sur)} zurück auf ${esc(SHORT[pa.n]||pa.n)}.`}
   else if(kind=='once'){const y=rlGapNow();if(!rlOnce(y))return;msg=`${eur0(y)} einmalig in die Rücklagen.`}
@@ -1301,6 +1304,7 @@ function rlCardH(){const ra=rlAccN(),L=rlRecs();if(!ra||!L.length)return '';rlSy
 
 function rlHeroH(s,da,P,sm){const R=P.R,m1=rlMonL(1),d=da!=null?R-da:null,chg=da==null||Math.abs(d)>0.5;let txt,go=chg||P.gap>0;
   if(P.gap>0)txt=`Jetzt einmalig <b>${eur0(P.gap)}</b> überweisen, ${chg?`ab ${m1} Dauerauftrag <b>${eur0(R)}</b>`:`Dauerauftrag bleibt bei ${eur0(R)}`}.`;
+  else if(chg&&P.m>1)txt=`Dauerauftrag bis ${rlMonL(P.m-1)} bei ${eur0(da)} lassen, ab ${rlMonL(P.m)} auf <b>${eur0(R)}</b> senken.`;
   else if(chg)txt=`Ab ${m1} Dauerauftrag ${da==null?'':'auf '}<b>${eur0(R)}</b> ${da==null?'einrichten':d>0?'erhöhen':'senken'}.`;
   else txt=`Passt. ${eur0(R)} im Monat decken alles, ohne dass sich Geld sammelt.`;
   return `<div class="mmcard" style="padding:14px 16px"><div ${sm}>Empfehlung</div><div style="font-size:20px;line-height:1.35;margin-top:2px">${txt}</div><div ${sm} style="margin-top:4px;font-size:12px;color:var(--muted)">Damit landet das Konto am tiefsten Punkt bei etwa 0 € und sammelt kein Geld an.</div>
@@ -1348,7 +1352,7 @@ function wkRow(it){const x=it.x,d=new Date(it.t).toLocaleDateString('de-DE',{day
 function wasKommtH(o){const L=wkItems(o),f=L[0];
   const rows=L.map(wkRow).join('');
   return (f?'':`<div class="mmcard"><div class="empty">${o==null?'In den nächsten 60 Tagen':'Im '+period(o).m.toLocaleDateString('de-DE',{month:'long'})} ist nichts vorgemerkt.</div></div>`)
-   +(rows?`<div class="sec"><div class="group">${rows}</div></div>`:'')+rlCardH()
+   +(rows?`<div class="sec"><div class="group">${rows}</div></div>`:'')+/* v546: Rücklagen als eigener Reiter unter Planen › Zukunft */''
    +`<div class="wk-links"><button class="link" data-wgo="Fixkosten">Monatliche Fixkosten</button><button class="link" data-set="sam">Sammelabrechnungen verwalten</button></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-wk]');if(!t)return;setView=null;curB=null;tab='wish';wishV='Kommt';render();scrollTo(0,0)});
 function kkPView(k){const[pid,ym]=String(k).split('|'),p=kkPv(pid);if(!p||!/^\d{4}-\d{2}$/.test(ym||'')){setView=setParent||null;setParent=null;return setView?viewSet(setView):''}
