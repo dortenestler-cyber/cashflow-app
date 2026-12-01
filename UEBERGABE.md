@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: Konto A · Sitzung https://claude.ai/code/session_017zWr1Ujxd9uyyYeZ96xj3L · seit 2026-12-01 18:37
+Belegt: frei
 Zuletzt aktualisiert: 2026-12-01
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.14 (Build 545, 01.12.): Rücklagen-Karte zeigt einen Plan statt Mindestbetrag (`rlPlan` in `js/06-tools.js`): dauerhaft die Regelrate (`rlMonthly`, Jahressumme ÷ 12, nichts sammelt sich), Lücke einmalig ausgleichen (von der Nutzerin bevorzugt), Alternative befristet erhöhen bis zum tiefsten Monat (`rlAct('alt')`), Überschuss ab 20 € zurück (`rlAct('back')`); „So umsetzen“ = `rlAct('plan')`. Was wäre wenn zeigt „Dauerhaft nötig“ und „Einmalig jetzt“. Konzept: Claude Doc „Konzept: Rücklagen sauber durchlaufen lassen“. Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Release 1.13 (Build 544, 01.12.): „Gehalt verteilen“ auf Wunsch der Nutzerin komplett entfernt (Verteilplan, Monatswechsel-Schritt, Zahltag-Vorschau, Penny-Hinweis); Monatswechsel hat 2 Schritte. Darunter der ältere Stand:
 Patch 1.12.1 (Build 543, 01.12.): Rücklagen-Karte nach Mockup – Kopf „Mindestens nötig pro Monat“ (`rlHeroH`: rlMin(0), Dauerauftrag, erhöhen/senken, „Auf X € setzen“ = rlAct raise), „Was wäre wenn“ mit gestalteten Feldern (`.rlin`), Kacheln immer sichtbar, „+ Neue Zahlung“ mit Rhythmus/erstem Monat (`rlNewRec`, Vorschau über `rlPrevF`), Anteil pro Monat je Zahlung. Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Release 1.12 (Build 542, 01.12.): App-Review umgesetzt (BACKLOG Punkt 30) – Totcode/CSS/Versionskommentare raus, Offline-Cache für `?v=`-Dateien, `onShow`/`onHide` in `js/02-core-state.js`, Penny-Fazit im Monatswechsel, Plausi Vermögen/Prognose, Selbsttest im Hintergrund (Bug 50), `tools/tempo.js`. Darunter der ältere Stand:
