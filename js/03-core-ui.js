@@ -1,34 +1,19 @@
 /* ---------- navigation ---------- */
-/* v430: alle Hintergründe gedämpft (ruhiges Design) */
-/* v299: Standard ist die dunkle Anker-Karte (Design 2.0); Lila bleibt als Farbe wählbar */const GR=[['Dunkel','linear-gradient(150deg,#26302B,#171C19)'],['Lila','linear-gradient(140deg,#3A3550,#4C4566)'],['Tiefviolett','linear-gradient(140deg,#2E2A44,#3F3A5C)'],['Indigo','linear-gradient(140deg,#2C3A52,#3C4D6A)'],['Koralle','linear-gradient(140deg,#5A3A3C,#7A5052)'],['Türkis','linear-gradient(140deg,#24423F,#335A55)'],['Smaragd','linear-gradient(140deg,#26402F,#355742)'],['Gold','linear-gradient(140deg,#4A4228,#635937)'],['Pflaume','linear-gradient(140deg,#45303F,#5E4256)'],['Magenta','linear-gradient(140deg,#4A3050,#62426A)'],['Lavendel','linear-gradient(140deg,#3E3A55,#544F72)'],['Schiefer','linear-gradient(140deg,#2E3540,#414A57)'],['Nacht','linear-gradient(140deg,#1B1D24,#2A2D38)'],['Beere','linear-gradient(140deg,#4A2C36,#64404C)'],['Pfirsich','linear-gradient(140deg,#5A4236,#77594A)'],['Ozean','linear-gradient(140deg,#243A4F,#33506A)'],['Graphit','linear-gradient(140deg,#232624,#363A37)'],['Rosé','linear-gradient(140deg,#4F3A45,#6A5060)'],['Mitternacht-Lila','linear-gradient(160deg,#151917,#2E2A44)']];
+const GR=[['Dunkel','linear-gradient(150deg,#26302B,#171C19)'],['Lila','linear-gradient(140deg,#3A3550,#4C4566)'],['Tiefviolett','linear-gradient(140deg,#2E2A44,#3F3A5C)'],['Indigo','linear-gradient(140deg,#2C3A52,#3C4D6A)'],['Koralle','linear-gradient(140deg,#5A3A3C,#7A5052)'],['Türkis','linear-gradient(140deg,#24423F,#335A55)'],['Smaragd','linear-gradient(140deg,#26402F,#355742)'],['Gold','linear-gradient(140deg,#4A4228,#635937)'],['Pflaume','linear-gradient(140deg,#45303F,#5E4256)'],['Magenta','linear-gradient(140deg,#4A3050,#62426A)'],['Lavendel','linear-gradient(140deg,#3E3A55,#544F72)'],['Schiefer','linear-gradient(140deg,#2E3540,#414A57)'],['Nacht','linear-gradient(140deg,#1B1D24,#2A2D38)'],['Beere','linear-gradient(140deg,#4A2C36,#64404C)'],['Pfirsich','linear-gradient(140deg,#5A4236,#77594A)'],['Ozean','linear-gradient(140deg,#243A4F,#33506A)'],['Graphit','linear-gradient(140deg,#232624,#363A37)'],['Rosé','linear-gradient(140deg,#4F3A45,#6A5060)'],['Mitternacht-Lila','linear-gradient(160deg,#151917,#2E2A44)']];
 
 if(!S.bg){S.bg={"Gesamt":{g:0},"Flow":{g:1},"Gönn dir":{g:2},"Sinking Funds":{g:3}};S.gr2=true}
 if(ALL.includes('Comdirect')&&!S.bg.Comdirect)S.bg.Comdirect={g:S.gr2?9:8};
-/* v299: Farbe der Anker-Karten = Hintergrund „Alle Budgets“ (Standard Dunkel) */function heroVar(){const x=(S.bg||{}).Gesamt,r=document.documentElement;if(x&&x.g)r.style.setProperty('--hero',(GR[x.g]||GR[0])[1]);else r.style.removeProperty('--hero')}
+function heroVar(){const x=(S.bg||{}).Gesamt,r=document.documentElement;if(x&&x.g)r.style.setProperty('--hero',(GR[x.g]||GR[0])[1]);else r.style.removeProperty('--hero')}
 const bgStyle=k=>{const x=S.bg[k]||{g:0};return false?`background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.5)),url(${x.img}) center/cover`:`background:${(GR[x.g||0]||GR[0])[1]}`};
 let carIdx=0;
-/* v363: „Heute noch frei“ = Tagesbudget (Rest zu Tagesbeginn / Resttage) minus heute Ausgegebenes, über alle Ausgabe-Budgets */
 function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
-  /* v525: steht die Zuweisung fürs neue Budget noch aus, endet der „Monat“ dort: Vormonatsrest bis zum Zuweisungstag, Geplantes ab dann gehört zum neuen Budget */const HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1),PE=HZ||P.e.getTime();
-  /* v501: geplante Ausgaben bis Monatsende sind reserviert – sie senken das Tagesbudget gleichmäßig statt am Fälligkeitstag */const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!e.corr):[];
-  /* v535: Zahlungen, die über Rücklagen angespart sind, werden aus der Rücklage zurücküberwiesen – diese Rückbuchung senkt „verplant“ wieder (sonst 250 € Versicherung doppelt belastet) */
-  /* v506: offene Rückzahlungen mit Erwartet-bis-Datum in diesem Finanzmonat zählen ins Budget */const RF=typeof refunds=='function'?refunds().filter(e=>{if(e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=P.s.getTime()&&t<PE}):[];
+  const HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1),PE=HZ||P.e.getTime();
+  const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!e.corr):[];
+  const RF=typeof refunds=='function'?refunds().filter(e=>{if(e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=P.s.getTime()&&t<PE}):[];
   const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!e.corr&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0)-(e.type=='tr'&&e.to==b&&(e.rlc||e.rlp)&&e.b==rlAccN()?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf+today)/left;return{b,c,day,today,plan,rf,free:Math.max(0,day-today)}});
-  /* v425: Tagesrest darf negativ werden (rot), damit Überziehen sichtbar ist */
-  /* v435: nach Überziehen statt Minus der neue Tagesschnitt inkl. heute */
-  /* v509: geplante Umbuchungen auf Vermögen von Konten ohne Tagesbudget (z. B. Sparplan ab Girokonto) vorab reservieren; ab Budget-Quellen zählen sie schon oben */const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
+  const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
   const plan=B.reduce((s,x)=>s+x.plan,0)+svp,rf=B.reduce((s,x)=>s+x.rf,0),rest=B.reduce((s,x)=>s+x.c.rest,0)-plan+rf,next=Math.max(0,rest)/left;
   return{tot:B.reduce((s,x)=>s+x.day-x.today,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
-function kontoSlide(b,c){return `<div class="slide" data-k="${b}" style="${bgStyle(b)}" role="button" tabindex="0" aria-label="${esc(b)} öffnen">
-   <div class="lbl">${esc(b)} <span style="opacity:.7">›</span></div><div class="bal">${WH(b)?MASK:eur(c.rest)}</div><div style="font-size:13px;opacity:.9">Kontostand${acc(b).tot?'':' · nicht im Gesamtbudget'}</div>
-   <div class="pills" style="margin-top:8px"><span class="pill" style="background:rgba(255,255,255,.22)">+${eur0(c.inc+c.trI)} rein</span><span class="pill" style="background:rgba(255,255,255,.22)">−${eur0(c.out+c.trO)} raus</span></div>
-   <div style="font-size:12px;opacity:.85;margin-top:auto">Diesen Monat</div></div>`}
-function carousel(tot,P){const TFc=todayFree(),days=TFc.left,tf=TFc.tot,fm=`${P.s.getDate()}.–${dayAt(P.e,-1).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}`;
-  /* v299: Anker-Karte = Monatsverlauf + Übrig (eine dunkle Karte statt zwei) */const sl=[`<div class="slide hero2" data-k="Gesamt" role="button" tabindex="0" aria-label="Übrig im Monat – Konten öffnen">
-   <div class="lbl">Übrig im Monat <span class="lbl-m">noch ${days} ${days==1?'Tag':'Tage'}</span></div><div class="bal ${tot<0?'neg':''}">${eurD(tot)}</div><div class="mcw" style="color:#fff">${miniCum()}</div>
-   <div class="h2-ft"><div><span>Heute noch frei</span><b class="${tf<0?'neg':''}">${eur(tf)}</b></div><div><span>Finanzmonat</span><b>${fm}</b></div></div></div>`,
-];
-  return `<div class="stickhead"><div class="carw"><div class="car" id="car">${sl.join('')}</div><button class="d2-mic d2-shop" id="d2Shop" aria-label="Einkaufszettel" title="Einkaufszettel">${I('cart',24)}${(S.shop&&S.shop.items.length)?`<span class="d2-cnt">${S.shop.items.length}</span>`:''}</button>${sl.length>1?`<button class="carbtn prev" id="carP" aria-label="Vorherige Karte">${I('back',20)}</button><button class="carbtn next" id="carN" aria-label="Nächste Karte">${I('fwd',20)}</button>`:''}</div>${sl.length>1?`<div class="cdots" id="cdots">${sl.map((_,i)=>`<i class="${i==carIdx?'on':''}" data-ci="${i}" title="Karte ${i+1}"></i>`).join('')}</div>`:''}</div>`}
 function openBg(k){const draw=()=>{const x=S.bg[k]||{g:0};$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Hintergrund">
   <div class="sheet-h"><span style="width:70px"></span><b>Hintergrund</b><button id="bgDone" style="font-weight:600">Fertig</button></div>
   <div class="sheet-b"><div class="bgprev" style="${bgStyle(k)}">${k=='Gesamt'?'Alle Budgets':k}</div>
@@ -50,52 +35,42 @@ const TABS=[["dash","Heute",'<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5
 let prevTab='dash',showF=false,showPuf=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tabgo]');if(!b)return;tab=b.dataset.tabgo;calDay=null;off=0;curB=null;setView=null;drill=null;render();scrollTo(0,0)});
 document.addEventListener('input',e=>{if(e.target.id!='moreQ')return;const q=e.target.value.trim().toLowerCase(),H=document.querySelector('.morelist .mhome'),R=document.querySelector('.morelist .msearch');if(!H||!R)return;H.hidden=!!q;let any=false;R.querySelectorAll('.cell').forEach(c=>{const h=!c.textContent.toLowerCase().includes(q);c.hidden=h;if(!h)any=true});R.hidden=!q||!any});
-/* v301: Füllstand statt Balken – Anteile füllen ihre Zeile von links, Fortschritt füllt die Karte von unten */
 function fillify(root){(root||document).querySelectorAll('.bar:not([data-fx])').forEach(b=>{b.dataset.fx=1;const i=b.querySelector('i');if(!i)return;
   const cd=b.closest('.gcard2'),row=cd?null:b.closest('.srow,.cell,.wrow,.abo');const host=cd||row||b.parentElement;if(!host||host.closest('.sheet .pad'))return;
   host.classList.add(row?'fillrow':'fillcard');if(!row){const w=parseFloat(i.style.width)||0;host.style.setProperty('--fp',Math.max(0,Math.min(100,w))+'%')}
   const c=i.style.background;if(c)host.style.setProperty('--fc',c)})}
-/* v300: Darstellung je Gerät – iPhone/iPad dunkel, Desktop hell. Die Wahl gilt nur für dieses Gerät (wird nicht synchronisiert). */
 const THK='cf_theme',devDark=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;
 function themeRaw(){try{return localStorage.getItem(THK)||''}catch(e){return ''}}
 function themeGet(){return themeRaw()||(devDark()?'dark':'light')}
 function themeSet(v){try{localStorage.setItem(THK,v)}catch(e){}}
-/* v257: Reiter Geld zeigt Vermögen, auch für Depot-Logik */
 const isVermV=()=>tab=='geld';
 function renderTabs(){$('tabbar').innerHTML=`<button class="tb-new" id="tbNew" aria-label="Neue Buchung" title="Neue Buchung (N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Neue Buchung</span></button>`+TABS.filter(t=>['dash','list','more'].includes(t[0])||featOn(t[0])).map(t=>`<button class="${tab==t[0]?'on':''} ${t[0]=='cal'?'tb-x':''} ${t[0]=='more'?'tb-more':''} ${t[0]=='list'&&tab=='cal'?'on2':''}" data-t="${t[0]}" title="${t[1]}" aria-label="${t[1]}"><svg viewBox="0 0 24 24">${t[2]}</svg><span>${t[1]}</span></button>`+(t[0]=='list'?`<button class="tb-plus" id="tbPlus" aria-label="Neue Buchung" title="Neue Buchung"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`:'')).join('');
   $('tabbar').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;calDay=null;if(off>0)off=0;curB=null;setView=null;drill=null;if(repV=='Jahr')repV='Monat';render();scrollTo(0,0)})}
-/* v297: Einstellungen über das Zahnrad oben rechts (Design 2.0) */
-const gearBtn=()=>`<button class="hc-ic hc-gear" data-tabgo="more" aria-label="Einstellungen" title="Einstellungen">${I('gear',20)}</button>`;
-/* v491/v492: Hauptzahl mit Rein/Raus-Leiste (Konzept 25) – Buchungen, Kalender, Rückblick, Planen */
+
 function heroH(i,o,lb,extra,cls,sv){sv=sv||0;const b=i-o-sv,[w,c]=eur(Math.abs(b)).split(',');return `<div class="lhero ${cls||''}"><div class="lh-big ${b<0?'out':''}">${b<0?'−':''}${w}<span>,${c}</span></div><div class="lh-lb">${lb||(b<0?'mehr ausgegeben als eingenommen':'übrig im Zeitraum')}</div>${i||o?`<div class="lh-bar"><i class="in" style="flex:${i}"></i><i class="out" style="flex:${o}"></i></div>`:''}<div class="lh-ro"><span>Rein <b>${eur0(i)}</b></span><span>Raus <b>${eur0(o)}</b></span>${sv?`<span>Gespart <b class="sv">${eur0(sv)}</b></span>`:''}</div>${extra||''}</div>`}
-/* v492: eine Hauptzahl mit Zeile darunter statt Kennzahl-Kacheln */function statH(v,lb,sub,cls){return `<div class="lhero sm"><div class="lh-big ${cls||''}">${v}</div><div class="lh-lb">${lb}</div>${sub?`<div class="lh-ro" style="justify-content:flex-start;gap:16px">${sub}</div>`:''}</div>`}
+function statH(v,lb,sub,cls){return `<div class="lhero sm"><div class="lh-big ${cls||''}">${v}</div><div class="lh-lb">${lb}</div>${sub?`<div class="lh-ro" style="justify-content:flex-start;gap:16px">${sub}</div>`:''}</div>`}
 function appbar(o){const items=o.tabs?o.tabs.items.map(([v,l,n])=>`<button class="${o.tabs.cur==v?'on':''}" data-f="${esc(v)}">${l}${n?` <span class="cnt">${n}</span>`:''}</button>`).join(''):'';
-  /* v299: eine Designsprache – Titel groß links, runde Knöpfe rechts, Monat als Pille, keine farbigen Kopfkästen mehr */
   const lead=!o.month&&!o.stats&&!o.back&&!o.slim&&o.big&&o.big!=o.title?o.big:'';
   return `<div class="stickhead"><header class="hcard${o.month?' hcm':''}${o.back?' hcb':''}"><div class="hc-row">${o.back?`<button class="hc-ic" id="${o.back}" aria-label="Zurück">${I('back',20)}</button>`:''}<h1 class="hc-t">${o.title}</h1>
-   <div class="hc-r">${o.left||''}${o.right||''}${(()=>{const k=!o.back&&typeof pnKind=='function'&&pnKind();return k?`<button class="hc-ic hc-pn" data-ptalk="${k}" aria-label="Penny fragen" title="Penny fragen">${I('sparkle',19)}</button>`:''})()}${/* v440: Zahnrad nur auf Heute und im Penny-Kopf */''}</div></div>
+   <div class="hc-r">${o.left||''}${o.right||''}${(()=>{const k=!o.back&&typeof pnKind=='function'&&pnKind();return k?`<button class="hc-ic hc-pn" data-ptalk="${k}" aria-label="Penny fragen" title="Penny fragen">${I('sparkle',19)}</button>`:''})()}${''}</div></div>
    ${o.sub?`<div class="hc-sub">${o.sub}</div>`:''}${lead?`<div class="hc-lead">${lead}</div>`:''}
    ${o.month?`<div class="hc-month"><button class="hc-ic" id="prevM" aria-label="Voriger Monat">${I('back',18)}</button><b>${(()=>{const L=period(off).label,m=/^(\S+) (\d{4})$/.exec(L);if(o.mlab){const P=period(off),f=d=>`${d.getDate()}.${d.getMonth()+1}.`,n=P.m.toLocaleDateString('de-DE',P.m.getFullYear()==now.getFullYear()?{month:'long'}:{month:'long',year:'numeric'});return `<span class="ml">${n}</span><span class="ms">${n.slice(0,3)}.</span>${m?'':`<small class="hc-msub">${f(P.s)} – ${f(dayAt(P.e,-1))}</small>`}`}return m?`<span class="ml">${L}</span><span class="ms">${m[1].length>4?m[1].slice(0,3)+".":m[1]} ${m[2].slice(2)}</span>`:L})()}</b><button class="hc-ic" id="nextM" aria-label="Nächster Monat" ${off>=((tab=='list'||tab=='cal')?12:0)?'disabled':''}>${I('fwd',18)}</button></div>${off?'<button class="hc-today" id="todayM">Zurück zu heute</button>':''}`:''}
    ${o.stats||''}</header>
    ${o.tabs?`<div class="seg" id="${o.tabs.id}">${items}</div>`:''}</div>`}
 function stickCmp(){const sh=document.querySelector('#app .stickhead,#app .lthead');if(!sh)return;if(innerWidth>=1280&&document.body.dataset.tab=='dash'){sh.classList.remove('cmp');return}const de=document.scrollingElement||document.documentElement,bd=document.body,y=scrollY||de.scrollTop||bd.scrollTop||0,th=innerWidth>=1000?200:sh.querySelector('.carw')?120:56,on=sh.classList.contains('cmp'),room=Math.max(de.scrollHeight-de.clientHeight,bd.scrollHeight-bd.clientHeight);
-  /* v350: ohne Scroll-Verankerung (Safari) sprang der Inhalt beim Ein-/Ausklappen – Höhenänderung per Abstand ausgleichen */const h0=sh.offsetHeight;let ch=0;if(!on&&y>th&&room>th+160){sh.classList.add('cmp');ch=1}else if(on&&y<16){sh.classList.remove('cmp');sh.style.removeProperty('margin-bottom');ch=1}
+  const h0=sh.offsetHeight;let ch=0;if(!on&&y>th&&room>th+160){sh.classList.add('cmp');ch=1}else if(on&&y<16){sh.classList.remove('cmp');sh.style.removeProperty('margin-bottom');ch=1}
   if(ch&&!on&&!(window.CSS&&CSS.supports&&CSS.supports('overflow-anchor','auto'))){const t0=performance.now(),fix=()=>{if(!sh.isConnected||!sh.classList.contains('cmp'))return;const d=h0-sh.offsetHeight;if(d>0)sh.style.setProperty('margin-bottom',d+'px','important');if(performance.now()-t0<700)requestAnimationFrame(fix)};fix()}if(sh.classList.contains('stickhead'))requestAnimationFrame(()=>document.documentElement.style.setProperty('--shh',sh.getBoundingClientRect().bottom+'px'))}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.stickhead.cmp .hc-t,.stickhead.cmp .hc-big,.stickhead.cmp .hc-month b,.lthead.cmp .lt');if(t){scrollTo({top:0,behavior:'smooth'});document.body.scrollTo({top:0,behavior:'smooth'})}});
 addEventListener('scroll',stickCmp,{passive:true,capture:true});
 function stickSeg(){setTimeout(stickCmp,0);document.querySelectorAll('#app .stickhead').forEach(h=>{let n=h.nextElementSibling;while(n&&n.classList.contains('seg')){const m=n.nextElementSibling;h.appendChild(n);n=m}})}
-const monthNav=()=>'';const monthNav0=()=>`<div class="monthnav"><button id="prevM" aria-label="Voriger Monat">‹</button><b>${period(off).label}</b><button id="nextM" aria-label="Nächster Monat" ${off>=(tab=='list'?12:0)?'disabled':''}>›</button></div>${off?'<button class="link" id="todayM" style="align-self:center;margin-top:-12px">Zurück zu heute</button>':''}`;
+
 
 /* ---------- shared pieces ---------- */
 function swWrap(id,inner){return `<div class="swr" data-sw="${id}"><div class="swa"><button class="sw-dup" data-dup="${id}">${I('repeat',18)}<span>Kopie</span></button><button class="sw-del" data-sdel="${id}">${I('close',18)}<span>Löschen</span></button></div>${inner}</div>`}
-/* v230: Kontoabgleich-Paare (+x und −x am selben Konto) heben sich auf und werden nicht gelistet */
-function corrPair(e){if(!e.corr)return false;return S.exp.some(o=>o!==e&&o.corr&&o.b==e.b&&o.type!=e.type&&Math.abs(o.a-e.a)<.01&&Math.abs(o.t-e.t)<3*864e5)}
-/* v231: echte Topfnamen (Topf kann umbenannt sein, z. B. Gönnjamin) */
 function uName(){return String(S.uname||"").trim()}function GN(){const a=S.accts.find(a=>a.konsum)||S.accts.find(a=>a.n=='Gönn dir')||S.accts.find(a=>/g[öo]nn/i.test(a.n));return a?a.n:'Gönn dir'}function SN(){const a=S.accts.find(a=>a.stufe=='sparen')||S.accts.find(a=>a.n=='Sinking Funds')||S.accts.find(a=>/sinking/i.test(a.n));return a?a.n:'Sinking Funds'}
-/* v231: Filter trennt Töpfe und Bankkonten */
 function fltSeg(){const P=BN.filter(b=>BUDG.includes(b)),K=BN.filter(b=>!BUDG.includes(b)),bt=b=>`<button class="${flt==b?'on':''}" data-f="${esc(b)}">${b=='Alle'?b:esc(SHORT[b]||b)}</button>`;
   return `<div id="flt" class="fltw"><div class="seg">${['Alle',...P].map(bt).join('')}</div>${K.length?`<div class="seg"><span class="seg-l">Konten</span>${K.map(bt).join('')}</div>`:''}</div>`}
-let rowPj=false;function rowOf(e,showB){if(ruHide(e))return '';if(e.corr)return '';/* v453: Kontoabgleich-Buchungen nie in Listen */if(!rowPj&&e.sh&&e.sh.by!='me')return '';return swWrap(e.id,rowOf0(e,showB))}
+let rowPj=false;function rowOf(e,showB){if(ruHide(e))return '';if(e.corr)return '';if(!rowPj&&e.sh&&e.sh.by!='me')return '';return swWrap(e.id,rowOf0(e,showB))}
 function rowOf0(e,showB){const ic=e.type=='tr'?I('swap'):icoOf(e.b,e.c),col=COL[e.b];
   const sub=e.type=='tr'?`Umbuchung ${SHORT[e.b]} → ${SHORT[e.to]}`:[e.c,showB?SHORT[e.b]:null,e.p?'mit '+e.p:null,e.proj&&(S.projects||[]).find(x=>x.id==e.proj)?(()=>{const X=S.projects.find(x=>x.id==e.proj);return e.sh?`${X.n} · ${pjNm(X,e.sh.by)} · ${eur(e.sh.tot)}, dein Anteil ${eur(shOwn(e.sh.tot,e.sh))}${e.sh.by!='me'?' (kein Konto)':''}`:X.n})():null,e.rid?(S.exp.some(x=>x.rlp&&x.rlp==e.rid&&x.pk==e.pk)?'aus Rücklagen':'wiederkehrend')+(e.mv?' · verschoben vom '+e.mv+'.':''):null,e.kk&&typeof kkPv=='function'&&kkPv(e.kk)?kkPv(e.kk).n:null,ruA(e)?eur(e.a)+' + '+eur(ruA(e))+' Wechselgeld':null].filter(Boolean).join(' · ');
   const sign=e.type=='in'?'+':e.type=='tr'?'':'−';
@@ -127,7 +102,7 @@ const bIcon=(d,cls='blogo',lazy=true)=>false?`<img class="${cls}" src="${bLogo(d
 const bTile=(e,tag,cc,ci)=>{if(S.brandLogos!==true||S.brandList===false||!e||e.type=='tr')return '';const d=brandOf(e);if(!d)return '';const badge=`<span class="cb" style="color:${cc}">${ci}</span>`;
   const bi=bIco(d);if(bi)return `<${tag} class="ico bt bflat bm" style="--bc:${bColor(d)}"><i style="-webkit-mask-image:url('${bi.m}');mask-image:url('${bi.m}')"></i>${badge}</${tag}>`;
   return false?`<${tag} class="ico bt blg"><img src="${bLogo(d)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('bflat');this.parentNode.style.setProperty('--bc','${bColor(d)}');this.outerHTML='${esc(bMono(d))}'">${badge}</${tag}>`:`<${tag} class="ico bt bflat" style="--bc:${bColor(d)}${bMono(d).length>2?';font-size:11px':''}">${esc(bMono(d))}${badge}</${tag}>`};
-const blogoHtml=e=>{if(S.brandLogos!==true)return '';const d=brandOf(e);return d?bIcon(d):''};
+
 /* ---------- Logo-Suche: Simple Icons, Webseiten-Icon, eigenes Bild → flaches Icon in Original-Umrissen ---------- */
 const SI_CDN='https://cdn.jsdelivr.net/npm/simple-icons@16';let SIX=null,SIXP=null;
 const siSlug=t=>(String(t).replace(/\+/g,'plus').replace(/^\./,'dot-').replace(/\./g,'dot').replace(/&/g,'and').replace(/đ/g,'d').replace(/ħ/g,'h').replace(/ı/g,'i').replace(/ĸ/g,'k').replace(/ŀ/g,'l').replace(/ł/g,'l').replace(/ß/g,'ss').replace(/ŧ/g,'t').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''));
@@ -208,10 +183,8 @@ function txList(list,showB){list=list.filter(e=>!e.corr);if(!list.length)return 
     return `<div class="sec"><div class="sh"><span>${lab}</span><span>${sum>0?'−'+eur(sum):sum<0?'+'+eur(-sum):''}</span></div><div class="group">${es.map(e=>rowOf(e,showB)).join('')}</div></div>`}).join('')}
 
 
-/* v335: Nutzungszähler, je Gerät gezählt. v481: zum Start von v1.0 einmal auf null gesetzt; Tagesstand jedes Geräts liegt synchronisiert in S.useSnap */
 const USEK='cf_use';
-const useGet=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(USEK)||'null')}catch(e){}if(!o||!o.v||!o.r1){o={since:Date.now(),v:{},r1:1};try{localStorage.setItem(USEK,JSON.stringify(o))}catch(e){}}/* v454: Reiter heißt Vermögen */[['Geld','Vermögen'],['Geld › Depot-Position','Vermögen › Depot-Position']].forEach(([a,b])=>{if(o.v[a]&&!o.v[b]){o.v[b]=o.v[a];delete o.v[a]}});return o};
-/* v481: Änderungsfenster alle 14 Tage ab 04.12.2026 – dann Nutzung aller Geräte auswerten */
+const useGet=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(USEK)||'null')}catch(e){}if(!o||!o.v||!o.r1){o={since:Date.now(),v:{},r1:1};try{localStorage.setItem(USEK,JSON.stringify(o))}catch(e){}}[['Geld','Vermögen'],['Geld › Depot-Position','Vermögen › Depot-Position']].forEach(([a,b])=>{if(o.v[a]&&!o.v[b]){o.v[b]=o.v[a];delete o.v[a]}});return o};
 const cwAt=n=>new Date(2026,11,4+14*n),cwK=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function cwLast(){const t=new Date();t.setHours(0,0,0,0);let n=-1;while(cwAt(n+1)<=t)n++;return n<0?null:cwAt(n)}
 function cwNext(){const t=new Date();t.setHours(0,0,0,0);let n=0;while(cwAt(n)<t)n++;return cwAt(n)}
@@ -233,7 +206,6 @@ function useKey(){const T={dash:'Heute',list:'Buchungen',cal:'Kalender',wish:'Pl
   if(tab=='geld'&&posView)return 'Vermögen › Depot-Position';
   return T[tab]||tab}
 function useView(){const k=useKey();if(k&&k!=useView.last){useView.last=k;useHit(k)}}
-/* v439: Erklärtexte nur beim ersten Mal (je Gerät) offen zeigen, danach hinter ⓘ */
 const NOTE_NOW=new Set();
 function noteOnce(k,h){let s={};try{s=JSON.parse(localStorage.getItem('cf-seenN')||'{}')}catch(e){}
   if(!s[k]||NOTE_NOW.has(k)){if(!s[k]){s[k]=1;NOTE_NOW.add(k);try{localStorage.setItem('cf-seenN',JSON.stringify(s))}catch(e){}}return `<div class="note">${h}</div>`}

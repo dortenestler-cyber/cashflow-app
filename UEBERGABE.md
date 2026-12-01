@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: Konto A · Sitzung https://claude.ai/code/session_017zWr1VbsEmX2Pv3dZxSqaY · seit 2026-12-01 17:55
+Belegt: frei
 Zuletzt aktualisiert: 2026-12-01
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.12 (Build 542, 01.12.): App-Review umgesetzt (BACKLOG Punkt 30) – Totcode/CSS/Versionskommentare raus, Offline-Cache für `?v=`-Dateien, `onShow`/`onHide` in `js/02-core-state.js`, Penny-Fazit im Monatswechsel, Plausi Vermögen/Prognose, Selbsttest im Hintergrund (Bug 50), `tools/tempo.js`. Darunter der ältere Stand:
 Patch 1.11.1 (Build 541, 01.12.): Rücklagen – Statuszeile rechnete 24 Monate, Chart 12 (Text „fehlen 187 €“ vs. Tiefstand −88 €): `rlStatH` nennt jetzt den 12-Monats-Tiefstand wie der Chart, spätere Lücke als „danach im <Monat Jahr>“, `rlMonL` ab 13. Monat mit Jahr. „Was wäre wenn“ (Zahlung wählen, neuer Betrag → Dauerauftrag nötig, tiefster Stand, Vorschau-Linie) sitzt direkt unter dem Chart (`rlwUpd`), Stift/Editor je Zeile entfallen. Nach Mockup freigegeben am 01.12.2026. Darunter der ältere Stand:
 Release 1.11 (Build 540, 01.12.): Rücklagen-Karte – Betrag je Zahlung antippen und durchspielen (`rlPrev`/`rlPrevH`, Override `RLW` in `rlDues`/`rlMonthly`), zeigt neue Monatsrate, nötigen Dauerauftrag und Vorschau-Linie (gestrichelt = bisher), „Übernehmen“ setzt den Betrag. Eins raus: Aufklapper „Weitere Möglichkeiten“ (3/6/12 Monate). Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Patch 1.10.1 (Build 539, 01.12.): App-Review – Kopieren meldet Fehler, KI-Test ohne Sync mit klarer Meldung, Journal-Uhrzeit über Zeitumstellung (Bugs 47–49); Streich- und Verbesserungsliste in BACKLOG.md Punkt 30. Darunter der ältere Stand:
