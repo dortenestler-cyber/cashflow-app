@@ -12,7 +12,7 @@ function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(
 function debtCard(d){const x=debtInfo(d);return `<button class="debt" data-set="debts"><div class="debt-h"><span class="dico">${I('target',18)}</span><div class="t"><b>${esc(d.n)}</b><div class="s">Kredit · ${d.rate?eur0(d.rate)+' pro Monat':'Rate offen'}</div></div><span class="chev">›</span></div>
   <div class="debt-big">${x.rest?`noch <b>${eur0(x.rest)}</b>`:'<b>Geschafft!</b>'}</div><div class="bar" style="height:10px"><i style="width:${(x.pct*100).toFixed(0)}%;background:var(--ok)"></i></div>
   <div class="debt-f"><span>${eur0(x.paid)} von ${eur0(d.total||0)} getilgt</span><span>${x.rest?`${x.n} Raten · frei im ${x.last.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}`:''}</span></div>
-  ${x.rest&&!x.started?`<div class="s" style="margin-top:4px">Erste Rate am ${new Date(d.start+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</div>`:''}</button>`}
+  ${x.rest&&!x.started?`<div class="s" style="margin-top:4px">${x.paid>0?'Nächste':'Erste'} Rate am ${new Date(d.start+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</div>`:''}</button>`}
 /* ---------- toast with undo ---------- */
 let toastT=null;
 function toast(msg,undo){const r=$('toastRoot');{const ps=document.getElementById('pnSay');if(ps&&/…$/.test(ps.textContent))ps.classList.remove('on')}clearTimeout(toastT);r.innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button id="tUndo">Rückgängig</button>':''}</div>`;
@@ -105,7 +105,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='555 (03.12.)';
+const APP_VER='556 (03.12.)';
 const REL='1.15',REL_B=547;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
