@@ -119,3 +119,6 @@ let liveT=Date.now();function liveTick(){const a=liveT,t=Date.now();liveT=t;try{
 const liveW={};function liveSync(){BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}});if(!$('sheetRoot').innerHTML)render()}
 setTimeout(()=>BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}}),0);
 setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);onShow(liveTick);
+
+/* Verlauf-Hintergrund: Tipp zeigt/versteckt die Zahlen je Monat */
+document.addEventListener('click',e=>{if(!e.target.closest('.hbg,.hbgm'))return;window.HBON=!window.HBON;document.querySelectorAll('.hbgm').forEach(x=>x.classList.toggle('hbon',window.HBON))});
