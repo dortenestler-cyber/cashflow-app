@@ -293,15 +293,16 @@ async function priceOn(h,ds){const t=new Date(ds+'T12:00').getTime(),isToday=ds=
   let best=null;for(const [tt,v] of x.pts){if(tt>t+(old?4*864e5:12*36e5))break;if(v!=null)best=[tt,v]}if(!best)return null;if(isToday&&h.price)return{p:h.price,at:Date.now(),live:true};return{p:best[1],at:best[0]}}
 /* Nachtragen: frühere Käufe/Verkäufe/Sparraten nur für den Verlauf – Bestand, Investiert, Depotwert bleiben unverändert */
 function openTxEdit(i,id){const h=depot()[i],x=h&&(h.tx||[]).find(q=>q.id==id);if(!h||!x)return;const sell=x.type=='sell',fee0=+x.fee||0,amt0=x.q*x.p,avgE=sell&&x.q>0?(amt0-fee0-(+x.real||0))/x.q:0;
-  const st={d:ymd(x.t),q:String(x.q).replace('.',','),p:String(x.p).replace('.',','),fee:fee0?String(fee0).replace('.',','):''};
+  const st={acc:'',d:ymd(x.t),q:String(x.q).replace('.',','),p:String(x.p).replace('.',','),fee:fee0?String(fee0).replace('.',','):''};
   const bk=()=>S.exp.find(e=>e.dep==h.id&&e.type=='tr'&&Math.abs(e.t-Math.min(x.t,Date.now()))<864e5&&Math.abs(e.a-(sell?Math.max(0,amt0-fee0):amt0+fee0))<.015);
+  {const b0=bk();if(b0)st.acc=sell?b0.to:b0.b}
   const undo=()=>{h.inv=Math.round(Math.max(0,(h.inv||0)+(sell?x.q*avgE:-(amt0+fee0)))*100)/100;h.qty=Math.round(((+h.qty||0)+(sell?x.q:-x.q))*1e8)/1e8;if(sell)h.real=Math.round(((h.real||0)-(+x.real||0))*100)/100};
-  const close=()=>{$('sheetRoot').innerHTML='';render()},draw=()=>{$('sheetRoot').innerHTML=`<div class="scrim" id="teX2"></div><div class="sheet" role="dialog" aria-label="Eintrag bearbeiten"><div class="sheet-h"><button id="teX">Abbrechen</button><b>${sell?'Verkauf':'Kauf'} bearbeiten</b><button id="teS" style="font-weight:600">Sichern</button></div><div class="sheet-b"><div class="note" style="padding:0">${esc(h.n||h.sym)}${bk()?' · die verknüpfte Buchung wird mit angepasst':''}</div><div class="group">
+  const close=()=>{$('sheetRoot').innerHTML='';render()},draw=()=>{$('sheetRoot').innerHTML=`<div class="scrim" id="teX2"></div><div class="sheet" role="dialog" aria-label="Eintrag bearbeiten"><div class="sheet-h"><button id="teX">Abbrechen</button><b>${sell?'Verkauf':'Kauf'} bearbeiten</b><button id="teS" style="font-weight:600">Sichern</button></div><div class="sheet-b" style="min-height:0;padding-bottom:32px;-webkit-overflow-scrolling:touch"><div class="note" style="padding:0">${esc(h.n||h.sym)}${bk()?' · verknüpfte Buchung wird mit angepasst':' · keine verknüpfte Buchung'}</div><div class="group">
     <div class="cell plain"><label for="teD">Datum</label><input id="teD" type="date" value="${st.d}" max="${today()}" style="margin-left:auto"></div>
     <div class="cell plain"><label for="teQ">Stück</label><input id="teQ" inputmode="decimal" value="${esc(st.q)}" style="max-width:130px;text-align:right;margin-left:auto"></div>
     <div class="cell plain"><label for="teP">Kurs pro Stück</label><input id="teP" inputmode="decimal" value="${esc(st.p)}" style="max-width:130px;text-align:right;margin-left:auto"><span>€</span></div>
     <div class="cell plain"><label for="teF">Gebühren</label><input id="teF" inputmode="decimal" value="${esc(st.fee)}" placeholder="0,00" style="max-width:130px;text-align:right;margin-left:auto"><span>€</span></div></div>
-    <button class="btn soft" id="teDel" style="color:var(--bad)">Eintrag löschen</button><div class="note" id="teE" style="padding:0;color:var(--bad)"></div></div></div>`;
+    ${bk()?`<div class="group"><div class="cell plain"><label for="teA">${sell?'Gebucht auf Konto':'Gebucht von Konto'}</label><select id="teA" style="margin-left:auto">${ALL.filter(a=>!isTabu(a)&&a!=posAcc(h)||a==st.acc).map(a=>`<option ${st.acc==a?'selected':''}>${esc(a)}</option>`).join('')}</select></div></div>`:''}<button class="btn soft" id="teDel" style="color:var(--bad)">Eintrag löschen</button><div class="note" id="teE" style="padding:0;color:var(--bad)"></div></div></div>`;
     $('teX').onclick=$('teX2').onclick=close;
     $('teDel').onclick=()=>{const sn=JSON.stringify({d:S.depot,e:S.exp}),b=bk();undo();h.tx=h.tx.filter(q=>q.id!=x.id);if(b)S.exp=S.exp.filter(e=>e!==b);save();$('sheetRoot').innerHTML='';render();tell('Eintrag gelöscht.',()=>{const o=JSON.parse(sn);S.depot=o.d;S.exp=o.e;save();render()})};
     $('teS').onclick=()=>{const q=qNum($('teQ').value),pr=qNum($('teP').value),fee=qNum($('teF').value)||0,d=$('teD').value;if(!(q>0))return $('teE').textContent='Bitte die Stückzahl eintragen.';if(!(pr>0))return $('teE').textContent='Bitte den Kurs eintragen.';if(!d||d>today())return $('teE').textContent='Bitte ein gültiges Datum wählen.';
@@ -310,7 +311,7 @@ function openTxEdit(i,id){const h=depot()[i],x=h&&(h.tx||[]).find(q=>q.id==id);i
       if(sell){const real=Math.round((amt-fee-q*avgE)*100)/100;h.inv=Math.round(Math.max(0,(h.inv||0)-q*avgE)*100)/100;h.qty=Math.round(((+h.qty||0)-q)*1e8)/1e8;h.real=Math.round(((h.real||0)+real)*100)/100;x.real=real}
       else{h.inv=Math.round(((h.inv||0)+amt+fee)*100)/100;h.qty=Math.round(((+h.qty||0)+q)*1e8)/1e8}
       h.avg=avgOf(h);Object.assign(x,{t,q,p:pr,fee});
-      if(b){b.a=sell?Math.max(0,amt-fee):amt+fee;b.t=t>Date.now()?Date.now():t}
+      if(b){b.a=sell?Math.max(0,amt-fee):amt+fee;b.t=t>Date.now()?Date.now():t;const na=$('teA')&&$('teA').value;if(na){if(sell)b.to=na;else b.b=na}}
       save();$('sheetRoot').innerHTML='';render();tell('Eintrag gespeichert.',()=>{const o=JSON.parse(sn);S.depot=o.d;S.exp=o.e;save();render()})}};
   draw()}
 function openBackfill(i,editId){const D=depot(),h=D[i];if(!h)return;h.tx=h.tx||[];const ex=editId?h.tx.find(x=>x.id==editId):null;const yd=ymd(Date.now()-864e5);
