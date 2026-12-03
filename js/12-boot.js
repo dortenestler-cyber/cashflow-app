@@ -121,4 +121,4 @@ setTimeout(()=>BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}}),
 setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);onShow(liveTick);
 
 /* Verlauf-Hintergrund: Tipp zeigt/versteckt die Zahlen je Monat */
-document.addEventListener('click',e=>{if(!e.target.closest('.hbg,.hbgm'))return;window.HBON=!window.HBON;document.querySelectorAll('.hbgm').forEach(x=>x.classList.toggle('hbon',window.HBON))});
+document.addEventListener('click',e=>{if(!e.target.closest('.hbg,.hbgm'))return;window.HBON=!window.HBON;document.querySelectorAll('.hbgm,.hbgi').forEach(x=>x.classList.toggle('hbon',window.HBON))});
