@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.19 (Build 561, 03.12.): Verkaufte Depot-Positionen (Bestand 0, mind. ein Verkauf) sind in Vermögen › Depot standardmäßig ausgeblendet, Schalter „Verkaufte zeigen“ (`S.showSold`, `isSold`). Dazu Bug 52: Verkauf/Kauf ohne Zielkonto erzeugte keine Buchung. Freigabe Nutzerin 03.12.
 Release 1.18 (Build 560, 03.12.): Budget-Ansicht: Hintergrund-Chart zeigt laufenden Monat, Vormonat und Plan (`histBgB`); die Sektion „Verlauf diesen Monat“ (cumChart) entfällt dort; Tipp zeigt Zahlen.
 Release 1.17 (Build 558, 03.12.): Tipp auf die Verlaufsfläche zeigt die Zahlen je Monat (`window.HBON`, Klick-Handler in `12-boot.js`).
 Release 1.16 (Build 557, 03.12.): Verlauf 6 Monate liegt als dezenter Hintergrund in der Kopffläche der Konto-Ansicht und Cash/Bestand (`histBg` in `js/05-views.js`), die eigene Chart-Sektion `histSecH` entfällt in der Ansicht (Funktion bleibt). Freigabe Nutzerin 03.12.
