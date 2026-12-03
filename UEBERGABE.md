@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-01
+Zuletzt aktualisiert: 2026-12-03
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.16 (Build 557, 03.12.): Verlauf 6 Monate liegt als dezenter Hintergrund in der Kopffläche der Konto-Ansicht und Cash/Bestand (`histBg` in `js/05-views.js`), die eigene Chart-Sektion `histSecH` entfällt in der Ansicht (Funktion bleibt). Freigabe Nutzerin 03.12.
 Release 1.15 (Build 547, 01.12.): Rücklagen-Karte ist eigener Reiter Planen › Zukunft › „Rücklagen“ (`zukV='Rl'`, nicht mehr unter Monat › Anstehend); Jahresplaner liegt unter Planen › Ziele › „Jahresplaner“ (`zielV='Jahr'`, alter Weg `zukV='Jahr'` wird in `render()` umgeleitet). `rlPlan`: reicht ein höherer Dauerauftrag, Empfehlung „bis <Monat> lassen, ab <Monat> auf Regelrate senken“ statt Einmalzahlung. Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Release 1.14 (Build 545, 01.12.): Rücklagen-Karte zeigt einen Plan statt Mindestbetrag (`rlPlan` in `js/06-tools.js`): dauerhaft die Regelrate (`rlMonthly`, Jahressumme ÷ 12, nichts sammelt sich), Lücke einmalig ausgleichen (von der Nutzerin bevorzugt), Alternative befristet erhöhen bis zum tiefsten Monat (`rlAct('alt')`), Überschuss ab 20 € zurück (`rlAct('back')`); „So umsetzen“ = `rlAct('plan')`. Was wäre wenn zeigt „Dauerhaft nötig“ und „Einmalig jetzt“. Konzept: Claude Doc „Konzept: Rücklagen sauber durchlaufen lassen“. Freigabe der Nutzerin am 01.12.2026. Darunter der ältere Stand:
 Release 1.13 (Build 544, 01.12.): „Gehalt verteilen“ auf Wunsch der Nutzerin komplett entfernt (Verteilplan, Monatswechsel-Schritt, Zahltag-Vorschau, Penny-Hinweis); Monatswechsel hat 2 Schritte. Darunter der ältere Stand:
