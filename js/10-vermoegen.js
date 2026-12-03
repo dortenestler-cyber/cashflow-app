@@ -345,7 +345,7 @@ function openBackfill(i,editId){const D=depot(),h=D[i];if(!h)return;h.tx=h.tx||[
     save();$('sheetRoot').innerHTML='';render();tell((items.length>1?items.length+' Einträge':'Eintrag')+' nachgetragen'+(fix?' · Bestand angepasst':'')+'.',()=>{const o=JSON.parse(sn);h.tx=o.tx;h.qty=o.q;h.inv=o.i;h.bd=o.bd;save();render()})};
   draw();if(!ex||!st.p)fetchSug()}
 const fxOf=h=>(h.cur||'EUR')=='EUR'?1:(fxGet(h.cur)||h.fx||1),avgOf=h=>h.qty?Math.round(h.inv/h.qty/fxOf(h)*10000)/10000:null;
-function openTrade(i,kind,o){o=o||{};const D=depot(),h=D[i];if(!h)return;const tr={type:kind||'buy',d:o.d||today(),q:'',p:'',fee:'',book:o.book===false?false:!!posAcc(h),acc:pufAcc()?pufAcc().n:ALL.find(a=>!isTabu(a))};const hto=()=>posAcc(h)||vermAcc();let sug=null,busy=false,ptouched=false;
+function openTrade(i,kind,o){o=o||{};const D=depot(),h=D[i];if(!h)return;const tr={type:kind||'buy',d:o.d||today(),q:'',p:'',fee:'',book:o.book!==false,acc:pufAcc()?pufAcc().n:ALL.find(a=>!isTabu(a))};const hto=()=>posAcc(h)||vermAcc();let sug=null,busy=false,ptouched=false;
   const curQ=+h.qty||0,avgE=curQ?(h.inv||0)/curQ:0;
   const draw=()=>{const q=qNum(tr.q)||0,pp=qNum(tr.p)||0,fee=qNum(tr.fee)||0,amt=q*pp,real=tr.type=='sell'?amt-fee-q*avgE:null;
    $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Kauf oder Verkauf"><div class="sheet-h"><button id="tX">Abbrechen</button><b>${esc(h.n||h.sym)}</b><button id="tS" style="font-weight:600">Sichern</button></div>
