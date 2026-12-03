@@ -1571,3 +1571,6 @@ body:not([data-tab="dash"]) .view>.lthead .hc-pn-x{right:max(16px,env(safe-area-
 .hero.dhero>.hbgm{position:absolute;z-index:0;left:16px;right:16px;bottom:32px;display:flex;justify-content:space-between;font-size:11px;opacity:.55;cursor:pointer}.hbgm span{text-align:center}.hbgm i{display:none;font-style:normal;font-size:12px;margin-bottom:3px}.hbgm.hbon i{display:block}.hbgm.hbon{opacity:.9}.hbgm .on{font-weight:700;opacity:1}
 body.mm .view.detail .dhero:has(.hbg){padding-bottom:150px!important;overflow:hidden!important}
 body.mm .dhero>.hbg{bottom:26px;height:100px;left:-16px;right:-16px;width:calc(100% + 32px)}body.mm .dhero>.hbgm{bottom:6px;left:2px;right:2px}
+.hero.dhero>.hbgi{display:none;position:absolute;left:2px;right:2px;bottom:34px;font-size:12px;line-height:1.35;opacity:.8;pointer-events:none;z-index:2}.hero.dhero>.hbgi.hbon{display:block}
+.hbgm.hbgb i{display:none}.hbgm.hbgb{opacity:.55}
+body.mm .dhero>.hbgi{bottom:128px}
