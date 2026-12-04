@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-03
+Zuletzt aktualisiert: 2026-12-04
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.20 (Build 567, 04.12.): Aufräumen nach Nutzung (Paket A, Freigabe Nutzerin 04.12.): Werkzeug-Einträge Jahresplaner/Monatswechsel (`yplan`/`close` als eigene Werkzeug-Ansicht, ohne Einstieg) und tote Zähler-Labels (Wünsche Offen/Verzicht/Journal, Zeitachse, Fixkosten) aus Nutzungsliste/`useKey` entfernt, Siri-Tipp „Monatsabschluss“ führt nach Planen › Monat, technische Namen in „Nutzung“ lesbar (`useLab`). Offen, nur mit Ja: Projekte, Spracheingabe, Sparkonten-Einstieg (Paket B). Darunter der ältere Stand:
 Release 1.19 (Build 561, 03.12.): Verkaufte Depot-Positionen (Bestand 0, mind. ein Verkauf) sind in Vermögen › Depot standardmäßig ausgeblendet, Schalter „Verkaufte zeigen“ (`S.showSold`, `isSold`). Dazu Bug 52: Verkauf/Kauf ohne Zielkonto erzeugte keine Buchung. Freigabe Nutzerin 03.12.
 Release 1.18 (Build 560, 03.12.): Budget-Ansicht: Hintergrund-Chart zeigt laufenden Monat, Vormonat und Plan (`histBgB`); die Sektion „Verlauf diesen Monat“ (cumChart) entfällt dort; Tipp zeigt Zahlen.
 Release 1.17 (Build 558, 03.12.): Tipp auf die Verlaufsfläche zeigt die Zahlen je Monat (`window.HBON`, Klick-Handler in `12-boot.js`).
