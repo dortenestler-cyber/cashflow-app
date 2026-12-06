@@ -1579,3 +1579,6 @@ body.mm .dhero>.hbgi{bottom:128px}
 .pad-s{padding:12px 14px}.dp-leg2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}.dp-leg2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .gbar{height:6px;border-radius:3px;background:var(--fill);position:relative;margin-top:6px}.gbar i{position:absolute;top:0;bottom:0;border-radius:3px}.gbar i.pos{left:50%;background:var(--in)}.gbar i.neg{right:50%;background:var(--out)}
 .pt-h{font-size:12px;gap:8px}.pt-r{gap:8px}.pt-r .dot{width:9px;height:9px;border-radius:50%;flex:none}.pt-r .v{font-size:14px}.pt-r .v .s{font-size:12px}.pt-c{width:78px}#posTabs{margin-bottom:10px}
+.gsub .zl{color:#E0B45C;font-size:13px;margin-top:3px}
+.kpis .zk,.kpis .zk b{color:#E0B45C}.kpis .zk small{display:block;font-size:10px;color:var(--muted)}
+.kpis[style*="repeat(5"] .kpi{font-size:10.5px}.kpis[style*="repeat(5"] .kpi b{font-size:14px}
