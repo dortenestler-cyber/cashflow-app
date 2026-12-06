@@ -1467,7 +1467,7 @@ function plausiRun(opt){opt=opt||{};const R=[],E=0.01,f2=v=>(Math.round(v*100)/1
     const soll=isStock(n)?pr.rest:(isCarry(a)||fundWait(c.p,n))?Math.max(pr.rest,0):0;if(Math.abs((c.carry||0)-soll)>E)b.push(tag+': Übertrag '+f2(c.carry||0)+' statt '+f2(soll))}));
     add(KB,'Übertrag = Rest des Vormonats',b)}
   {const b=[];S.accts.filter(a=>isStock(a.n)).forEach(a=>{if(BUDG.includes(a.n))b.push(a.n+' steht in BUDG')});
-    const sf=S.accts.find(a=>/sinking/i.test(a.n));if(sf&&!isStock(sf.n))b.push(sf.n+' ist kein Bestand');add(KB,'Sinking Funds ist Bestand, kein Monatsbudget',b)}
+    const sf=S.accts.find(a=>/sinking/i.test(a.n));if(sf&&!isStock(sf.n))b.push(sf.n+' ist kein Bestand (Art: '+(sf.kind||'?')+', Stufe: '+(sf.stufe||'–')+')');add(KB,'Sinking Funds ist Bestand, kein Monatsbudget',b)}
   {const b=[];konten.forEach(n=>{const a=acc(n),an=ancD(a);offs.forEach(o=>{if(o==first)return;const c=calc(n,o),pr=calc(n,o-1),P=c.p;
       if(an&&pr.p.e.getTime()<=a.baseD)return;const L=S.exp.filter(e=>e.t>=P.s.getTime()&&e.t<P.e.getTime()&&e.t<=NOW&&(!an||e.t>=a.baseD));
       const fl=sum(L,e=>e.type=='in'&&e.b==n)+sum(L,e=>e.type=='tr'&&e.to==n)-sum(L,e=>e.type=='out'&&e.b==n)-sum(L,e=>e.type=='tr'&&e.b==n),
