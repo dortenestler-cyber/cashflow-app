@@ -146,7 +146,7 @@ function viewKonto(b){if(WH(b)&&!(isVerm(acc(b))&&depShow))return `${appbar({tit
   return `<div class="acc-panel">${histHero(b,c,'Kontostand heute'+zinsLine(b))}
   <div class="seg" id="accSw">${swL().map(x=>`<button class="${x==b?'on':''}" data-f="${x}">${esc(SHORT[x])}</button>`).join('')}</div>
   <div class="kpis"${rateNow(b)?' style="grid-template-columns:repeat(5,1fr)"':''}><div class="kpi">Rein<b class="in">${eur0(c.inc)}</b></div><div class="kpi">Raus<b>${eur0(c.out)}</b></div><div class="kpi">Umb. rein<b>${eur0(c.trI)}</b></div><div class="kpi">Umb. raus<b>${eur0(c.trO)}</b></div>${zinsKpi(b)}</div></div>
-  ${isVerm(acc(b))&&vaultCash().includes(b)&&isVermV()?vaultBlockHtml(S.showWealth||depShow)+vaultHtml():''}
+  ${isVerm(acc(b))&&vaultCash().includes(b)&&isVermV()?vaultBlockHtml(depShow)+vaultHtml():''}
   <button class="btn soft" id="kAbg" data-kb="${esc(b)}" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('check',18)}Kontostand mit Bank abgleichen</button>
   <button class="btn soft" id="umBtn2" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('swap',18)}Von ${esc(b)} umbuchen</button>
   ${cs.length?`<div class="sec"><div class="sh">Ausgaben nach Kategorie</div><div class="group">${cs.map(([k,v])=>`<button class="cell" data-cat="${esc(k)}"><div class="ico" style="background:color-mix(in srgb,${COL[b]} 16%,transparent);color:${COL[b]}">${icoOf(b,k)}</div><div class="t"><div>${esc(k)}</div><div class="bar"><i style="width:${(v/c.out*100).toFixed(0)}%;background:${COL[b]}"></i></div></div><div class="v">${eur(v)}</div></button>`).join('')}</div></div>`:''}
@@ -299,7 +299,7 @@ function donut(parts){const tot=parts.reduce((s,x)=>s+x.v,0);if(!tot)return '<di
   return `<svg viewBox="0 0 180 180" style="max-width:220px;display:block;margin:0 auto" role="img" aria-label="Ausgaben nach Kategorie">${paths}
    <text x="90" y="86" text-anchor="middle" font-size="11" style="fill:var(--muted)">Ausgaben</text><text x="90" y="104" text-anchor="middle" font-size="16" font-weight="700">${eur0(tot)}</text></svg>`}
 const nice=v=>{v=Math.max(v,1);const m=Math.pow(10,Math.floor(Math.log10(v)));const f=v/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m};
-const eyeBtn=()=>S.showWealth?'':`<button class="eyeb" data-eye aria-label="${depShow?'Werte verbergen':'Werte anzeigen'}" title="${depShow?'Werte verbergen':'Werte für diesen Besuch anzeigen'}">${I(depShow?'eyeoff':'eye',18)}</button>`;
+const eyeBtn=()=>`<button class="eyeb" data-eye aria-label="${depShow?'Werte verbergen':'Werte anzeigen'}" title="${depShow?'Werte verbergen':'Werte für diesen Besuch anzeigen'}">${I(depShow?'eyeoff':'eye',18)}</button>`;
 const axf=v=>(Math.abs(v)>=1e6?(v/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' Mio':Math.abs(v)>=1000?(v/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+'k':Math.round(v).toLocaleString('de-DE'))+' €';
 /* Doppeltipp an den oberen Bildschirmrand → nach oben scrollen (Seite bzw. offenes Fenster) */
 (()=>{let lastT=0,lastY=0;const sa=()=>{const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0;return Math.max(v,0)},zone=()=>Math.max(sa(),20)+16;

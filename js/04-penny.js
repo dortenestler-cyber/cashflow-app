@@ -105,8 +105,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='594 (06.12.)';
-const REL='1.25',REL_B=593;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='595 (06.12.)';
+const REL='1.26',REL_B=595;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -179,7 +179,7 @@ function pnTick(){try{const m=pMood(),ex=S.exp||[],ids=new Set(ex.map(e=>e.id)),
     if(best){r='progress';document.body.style.setProperty('--pnp',Math.min(best.q,1).toFixed(2));say(`${best.l} % von „${best.g.n}“ – weiter so!`)}}
   if(!r){const key=String(P0.s.getTime());if(pnLS('pnPer')!=key){pnLS('pnPer',key);if(P0.idx<=5){const P=period(-1);let v=0;ex.forEach(e=>{if(!inP(e,P)||e.type=='tr'||e.corr||WH(e.b))return;v+=e.type=='in'?e.a:-e.a});if(v>0)r='trophy'}}}
   if(!r){const d=new Date().toDateString(),D=pnLS('pnDP');let tv=0,t0=0;const pp={};depot().forEach(h=>{const k=h.id||h.n,q=+h.qty||0,pr=+h.price||0;if(!pr)return;pp[k]=pr;if(D&&D.d==d&&D.p[k]){tv+=q*pr;t0+=q*D.p[k]}});
-    if(!D||D.d!=d)pnLS('pnDP',{d,p:pp,x:0});else if(!D.x&&t0>0&&Math.abs(tv/t0-1)>=.02){D.x=1;pnLS('pnDP',D);r=tv>t0?'bull':'bear'}}
+    if(!D||D.d!=d)pnLS('pnDP',{d,p:pp,x:0});else if(depShow&&!D.x&&t0>0&&Math.abs(tv/t0-1)>=.02){D.x=1;pnLS('pnDP',D);r=tv>t0?'bull':'bear'}}
   if(!r&&bad>o.bad)r='facepalm';else if(!r&&tl.length>o.n)r='alarm';
   if(r)setTimeout(()=>pnReact(r),120)}catch(e){}}
 function pnPoke(){const t=Date.now();pnTaps=pnTaps.filter(x=>t-x<1500);pnTaps.push(t);pnReact(pnTaps.length>=4?'dizzy':'tickle');if(pnTaps.length>=4)pnTaps=[]}
@@ -287,7 +287,7 @@ function askAI(q){const l=spoken(q).toLowerCase().replace(/[?!.]+$/,'').trim();i
     return{h:`<p class="a-big">${eur(L.reduce((s,y)=>s+y.x.a,0))}</p><p>${L.length} Abbuchung${L.length==1?'':'en'} ${esc(r.lab)}</p><div class="alist">${L.map(y=>`<div class="arow"><span class="arow-t"><b>${esc(y.x.n||y.x.c)}</b><small>${y.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})} · ${esc(y.x.b)}</small></span><span class="arow-v">−${eur(y.x.a)}</span></div>`).join('')||'<div class="a-s">Nichts geplant.</div>'}</div>`}}
   if(/wunsch|wünsche|wunschliste/.test(l)){const W=(S.wish||[]).filter(w=>w.s=='offen');return{h:`<p class="a-big">${W.length} offen</p><div class="alist">${W.map(w=>`<div class="arow"><span class="arow-t"><b>${esc(w.n)}</b><small>${Date.now()>=w.t+wait(w.p)?'Wartezeit vorbei':'frei ab '+new Date(w.t+wait(w.p)).toLocaleDateString('de-DE')}</small></span><span class="arow-v">${eur(w.p)}</span></div>`).join('')}</div>`,a:[['Impulse öffnen',()=>{tab='wish';setView=null;curB=null;render()}]]}}
   if(/puffer/.test(l)){const o=pufOpen();return{h:`<p class="a-big">${eur(pufVal())}</p><p>Kontostand ${eur(pufBal())} minus ${eur(o.sum)} offene Fixkosten.</p>`}}
-  if(/tresor|vermögen|depot|erspart/.test(l)&&!/ausgegeben|such/.test(l)){if(!S.showWealth)return{h:'<p>Dein Vermögen ist ausgeblendet. Den Stand siehst du in Rückblick › Vermögen über das Auge.</p>'};const v=vaultAccs().reduce((s,n)=>s+calc(n).rest,0);return{h:`<p class="a-big">${eur(v)}</p><p>Im Vermögen (${vaultAccs().map(esc).join(', ')}).</p>`}}
+  if(/tresor|vermögen|depot|erspart/.test(l)&&!/ausgegeben|such/.test(l)){if(!depShow)return{h:'<p>Dein Vermögen ist ausgeblendet. '+esc(wlNote())+' Den Stand siehst du in Rückblick › Vermögen über das Auge.</p>'};const v=vaultAccs().reduce((s,n)=>s+calc(n).rest,0);return{h:`<p class="a-big">${eur(v)}</p><p>Im Vermögen (${vaultAccs().map(esc).join(', ')}).</p>`}}
   if(/größte|teuerste|höchste/.test(l)){const r=aRange(l,'month');const L=aFind({r,acc,cat,amt,type:/einnahm|eingenommen/.test(l)?'in':'out',terms:[]}).sort((a,b)=>b.a-a.a);return{h:`<p>Die größten ${/einnahm/.test(l)?'Einnahmen':'Ausgaben'} ${esc(r.lab)}${acc?' in '+esc(acc):''}:</p>${aList(L,8)}`}}
   const sumQ=/wie ?viel|was habe ich|was hab ich|summe|insgesamt|ausgegeben|eingenommen|verdient|bekommen|gekostet/.test(l)&&!/^such|^find|^zeig/.test(l);
   const restQ=/übrig|noch (drin|in|auf|da)|stand|reicht|frei/.test(l)&&!/ausgegeben/.test(l);
@@ -419,11 +419,11 @@ const aiTools={
     return L.length?{finanzmonat:period(0).label,treffer:L.slice(0,8),hinweis:'Fixkosten, Daueraufträge, Umbuchungen, geplante und als „Passt so“ markierte Buchungen sind bereits herausgefiltert.'}:{nichts:true,hinweis:'Keine Abweichung vom üblichen Ausgabeverhalten gefunden.'}},
   goals_status(){const T=Date.now();let sp=null;try{const SP=sinkPot();if(SP.sa)sp={bestand:aiR2(SP.bal),fuer_ziele_gebunden:aiR2(SP.alloc),frei:aiR2(SP.free),zufluss_pro_monat:aiR2(sinkSum()+(+S.sinkExtra||0))}}catch(e){}
     return{sparziele:(S.goals||[]).filter(g=>!g.done&&!g.dropped).map(g=>{const ist=gSaved(g),D=(g.dep||[]).filter(d=>d.t>T-90*864e5).reduce((s,d)=>s+d.a,0)/3,rest=Math.max((g.ziel||0)-ist,0);return{name:g.n,ziel:aiR2(g.ziel||0),gespart:aiR2(ist),fehlt:aiR2(rest),schnitt_pro_monat_90_tage:aiR2(D),erreicht_etwa:D>0&&rest>0?ymd(T+rest/D*30.4*864e5):null}}),
-     sinking_funds:sp,sparkonten:(()=>{try{return vaultAccs().map(n=>({name:SHORT[n]||n,stand:aiR2(balAt(n,T))}))}catch(e){return[]}})(),
+     sinking_funds:sp,sparkonten:(()=>{if(!depShow)return'ausgeblendet';try{return vaultAccs().map(n=>({name:SHORT[n]||n,stand:aiR2(balAt(n,T))}))}catch(e){return[]}})(),
      kredite:(S.debts||[]).filter(d=>!d.done).map(d=>{const i=debtInfo(d);return{name:d.n,rate:aiR2(debtRate(d)),bezahlt:aiR2(i.paid),rest:aiR2(i.rest),raten_offen:i.n,schuldenfrei_am:ymd(i.last.getTime())}}),
      projekte:(()=>{try{return projActive().map(x=>({name:x.n,bis:x.to||null}))}catch(e){return[]}})(),
      rueckzahlungen_offen:(()=>{try{return refunds().map(e=>({wer:e.rf.who||e.p||null,betrag:aiR2(e.rf.a||e.a),fuer:e.n||e.c,seit:ymd(e.t)}))}catch(e){return[]}})()}},
-  wealth_status(){const W=wParts(),T=Date.now(),M=30.4*864e5,at=t=>W.reduce((s,x)=>{try{return s+(x.f?x.f(t):0)}catch(e){return s}},0),debt=-W.filter(x=>x.k=='debt').reduce((s,x)=>s+x.v,0);
+  wealth_status(){if(!depShow)return{ausgeblendet:true,hinweis:'Vermögen ist ausgeblendet. Keine Zahlen nennen.'};const W=wParts(),T=Date.now(),M=30.4*864e5,at=t=>W.reduce((s,x)=>{try{return s+(x.f?x.f(t):0)}catch(e){return s}},0),debt=-W.filter(x=>x.k=='debt').reduce((s,x)=>s+x.v,0);
     const now=W.reduce((s,x)=>s+x.v,0);return{netto:aiR2(now),brutto:aiR2(now+debt),restschuld_kredite:aiR2(debt),teile:W.map(x=>({name:x.n,art:x.k,wert:aiR2(x.v)})),netto_vor_1_monat:aiR2(at(T-M)),netto_vor_6_monaten:aiR2(at(T-6*M)),netto_vor_12_monaten:aiR2(at(T-12*M))}},
   wishes(){return{wuensche:(S.wish||[]).filter(w=>w.s=='offen').map(w=>({name:w.n,preis:aiR2(w.p),frei_ab:ymd(w.t+wait(w.p))}))}},
   journal(){const J=(S.journal||[]).filter(j=>j.t>=Date.now()-90*864e5);return{eintraege_90_tage:J.length,widerstanden:J.filter(j=>j.out=='resist').length,gekauft:J.filter(j=>j.out=='bought').length,eintraege:J.slice(-40).map(j=>({datum:ymd(j.t),text:j.txt,ausgang:(JOUT[j.out]||JOUT.note)[0],gefuehl:j.g||null,ausloeser:j.tr||null,betrag:j.a?aiR2(j.a):null,drang:j.u}))}}};
