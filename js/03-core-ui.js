@@ -195,13 +195,13 @@ function useSnap(force){try{const o=useGet(),D=useDev(),td=cwK(new Date());S.use
 function useAllDev(){const D=useDev(),o=useGet(),L=[{id:D.id,k:D.k,since:o.since,v:o.v,live:1}];Object.entries(S.useSnap||{}).forEach(([id,x])=>{if(id!=D.id&&x&&x.v)L.push({id,k:x.k,since:x.since,v:x.v,day:x.day})});
   const sum={};L.forEach(d=>Object.entries(d.v).forEach(([k,x])=>{const s=sum[k]||(sum[k]={n:0,last:0});s.n+=x.n;s.last=Math.max(s.last,x.last||0)}));return{devs:L,sum,since:Math.max(new Date(2026,10,20).getTime(),Math.min(...L.map(d=>d.since||Date.now())))}}
 function useHit(k,n){if(!k)return;try{const o=useGet(),x=o.v[k]||(o.v[k]={n:0,last:0});x.n+=n||1;x.last=Date.now();localStorage.setItem(USEK,JSON.stringify(o))}catch(e){}}
-const useLab=k=>{try{const L={};Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{L[t[0]]=t[2]}));Object.values(TOOLX).forEach(t=>{L[t[0]]=t[2]});moreTools().forEach(t=>{L[t[0]]=t[2]});return String(L[k]||k).replace(/­/g,'')}catch(e){return k}};
-const useTool=k=>{try{return ['yplan','close','shop'].includes(k)||moreTools().some(t=>t[0]==k)}catch(e){return false}};
+const useLab=k=>{try{const L={};Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{L[t[0]]=t[2]}));Object.values(TOOLX).forEach(t=>{L[t[0]]=t[2]});moreTools().forEach(t=>{L[t[0]]=t[2]});const X={'g:buchen':'Buchen & Kategorien','g:schutz':'Schutz','g:asst':'Penny & Mitteilungen','g:look':'Aussehen','g:data':'Daten & Sicherung','g:help':'Hilfe',lohn:'Stundenlohn',review:'Rückblick-Auswertung'};if(String(k).startsWith('samp:'))return 'Sammelabrechnung';return String(L[k]||X[k]||k).replace(/­/g,'')}catch(e){return k}};
+const useTool=k=>{try{return ['shop'].includes(k)||moreTools().some(t=>t[0]==k)}catch(e){return false}};
 function useKey(){const T={dash:'Heute',list:'Buchungen',cal:'Kalender',wish:'Planen',geld:'Vermögen',rep:'Rückblick',more:'Einstellungen'};
   if(setView=='usage')return null;
   if(setView)return (useTool(setView)?'Werkzeug › ':'Einstellungen › ')+useLab(setView);
   if(curB)return 'Konto-Detail';
-  if(tab=='wish'){let s=wishV;if(wishV=='Wünsche')s+=' › '+wishS;else if(wishV=='Zukunft')s+=' › '+(zukV=='Sim'?'Was wäre, wenn':zukV=='Rl'?'Rücklagen':'Prognose');else if(wishV=='Ziele'&&zielV=='Jahr')s+=' › Jahresplaner';return 'Planen › '+s}
+  if(tab=='wish'){let s=wishV;if(wishV=='Zukunft')s+=' › '+(zukV=='Sim'?'Was wäre, wenn':zukV=='Rl'?'Rücklagen':'Prognose');else if(wishV=='Ziele'&&zielV=='Jahr')s+=' › Jahresplaner';return 'Planen › '+s}
   if(tab=='rep')return 'Rückblick › '+(drill?(drill.k=='year'?'Jahr':'Kategorie im Jahr'):repV);
   if(tab=='geld'&&posView)return 'Vermögen › Depot-Position';
   return T[tab]||tab}
