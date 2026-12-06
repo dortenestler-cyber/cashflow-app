@@ -732,7 +732,10 @@ function openVaultBase(list){const V=list||vaultCash();if(!V.length){tell('Noch 
       if(d&&!isNaN(v)){const t=new Date(d+'T00:00').getTime(),net=S.exp.reduce((s,e)=>e.t>t-1||isPlan(e)?s:((e.type=='in'&&e.b==x.n)||(e.type=='tr'&&e.to==x.n))?s+e.a:((e.type=='out'||e.type=='tr')&&e.b==x.n)?s-e.a:s,0);a.baseD=t;a.baseVal=v;a.start=Math.round((v-net)*100)/100;a.baseAt=Date.now()}
       if(!isNaN(z)&&z!==rateNow(x.n)){a.rates=(a.rates||[]).filter(r=>r.from!=zf);a.rates.push({from:zf,p:z})}else if(isNaN(z)&&$('vbZ'+i).value.trim()===''&&rateNow(x.n)){a.rates=(a.rates||[]).filter(r=>r.from!=zf);a.rates.push({from:zf,p:0})}});
     for(const k in ZM)delete ZM[k];save();$('sheetRoot').innerHTML='';render();tell('Sparkonto gesichert.',()=>{S.accts=JSON.parse(sa);refreshA();save();render()})}};
-function vaultSecHtml(show){const V=vaultCash();if(!V.length)return '';
+function vaultSecHtml(show){const V=vaultCash();if(!V.length)return '';const Vv=x=>show?x:'•••';
+  return `<div class="sec" style="grid-column:1/-1"><div class="sh"><span>Sparkonten</span></div>${vaultRows(V,Vv)}</div>`}
+/* Chart, Prognose, Kacheln, Zinsinfo: seit v573 im Kontodetail eines Sparkontos (viewKonto), nicht mehr auf dem Vermögen-Reiter. */
+function vaultBlockHtml(show){const V=vaultCash();if(!V.length)return '';
   const S0=vaultSeries(),f=S0[0],l=S0[S0.length-1],sg=v=>v>0?'+':'',Vv=x=>show?x:'•••',dl=l.v-f.v;
   return `<div class="sec" style="grid-column:1/-1"><div class="sh"><span>Vermögen · ${RGL[vRange]}</span><span style="display:flex;gap:12px;align-items:center;text-transform:none"><span class="in">${Vv(sg(dl)+eur0(dl))} im Zeitraum</span><button class="link" id="vInOpen">Einzahlen</button><button class="link" id="vbOpen">Zinsen</button></span></div>
    <div class="chartbox">${show?`<div class="vtot"><span>Bestand</span><div class="eyerow"><b>${eur(l.v)}</b>${eyeBtn()}</div></div>`:`<div class="vtot"><span>Bestand verborgen</span><div class="eyerow"><b>•••</b>${eyeBtn()}</div></div>`}
@@ -740,7 +743,6 @@ function vaultSecHtml(show){const V=vaultCash();if(!V.length)return '';
     <div class="seg wc-rg" role="group" aria-label="Zeitraum">${['1w','1m','3m','6m','ytd','1y'].map(k=>`<button class="${vRange==k?'on':''}" data-vr="${k}">${RANGES[k][0]}</button>`).join('')}</div>
     <div class="dlg">${(V.length==1?[['__tot',V[0],'#1F9D6B',l.v,f.v]]:[['__tot','Vermögen gesamt','#1F9D6B',l.v,f.v],...V.map((n,k)=>[n,n,acc(n).col||PCOL[k%PCOL.length],l.per[k],f.per[k]])]).concat(S0.some(x=>x.z>0.004)?[['__zins','Zinsen','var(--warn)',l.z,f.z,1]]:[]).map(([id,n,c,v,v0,z])=>{const E=z?eur:eur0;return `<button class="dlg-i ${vOff[id]?'off':''}" data-vlg="${esc(id)}" ${z?`aria-pressed="${!vOff[id]}" aria-label="Zinsen ${vOff[id]?'einblenden':'ausblenden'}"`:''}><i style="background:${c}"></i><span>${esc(n)}${z?' bisher':''}</span><b>${Vv(E(v))}</b><small class="${v-v0<0?'out':'in'}">${Vv(sg(v-v0)+E(v-v0))} im Zeitraum</small></button>`}).join('')}</div>
     ${V.some(n=>rateNow(n))?`<div class="ztag">${V.filter(n=>rateNow(n)).map(n=>`${I('up',13)} ${esc(n)}: ${String(rateNow(n)).replace('.',',')} % Zinsen · bisher ${Vv(eur(zinsAt(n,Date.now())))} ${rawBal(n,Date.now())>0?` · heute +${Vv(eur(rawBal(n,Date.now())*rateNow(n)/36500))} · ca. ${Vv(eur0(zProg(n)))} in 12 Monaten`:''}`).join('<br>')}</div>`:''}
-    ${vaultRows(V,Vv)}
     </div></div>`}
 
 /* ---------- Puffer verschieben & Vermögen ---------- */
