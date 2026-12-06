@@ -40,6 +40,12 @@
 - Keine Rückfragen bei kleinen, eindeutigen Aufgaben. Einfach umsetzen.
 - Nur bei größeren oder mehrdeutigen Änderungen kurz nachfragen.
 
+## Regressionsschutz (seit 06.12.2026)
+- Jeder Bugfix bekommt einen festen Testfall in `tools/plausi.js` (Block `REG(...)`, mit Versionskommentar). Ohne Test gilt ein Bug nicht als behoben.
+- `./bump.sh` führt `tools/plausi.js --quick` aus und bricht bei Fehlern ab. Dann nicht committen oder pushen, erst beheben.
+- Bei Änderungen an Heute, Buchungen oder Konto-/Budget-Detail immer `node tools/plausi.js` komplett laufen lassen.
+- Abgedeckt: Rückzahlungen (Geplant, Heute, Konto-Detail), Sinking als Bestand, Umbuchungen, Kontoabgleich, Rücklagen, Monatswechsel/Zuweisungstag, Sommerzeit, Nachholbuchung, Zinsen, Schuldenfrei.
+
 ## Nach jeder Änderung
 1. `./bump.sh NNN TT.MM.` ausführen. Das setzt die Version in `sw.js` (`cashflow-vNNN`),
    in `APP_VER` und in allen `?v=`-Verweisen und prüft die JS-Syntax.

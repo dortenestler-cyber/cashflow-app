@@ -86,6 +86,25 @@ const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .vie
   await REG('Nachholbuchung am Monatsletzten','2026-12-03T10:00',`(()=>{S.start=1;S.startLW=false;S.since=period(-12).s.getTime();const b=S.accts.find(a=>a.kind=='budget'&&!isStock(a.n)).n;S.rec=S.rec||[];S.rec.push({id:'rt',type:'out',b,a:10,day:31,n:'PLAUSI Miete',c:'Sonstiges'});S.recRun={pk:'2026-10-01',ids:S.rec.map(r=>r.id)};applyRec();const e=S.exp.find(x=>x.rid=='rt');if(!e)return 'nicht gebucht';const p=period(-1);return inP(e,p)?'':'Buchung vom 30.11. liegt im falschen Monat'})()`);
   await REG('Schuldenfrei Sonderzeichen','2026-11-17T12:00',`(()=>{const o=[];for(const m of ['C++','Kredit (alt','[x','a.b']){try{debtInfo({id:'dx',n:'T',total:100,rate:10,start:'2026-10-01',match:m})}catch(e){o.push('Suchbegriff '+m+': '+e.message)}}return o.join('; ')})()`);
   for(const d of ['2026-11-30T12:00','2027-03-30T12:00'])await REG('Zinsen Tageszahl '+d,d,`(()=>{const a=S.accts[0];S.exp=[];a.start=36500;a.baseD=0;a.rates=[{from:'2026-10-01',p:3.65}];Object.keys(ZM).forEach(k=>delete ZM[k]);const n=Math.round((dayStart(Date.now())-new Date('2026-10-01T00:00'))/864e5),soll=36500*(Math.pow(1.0001,n)-1),ist=zinsAt(a.n,Date.now());return Math.abs(ist-soll)<.02?'':'Zinsen '+ist+' statt '+soll.toFixed(2)})()`);
+  /* v581: Rückzahlungen (auch mit Zukunftsdatum, mit/ohne Fälligkeit) zählen in Buchungen › Geplant (Anzahl, +Betrag, Summe) und auf Heute („erwartet“) */
+  await REG('Rückzahlungen in Geplant und Heute','2026-12-06T12:00',`(()=>{const o=[],b=S.accts.find(a=>a.kind=='budget'&&!isStock(a.n)).n,D=864e5,T=Date.now(),d=n=>new Date(T+n*D).toISOString().slice(0,10);S.start=1;S.startLW=false;S.exp=[];
+    const rf=(id,a,due,t)=>({id,type:'out',b,c:'Sonstiges',a,t,n:'RF '+id,rf:{who:'Lisa',a,due}});
+    S.exp.push(rf('r1',50,d(10),T-D),rf('r2',40,d(12),T+3*D));const base=todayFree();
+    tab='list';off=0;curB=null;render();const v=document.querySelector('#app .view').innerText;
+    const gm=v.match(/Geplant\\s*\\n\\s*(\\d+)/);if(!gm||+gm[1]<3)o.push('Geplant-Zeile zählt Rückzahlungen nicht ('+(v.match(/Geplant[^\\n]*\\n[^\\n]*/)||[''])[0]+')');
+    if(!v.replace(/\\s/g,'').includes('+90€'))o.push('Geplant-Zeile ohne +90 €: '+JSON.stringify(v.slice(0,300)));
+    if(!(todayFree().rf>=90))o.push('Heute „erwartet“ ohne Rückzahlungen: '+todayFree().rf);
+    S.exp.forEach(e=>{if(e.rf)e.rf.got=true});if(todayFree().rf!==0)o.push('erhaltene Rückzahlung zählt noch');return o.join('; ')})()`);
+  /* Sinking Funds ist ein Bestand (isStock), kein Monatsbudget, steht nicht in BUDG (CLAUDE.md, v579) */
+  await REG('Sinking Funds ist Bestand','2026-12-06T12:00',`(()=>{const o=[],sa=sinkAcc();if(!sa)return '';if(!isStock(sa))o.push('sinkAcc nicht isStock');if(BUDG.includes(sa))o.push('Sinking steht in BUDG');if(todayFree().B.some(x=>x.b==sa))o.push('Sinking im Tagesbudget');return o.join('; ')})()`);
+  /* Umbuchung Konto → Sinking ist weder Ausgabe noch Einnahme in Buchungen (Rein/Raus bleiben) */
+  await REG('Umbuchung zählt nicht als Raus/Rein','2026-12-06T12:00',`(()=>{const k=S.accts.find(a=>a.kind=='konto'),sa=sinkAcc();if(!k||!sa)return '';const T=Date.now();S.exp=[];tab='list';off=0;curB=null;render();const a=document.querySelector('#app .view').innerText.match(/Raus\\s*([\\d.]+)/);S.exp.push({id:'u1',type:'tr',b:k.n,to:sa,c:'',a:123,n:'Umb',t:T-6e4});render();const z=document.querySelector('#app .view').innerText.match(/Raus\\s*([\\d.]+)/);return (a&&z&&a[1]!==z[1])?'Umbuchung ändert Raus ('+a[1]+' → '+z[1]+')':''})()`);
+  /* v582: Rückzahlungen erscheinen auch im Konto-/Budget-Detail (Erwartet am Monatsende, Zeile „Rückzahlungen erwartet“) */
+  await REG('Rückzahlungen im Konto-/Budget-Detail','2026-12-06T12:00',`(()=>{const o=[],b=S.accts.find(a=>a.kind=='budget'&&!isStock(a.n)).n,D=864e5,T=Date.now(),d=n=>new Date(T+n*D).toISOString().slice(0,10);S.start=1;S.startLW=false;S.exp=[{id:'r9',type:'out',b,c:'Sonstiges',a:60,t:T-D,n:'RF9',rf:{who:'Lisa',a:60,due:d(8)}}];
+    const p=period(0),h=planSecH(b,calc(b),'x');if(!h.includes('Rückzahlungen erwartet'))o.push('Detail ohne Rückzahlungszeile');
+    const h0=(S.exp[0].rf.got=true,planSecH(b,calc(b),'x'));if(h0.includes('Rückzahlungen erwartet'))o.push('erhaltene Rückzahlung bleibt stehen');
+    S.exp[0].rf.got=false;const k=planSecH(b,calc(b),'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);S.exp[0].rf.got=true;const k0=planSecH(b,calc(b),'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);
+    if(k&&k0&&k[1]===k0[1])o.push('Erwartet-Stand ändert sich nicht durch Rückzahlung');return o.join('; ')})()`);
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
