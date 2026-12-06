@@ -1582,3 +1582,5 @@ body.mm .dhero>.hbgi{bottom:128px}
 .gsub .zl{color:#E0B45C;font-size:13px;margin-top:3px}
 .kpis .zk,.kpis .zk b{color:#E0B45C}.kpis .zk small{display:block;font-size:10px;color:var(--muted)}
 .kpis[style*="repeat(5"] .kpi{font-size:10.5px}.kpis[style*="repeat(5"] .kpi b{font-size:14px}
+/* v574: Statusleiste bündig – Streifen oben hat die Farbe der Kopfkarte (kein dunkler Spalt) */
+body.mm:has(.acc-panel)::before,body.mm:not([data-tab="dash"]):has(.view>.lthead)::before{background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
