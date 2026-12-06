@@ -399,7 +399,7 @@ const spendDays=()=>{if(spendDays.k===DV&&spendDays.v)return spendDays.v;const s
 const nsDay=d=>{const k=ymd(d.getTime());return k<today()&&d.getTime()>=dataStart()-864e5&&!spendDays().has(k)};
 /* 4 Projekte */
 const projs=()=>S.projects||(S.projects=[]);
-const projActive=()=>projs().filter(x=>!x.done&&(!x.to||x.to>=today()));
+const projActive=()=>[];
 const PJART={reise:['Reise','luggage','#0e8fd6'],ansch:['Anschaffung','parcel','#d97706'],feier:['Feier / Geschenk','gift','#db2777'],lauf:['Laufend','home','#16a34a'],sonst:['Sonstiges','target','#7c3aed']};
 const pjArt=x=>PJART[x&&x.art]||PJART.sonst,pjCol=x=>x.col||(x.art?pjArt(x)[2]:'var(--accent)'),pjIco=x=>x.icon||(x.art?pjArt(x)[1]:'target');
 const pjPpl=x=>x&&x.people&&x.people.length>1?x.people:null,PJPCOL=['#2563eb','#db2777','#16a34a','#d97706','#7c3aed','#0891b2','#dc2626','#65a30d'];
@@ -890,37 +890,6 @@ function viewYplan(inl){const it=yplanStatus();
   `}
 function ngTarget(){if(S.ng&&S.ng.target)return S.ng.target;let s=0;for(let o=-6;o<0;o++){const p=period(o);s+=S.exp.filter(e=>inP(e,p)&&e.type=='out'&&!isTabu(e.b)).reduce((q,e)=>q+e.a,0)}return Math.round(s/6*3/50)*50}
 const WH=n=>!S.showWealth&&isTabu(n);const MASK='•••• €';
-function viewNg(){const V=vaultAccs(),tot=V.reduce((s,n)=>s+calc(n).rest,0),P=period(0),pa=pufAcc();
-  const into=e=>(e.type=='tr'&&V.includes(e.to)&&!V.includes(e.b))||(e.type=='in'&&V.includes(e.b)),mon=S.exp.filter(e=>inP(e,P)&&!isPlan(e)&&into(e)).reduce((s,e)=>s+e.a,0);
-  const recs=(S.rec||[]).map((r,i)=>[r,i]).filter(([r])=>r.type=='tr'&&V.includes(r.to)),recM=recs.filter(([r])=>!r.paused).reduce((s,[r])=>s+r.a/(r.every||1),0);
-  const autoGoal=Math.round((recM||275)*12/100)*100,RH={1:'monatlich',2:'alle 2 Monate',3:'vierteljährlich',6:'halbjährlich',12:'jährlich'};
-  const sw=(id,on,l,s)=>`<div class="cell plain"><div class="t"><div>${l}</div>${s?`<div class="s">${s}</div>`:''}</div><input type="checkbox" class="switch" ${id} ${on?'checked':''}></div>`;
-  return `${appbar({title:'Sparkonten',back:'setBack',noGear:true,stats:`<div class="hc-big"><span>${S.showWealth?'Stand':'Diesen Monat eingezahlt'}</span><b>${S.showWealth?eur0(tot):'+'+eur0(mon)}</b></div><div class="hc-line">${recM?eur0(recM)+' feste Sparraten pro Monat':'Noch keine feste Sparrate'}</div>`})}
-  <div class="anchor">${I('lock',16)}<span>Sparkonten gehören zu deinem Vermögen und echte Notfälle, nicht für Wünsche. Hier geht nur Geld hinein.</span></div>
-  <div class="sec"><div class="sh">Anzeige</div><div class="group">
-   ${sw('id="vaultShow"',!S.vaultHide,'Vermögens-Karte in der Übersicht','Zeigt Einzahlungen, Jahresziel und Polster, aber keinen Stand')}
-   ${sw('id="wealthOn"',!!S.showWealth,'Stand immer anzeigen','Aus: Stand nur durch langes Drücken auf die Karte, für 10 Sekunden')}</div></div>
-  <div class="sec"><div class="sh">Sparkonten</div><div class="group">${V.map(n=>{const a=acc(n),i=S.accts.indexOf(a),r=rateNow(n);return `<button class="cell" data-vae="${i}"><div class="ico" style="background:color-mix(in srgb,${a.col} 16%,transparent);color:${a.col}">${I('lock')}</div><div class="t"><div>${esc(n)}</div><div class="s">${WH(n)?MASK:eur(calc(n).rest)}${r?' · '+String(r).replace('.',',')+' % Zinsen':''}${(m=>m?' · '+eur0(m)+' im Monat':'')((S.rec||[]).filter(x=>x.type=='tr'&&x.to==n&&!x.paused).reduce((s,x)=>s+x.a/(x.every||1),0))}</div></div><span class="chev">›</span></button>`}).join('')||'<div class="cell plain"><span class="s" style="color:var(--muted)">Noch keine Sparkonten.</span></div>'}</div>
-   <button class="btn soft" id="vNewAcc">${I('plus',16)} Sparkonto anlegen</button></div>
-  <div class="sec"><div class="sh">Zuordnung</div><div class="group">${S.accts.filter(a=>!pa||a.n!=pa.n).map(a=>sw(`data-vacc="${esc(a.n)}"`,V.includes(a.n),`<span class="dotc" style="--c:${a.col};display:inline-block;margin-right:6px"></span>${esc(a.n)}`,V.includes(a.n)?(tabuFrei(a)?'Tabu wird gerade freigegeben':isTabu(a.n)?'Tabu · nur Einzahlungen':'im Vermögen'):(a.kind=='budget'?'Budget':'Konto'))).join('')}</div>
-   <div class="note">Konten im Vermögen werden automatisch tabu. Herausnehmen dauert 24 Stunden (Einstellungen › Meine Regeln).</div></div>
-  <div class="sec"><div class="sh">Zinsen</div><div class="group"><button class="cell" id="vbSet"><div class="ico" style="background:color-mix(in srgb,#1F9D6B 14%,transparent);color:#1F9D6B">${I('wallet')}</div><div class="t"><div>Zinssätze & Abgleich</div><div class="s">Zinssatz je Sparkonto, täglich gutgeschrieben${vaultCash().some(n=>rateNow(n))?' · '+vaultCash().filter(n=>rateNow(n)).map(n=>String(rateNow(n)).replace('.',',')+' %').join(', '):''}</div></div><span class="chev">›</span></button></div></div>
-  <div class="sec"><div class="sh">Regelmäßige Einzahlungen</div><div class="group">${recs.map(([r,i])=>`<button class="cell" data-vrec="${i}"><div class="ico" style="background:color-mix(in srgb,#1F9D6B 14%,transparent);color:#1F9D6B">${I('repeat')}</div><div class="t"><div>${esc(r.n||'Sparrate')}</div><div class="s">${esc(r.b)} → ${esc(r.to)} · am ${r.day}. · ${RH[r.every||1]||'alle '+r.every+' Monate'}${r.paused?' · pausiert':''}</div>${(n=>n?`<span class="adjb">${I('pen',10)} ${esc(n)}</span>`:'')(recAdjNext(r))}</div><div class="v in">${eur(r.a)}</div><span class="chev">›</span></button>`).join('')||'<div class="empty">Noch keine regelmäßige Einzahlung.</div>'}</div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn soft" id="vRecNew">${I('plus',16)} Sparrate</button><button class="btn soft" id="vOnce">Einmal einzahlen</button></div>
-   </div>
-  <div class="sec"><div class="sh">Ziele</div><div class="group">
-   <div class="cell plain"><label for="vGoal">Jahresziel Einzahlungen</label><input id="vGoal" inputmode="decimal" placeholder="${eur0(autoGoal)} aus Sparraten" value="${S.vaultGoal||''}"></div>
-   <div class="cell plain"><label for="ngT">Notfall-Polster</label><input id="ngT" inputmode="decimal" placeholder="${eur0(ngTarget())} vorgeschlagen" value="${S.ng&&S.ng.target?S.ng.target:''}"></div></div>
-   <div class="note">Polster-Vorschlag: drei Monatsausgaben aus deinen letzten sechs Monaten.</div></div>`}
-function bindVaultSet(){if(setView!='ng')return;
-  if($('vaultShow'))$('vaultShow').onchange=()=>{S.vaultHide=!$('vaultShow').checked;save();render()};
-  document.querySelectorAll('[data-vacc]').forEach(c=>c.onchange=()=>{const a=acc(c.dataset.vacc);if(c.checked){a.rolle='vermoegen';setSperre(a,'tabu',true)}else if(a.rolle=='vermoegen')delete a.rolle;save();render();tell(c.checked?a.n+' liegt jetzt im Vermögen und ist tabu.':a.n+' ist nicht mehr im Vermögen. Es bleibt tabu, bis du es unter Regeln freigibst.')});
-  document.querySelectorAll('[data-vrec]').forEach(b=>b.onclick=()=>openRec(+b.dataset.vrec));
-  if($('vRecNew'))$('vRecNew').onclick=()=>{const pa=pufAcc();openRec(-1,{type:'tr',b:pa?pa.n:ALL[0],to:vaultAccs()[0]||vermAcc(),c:'',n:'Sparrate',every:1})};
-  if($('vOnce'))$('vOnce').onclick=()=>openEinzahlung();
-  if($('vbSet'))$('vbSet').onclick=()=>openVaultBase();if($('vNewAcc'))$('vNewAcc').onclick=()=>openVaultNew();
-  document.querySelectorAll('[data-vae]').forEach(b=>b.onclick=()=>{setView='acct:'+b.dataset.vae;render();scrollTo(0,0)});
-  if($('vGoal'))$('vGoal').onchange=()=>{S.vaultGoal=pNum($('vGoal').value)||null;save();render()}}
 function reviewData(o){const p=period(o),L=RX().filter(e=>inP(e,p)&&!isPlan(e)),bs=BUDG.map(b=>({b,c:calc(b,o)})),by={};L.filter(e=>e.type=='out'&&TOT.includes(e.b)).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3),big=L.filter(e=>e.type=='out'&&TOT.includes(e.b)).sort((a,b)=>b.a-a.a)[0];
   const ws=S.wish.filter(w=>w.dt&&inP({t:w.dt},p)),gone=ws.filter(w=>w.s=='verworfen'),bought=ws.filter(w=>w.s=='gekauft'),ov=(S.ovrLog||[]).filter(x=>inP({t:x.t},p));
