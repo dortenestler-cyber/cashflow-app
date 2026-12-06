@@ -105,6 +105,8 @@ const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .vie
     const h0=(S.exp[0].rf.got=true,planSecH(b,calc(b),'x'));if(h0.includes('Rückzahlungen erwartet'))o.push('erhaltene Rückzahlung bleibt stehen');
     S.exp[0].rf.got=false;const k=planSecH(b,calc(b),'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);S.exp[0].rf.got=true;const k0=planSecH(b,calc(b),'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);
     if(k&&k0&&k[1]===k0[1])o.push('Erwartet-Stand ändert sich nicht durch Rückzahlung');return o.join('; ')})()`);
+  /* v586: Vermögens-Prognose reicht immer 12 Monate, egal welcher Zeitraum gewählt ist */
+  await REG('Vermögens-Prognose 12 Monate','2026-12-06T12:00',`(()=>{const k=S.accts.find(a=>a.kind=='konto');k.rolle='vermoegen';k.start=1000;k.baseD=0;k.rates=[{from:'2026-01-01',p:4}];S.exp=[];S.rec=[{id:'p1',type:'in',b:k.n,a:100,n:'Rate',c:'x',day:15,freq:'m',start:'2026-01-01'}];Object.keys(ZM).forEach(x=>delete ZM[x]);const o=[];for(const r of ['1m','3m','ytd']){vRange=r;const h=vaultChart(vaultSeries(),vaultCash(),true);if(!/12 Monaten/.test(h)||!/Prognose/.test(h))o.push(r+' ohne 12-Monats-Prognose')}return o.join('; ')})()`);
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
