@@ -1586,3 +1586,5 @@ body.mm .dhero>.hbgi{bottom:128px}
 body.mm:has(.acc-panel)::before,body.mm:not([data-tab="dash"]):has(.view>.lthead)::before{background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
 /* v575: auch Wurzelelement einfärben (iOS-Standalone zeigt dahinter den html-Hintergrund) */
 html:has(.acc-panel),html:has(body:not([data-tab="dash"]) .view>.lthead){background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
+.zprog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.zprog div{background:color-mix(in srgb,var(--fg) 5%,transparent);border-radius:10px;padding:7px 9px}.zprog span{display:block;font-size:11px;color:var(--muted)}.zprog b{font-size:15px}.zprog .zz{color:var(--warn)}.zprog .zt{grid-column:1/-1}
+.zleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);margin-top:6px}.zleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
