@@ -7,7 +7,9 @@ const isK=n=>acc(n).kind=='konto';
 const safeAcct=n=>String(n??'').replace(/[<>"'`&\\]/g,'').trim().slice(0,40)||'Konto';
 function refreshA(){if(!refreshA.busy&&S.accts.some(a=>safeAcct(a.n)!==a.n)){refreshA.busy=1;try{S.accts.forEach(a=>{const s0=safeAcct(a.n);if(s0===a.n)return;let t=s0,k=2;while(S.accts.some(x=>x!==a&&x.n==t))t=s0+' '+k++;renameAcct(a.n,t)})}catch(e){}refreshA.busy=0}ALL=S.accts.map(a=>a.n);BN=S.accts.filter(a=>a.vis).map(a=>a.n);BUDG=S.accts.filter(a=>a.vis&&a.kind=='budget'&&!isStock(a.n)).map(a=>a.n);TOT=S.accts.filter(a=>a.kind=='budget'&&a.tot).map(a=>a.n);TOTM=TOT.filter(b=>!isStock(b));
   Object.keys(COL).forEach(k=>{delete COL[k];delete HEX[k];delete SHORT[k]});S.accts.forEach(a=>{HEX[a.n]=a.col;COL[a.n]=softC(a.col);SHORT[a.n]=a.n.length>9?a.n.split(' ')[0].slice(0,9):a.n})}
-const swL=()=>BN.includes(curB)?BN:ALL;
+/* v593: vom Vermögen-Reiter aus wechselt die Leiste nur zwischen den Vermögenskonten („Vermögen zählt …“) */
+const vmL=()=>{try{return tab=='geld'&&typeof vzCand=='function'?vzCand().filter(c=>c.b&&vzOn(c.id)).map(c=>c.b):[]}catch(e){return[]}};
+const swL=()=>{const V=vmL();return V.includes(curB)?V:BN.includes(curB)?BN:ALL};
 const DEFCATS={"Flow":[["Lebensmittel","cart"],["Drogerie","bottle"],["Friseur","scissors"],["Haushalt","home"],["Gesundheit","pill"],["Mobilität","bus"],["Kleidung","shirt"],["Sonstiges","dot"]],
  "Gönn dir":[["Restaurant","fork"],["Café","cup"],["Freizeit","ticket"],["Shopping","bag"],["Beauty","sparkle"],["Hobby","palette"],["Geschenke","gift"],["Sonstiges","dot"]],
  "Sinking Funds":[["Sparziel","target"],["Technik","headphones"],["Reise","plane"],["Möbel","sofa"],["Sonstiges","dot"]]};
