@@ -378,7 +378,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#si
 function projLinkGoal(x){const m=x.from?new Date(x.from+'T12:00').getMonth()+1:null;const g=goalNew({n:x.n,ziel:x.bud,m:m||undefined,from:'Projekt',proj:x.id});x.goal=g.id;return g}
 function goalNew(o){S.goals=S.goals||[];const g=Object.assign({id:uid(),t:Date.now(),dep:[],from:'selbst'},o);S.goals.push(g);return g}
 const goalOf=x=>x&&x.goal?(S.goals||[]).find(g=>g.id==x.goal&&!g.dropped):null;
-const projBud=x=>{const g=goalOf(x);return g?g.ziel:(x.bud||0)};
+const projBud=x=>{const g=goalOf(x);return g?g.ziel:(x.bud||zpTot(x)||0)};
 function yplanItems(){const it=goalsAct().filter(g=>g.m).map(g=>({id:g.id,n:g.n,a:g.ziel,m:g.m,src:'eigen',g,skip:g.skip,yearly:g.yearly,proj:g.proj}));(S.rec||[]).filter(r=>r.type=='out'&&(r.every||1)>=6&&!rlOn(r)).forEach(r=>{const s=new Date((r.start||ymd(Date.now()))+'T12:00');it.push({id:'r'+r.id,n:r.n,a:r.a,m:s.getMonth()+1,src:'dauerauftrag',every:r.every})});return it}
 function yplanNext(x){let d=new Date(now.getFullYear(),x.m-1,15);if(d<now)d=new Date(now.getFullYear()+1,x.m-1,15);return d}
 /* ================= Ideen-Pool (v127): Preis-Wächter, Auffälliges, No-Spend, Projekte, Rückzahlungen, Belege/Garantien, Sinking-Ziele, Dein Jahr, Monatsabschluss, Steuer ================= */
