@@ -33,6 +33,10 @@
 - Ende: Übergabe fertig, `Belegt: frei`, `git status` leer.
 - Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
+## Stand und Vorlieben (seit 07.12.2026)
+- Aktueller Stand und Vorlieben der Nutzerin: `UEBERGABE.md` (Abschnitte „Stand in einem Satz“, „Vorlieben“). Sitzungen laufen auch als Projekt-Threads mit PR; PRs werden direkt gemergt.
+- Nutzerin gibt Änderungen oft sofort frei (Mockup vorher); „Gehalt verteilen“ nie wieder einbauen; Sparkonto-Zinsen immer anpassbar.
+
 ## Sparsam arbeiten
 - Dateien NIE komplett lesen. Erst mit grep die relevante Stelle suchen,
   dann nur diese Zeilen lesen (offset/limit).
