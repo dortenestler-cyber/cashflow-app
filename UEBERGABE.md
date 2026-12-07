@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: frei
+Belegt: Konto A · Sitzung https://claude.ai/code/session_017zWr1UxSxMPMvbSkfHPDZn · seit 2026-12-07 11:06 · Zahlungsplan Restpunkte
 Zuletzt aktualisiert: 2026-12-07
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
