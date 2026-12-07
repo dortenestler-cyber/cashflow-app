@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.26.2 (Build 597, 07.12.): Bug – v596 stellte Sinking Funds (Art „Konto“) per Migration auf Budget um; beim Öffnen am Desktop verschwanden Buchungen und Zinsanzeige, Sync trug es aufs iPhone. Umstellung und Sperre des Art-Umschalters entfernt; Migration `sinkFix3` stellt Art „Konto“ wieder her, wenn Zinssätze (`rates`) hinterlegt sind. Regressionstest.
 Release 1.26.1 (Build 596, 07.12.): Sinking Funds mit Art „Konto“ wird per Migration (`sinkFix2` in `js/02-core-state.js`) zum Bestand zurückgestellt, Umschalter Art dafür gesperrt; Regressionstest.
 Release 1.26 (Build 595, 07.12.): Vermögen/Depot höchstens 3× pro Tag einblenden (`wlDay`/`wlLim`/`wlReveal`/`wlHide` in `js/10-vermoegen.js`, `S.wl`, Limit 1–5 einstellbar), danach bleibt der Stand bis Mitternacht verborgen („Pause“), Auto-Ausblenden, Zähler und Wochenrückblick unter Einstellungen › PIN-Schutz › „Vermögen einblenden“. Builds 593/594: Konto-Leiste im Detail vom Vermögen-Reiter zeigt nur Vermögenskonten; Cache-Version nach zwei parallelen Ständen angehoben.
 Build 592 (06.12.): Tabu-Vermögenskonto zeigt im Detail Chart und Prognose, wenn eingeblendet.

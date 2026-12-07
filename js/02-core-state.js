@@ -69,7 +69,8 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   if(!S.flags3)S.accts.forEach(a=>{if((a.n=='Flow'||a.n=='Gönn dir')&&a.roll==null)a.roll=true;if(a.n=='Sinking Funds'&&a.carry==null)a.carry=true;if(a.n=='Gönn dir'&&a.lock==null)a.lock=true;if((a.verm||a.n=='Vermögensaufbau')&&a.tabu==null)a.tabu=true});
   if(!S.sinkReal){S.sinkReal=period(0).s.getTime();setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
-  if(!S.sinkFix2){S.accts.forEach(a=>{if(a.kind=='konto'&&/^sinking/i.test(a.n||'')&&!a.rolle){a.kind='budget';a.stufe='sparen';delete a.konsum}});S.sinkFix2=true;setTimeout(()=>{try{save()}catch(e){}},0)}
+  if(!S.sinkFix2)S.sinkFix2=true;/* v597: v596-Umstellung auf Budget entfernt, Art bleibt wie gewählt */
+  if(!S.sinkFix3){S.accts.forEach(a=>{if(a.kind=='budget'&&/^sinking/i.test(a.n||'')&&!a.rolle&&(a.rates||[]).some(r=>r.p>0)){a.kind='konto';a.tot=false;a.start=a.start||0;delete a.stufe;delete a.konsum}});S.sinkFix3=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.sinkFix1){S.accts.forEach(a=>{if(a.kind=='budget'&&/sinking/i.test(a.n||'')&&a.stufe&&a.stufe!='sparen'){a.stufe='sparen';delete a.konsum}});S.sinkFix1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3&&!S.accts.some(a=>a.puffer)){const c=S.accts.find(a=>a.n=='Comdirect');if(c)c.puffer=true}
   migFlags(S);
