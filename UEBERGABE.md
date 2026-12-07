@@ -1,12 +1,16 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-04
+Zuletzt aktualisiert: 2026-12-07
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.26.1 (Build 596, 07.12.): Sinking Funds mit Art „Konto“ wird per Migration (`sinkFix2` in `js/02-core-state.js`) zum Bestand zurückgestellt, Umschalter Art dafür gesperrt; Regressionstest.
+Release 1.26 (Build 595, 07.12.): Vermögen/Depot höchstens 3× pro Tag einblenden (`wlDay`/`wlLim`/`wlReveal`/`wlHide` in `js/10-vermoegen.js`, `S.wl`, Limit 1–5 einstellbar), danach bleibt der Stand bis Mitternacht verborgen („Pause“), Auto-Ausblenden, Zähler und Wochenrückblick unter Einstellungen › PIN-Schutz › „Vermögen einblenden“. Builds 593/594: Konto-Leiste im Detail vom Vermögen-Reiter zeigt nur Vermögenskonten; Cache-Version nach zwei parallelen Ständen angehoben.
+Build 592 (06.12.): Tabu-Vermögenskonto zeigt im Detail Chart und Prognose, wenn eingeblendet.
+Builds 585–590 (06.12.): Prognose mit Sparplan in drei Schichten (585), Vermögens-Prognose 12 Monate (586), Prognose-Horizont im Vermögen einstellbar 3/6/12/24/60 Monate, Raten bis 60 Monate (587/588, Regressionstest), Vermögens-Chart, Prognose und Zinsinfo im Kontodetail des Sparkontos (589), Zusammensetzung verlinkt Vermögen und Depot auf ihre Detailseiten, Depot-Block vom Reiter entfernt (590). Builds 575–583: Zinssatz auch für Töpfe, Zinsprognose im Vermögen, Zinsen als zweite Schicht, Rückzahlungen bei zukünftigen Buchungen und im Konto-/Budget-Detail.
 Release 1.25 (Build 593, 06.12.): Depot gesamt › Überblick: Liste „Positionen“ zeigt je Position Bestand (€ · Stück) und Gewinn/Verlust (€ und %), Summenzeile Bestand/G/V/Rendite oben (`posGvSum`); Gewinn-Balken entfällt (Freigabe Variante A, Mockup `cashflow/depot/bestand-gv`). Regressionstest „Depot gesamt zeigt Bestand und G/V“.
 Release 1.24 (Build 591, 06.12.): Vermögen-Reiter in zwei Ebenen – „Vermögensaufbau" (nur gewählte Posten, Standard Sparkonten + Depot) und „Reserven & Töpfe" (Puffer-Konto, Sinking, mit Ziel/Fortschritt, nicht in Summe/Chart/Anteilen), klein „Gesamt inkl. Reserven". Auswahl in Einstellungen › Buchen & Kategorien › „Vermögen zählt …" (`S.vzIn`, `vzCand`/`vzOn`/`wRes`/`viewVz` in `js/10-vermoegen.js`). Mockup `cashflow/vermoegen/`. Freigabe Nutzerin 06.12.
 Release 1.23 (Build 572, 06.12.): Konto-Ansicht (Bank- und Vermögenskonten, `viewKonto`) zeigt bei aktivem Zinssatz Zeile „+x % p. a. · ca. N € in 12 Monaten“ (`zinsLine`) und fünfte Kachel „Zinsen“ im Zeitraum (`zinsKpi`); ohne Zinssatz unverändert. Mockup `cashflow/mockups/zinsen-kontokarte.html`, Variante D, Freigabe Nutzerin 06.12.
@@ -49,7 +53,7 @@ Version 1.5.1 (Build 508, 28.11.) – Zahltag-Vorschau in Planen statt toter But
 - Nutzerin: Status der fehlenden 2. Apple-Pay-Zahlung vom 24.11. im Protokoll (Einstellungen › Siri & Kurzbefehle). Fehlt sie dort, kam sie nie beim Server an (kein Netz/iOS-Automation).
 
 ## Nächstes Änderungsfenster
-- 04.12.2026 (`cwAt` in `js/03-core-ui.js`, danach alle 14 Tage). Kandidat: `BACKLOG.md` Nr. 24 „Benachrichtigungen in Lachs“ (21.11., Wartefrist abgelaufen). Im Fenster Nutzungsauswertung und Penny-Prüfprompt laufen lassen.
+- Fenster 04.12. war; nächstes 18.12.2026 (`cwAt` in `js/03-core-ui.js`, alle 14 Tage). In der Praxis gibt die Nutzerin Änderungen aber meist sofort frei (vorher gern Mockup, Ablage `cashflow/<thema>/` im Projektordner). Im Fenster Nutzungsauswertung und Penny-Prüfprompt laufen lassen.
 
 ## Entscheidungen
 - 2026-11-24 · Nutzerin: Alle Claude-Konten dürfen auf beiden Repos arbeiten, z. B. wenn ein Konto sein Limit erreicht. Abstimmung nur über Belegt-Zeile und Übergabe-Datei · Grund: Sitzungen verschiedener Konten können sich keine Nachrichten schicken
@@ -58,7 +62,16 @@ Version 1.5.1 (Build 508, 28.11.) – Zahltag-Vorschau in Planen statt toter But
 
 - 2026-11-28 · Nutzerin: Umbuchungen auf Vermögen im Monatsrest (Kopfzeile + Tagesbudget) sofort umsetzen · Grund: ausdrücklicher Wunsch; `isSpar()` in `02-core-state.js`
 
+## Vorlieben der Nutzerin (Dodo)
+- Sofortige Umsetzung nach Freigabe statt Änderungsfenster abzuwarten; bei größeren UI-Änderungen vorher Mockup.
+- PRs werden direkt gemergt (Threads mergen selbst, Branch `claude/project-thread-…`, Titel `vNNN: …`); Gedächtnis liegt zusätzlich im Projektgedächtnis.
+- Jeder Bugfix bekommt einen Regressionstest in `tools/plausi.js` bzw. `tools/qa.py`; Fixes vor Meldung mit realistischen Daten prüfen. Behobene Fehler dürfen nicht wiederkommen.
+- Sparkonto-Zinsen müssen immer anpassbar bleiben (Einstellungen › Konten, Chip „Bestand & Zinsen“).
+- „Gehalt verteilen“ ist entfernt (Build 544), nicht wieder einbauen. Rücklagen: kein Geld ansammeln, Lücke einmalig ausgleichen, danach Regelrate. Sinking Funds zählt nur echte Buchungen und ist Bestand.
+
 ## Fallstricke
+- Mehrere Threads arbeiten parallel (PRs): vor dem Push `origin/main` einmergen und die nächste freie Build-Nummer erst kurz davor nehmen, sonst doppelte Builds (v593 war doppelt).
+- Prüfumgebung in der Cloud: `pip install playwright` für `tools/qa.py`; `node tools/plausi.js` und `node tools/tempo.js` laufen direkt.
 - Direkt auf `main`: nie zwei Sitzungen gleichzeitig, vor jedem Commit `git fetch origin main` und abgleichen.
 - `./bump.sh` läuft auch den Plausi-Kurzlauf (`tools/plausi.js --quick`) und bricht bei Rechenfehlern ab.
 
