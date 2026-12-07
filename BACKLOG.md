@@ -501,4 +501,5 @@ Planen › Monat › Rücklagen: Bei jeder Zahlung lässt sich ein neuer Betrag 
 Wunsch der Nutzerin am 01.12.2026 sofort, außerhalb des Fensters („brauche ich eigentlich gar nicht“). Raus: Verteilplan (Einstellungsseite), Schritt „Gehalt verteilen“ im Monatswechsel (jetzt 2 Schritte), Zahltag-Vorschau in Planen › Monat, Penny-Hinweis „Gehalt ist da: jetzt verteilen“, Suche und Mitteilungs-Sprung. Die Mitteilung „Gehalt sollte heute da sein“ bleibt und führt zum Monatsabschluss. Gespeicherte Daten (`S.salPlan`, `S.salDone`) bleiben unangetastet.
 
 ## Zahlungsplan Reisen/Anschaffungen (umgesetzt in v600 = Version 1.27, 07.12.2026)
+Restpunkte erledigt in v601 (Version 1.28): Sparrate, Penny-Erinnerung, Budgetfeld bei Reise/Anschaffung entfällt.
 Freigabe der Nutzerin am 07.12.2026 sofort, außerhalb des Änderungsfensters. Anlage über die Buchungsmaske (Schalter „Zahlungsplan“): Anzahlung heute, weitere Raten und Schlusszahlung als geplante Buchungen. Eins raus (Vorschlag, offen): Budgetfeld bei Reisen/Anschaffungen, Gesamtpreis ersetzt es. Offen: Penny-Erinnerung am Fälligkeitstag, Sparrate bis zur Schlusszahlung.
