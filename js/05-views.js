@@ -301,6 +301,7 @@ function donut(parts){const tot=parts.reduce((s,x)=>s+x.v,0);if(!tot)return '<di
 const nice=v=>{v=Math.max(v,1);const m=Math.pow(10,Math.floor(Math.log10(v)));const f=v/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:f<=6?6:f<=8?8:10)*m};
 /* v607: Diagrammbreite – auf breiten Bildschirmen in echter Breite zeichnen, damit Schrift nicht mitwächst */
 const chW=()=>innerWidth>=1000?760:innerWidth>=700?600:340;
+const chWb=()=>innerWidth>=1000?520:innerWidth>=700?460:340;/* Spalten-Diagramme (Balken/Linien): Breite ≈ Spaltenbreite, Schrift bleibt 10–11 px */
 const eyeBtn=()=>`<button class="eyeb" data-eye aria-label="${depShow?'Werte verbergen':'Werte anzeigen'}" title="${depShow?'Werte verbergen':'Werte für diesen Besuch anzeigen'}">${I(depShow?'eyeoff':'eye',18)}</button>`;
 const axf=v=>(Math.abs(v)>=1e6?(v/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' Mio':Math.abs(v)>=1000?(v/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+'k':Math.round(v).toLocaleString('de-DE'))+' €';
 /* Doppeltipp an den oberen Bildschirmrand → nach oben scrollen (Seite bzw. offenes Fenster) */
@@ -349,7 +350,7 @@ function tcInit(){if(window.__tc)return;window.__tc=1;
 function axLabels(L,y,lo,hi){const w=l=>String(l.t).length*6.4+4,box=l=>{const x=l.a=='start'?l.x:l.a=='end'?l.x-w(l):l.x-w(l)/2;return[x,x+w(l)]};
   const out=[];[...L].sort((a,b)=>(b.on?1:0)-(a.on?1:0)).forEach(l=>{let[a,b]=box(l);if(a<lo){l.x+=lo-a;l.a=l.a=='end'?'start':l.a=='middle'?'start':l.a;[a,b]=box(l)}if(b>hi){l.x-=b-hi;[a,b]=box(l)}
     if(!out.some(o=>{const[c,d]=box(o);return a<d+4&&b>c-4}))out.push(l)});return out}
-function lineChart({series,n,labels,refs=[],h=170,w=chW(),top,tipLab,tips,marks,pick,tipAdd,fit}){const W=w,H=h,x0=34,x1=W-10,y0=H-22,yt=14;
+function lineChart({series,n,labels,refs=[],h=170,w=chWb(),top,tipLab,tips,marks,pick,tipAdd,fit}){const W=w,H=h,x0=34,x1=W-10,y0=H-22,yt=14;
   const allv=series.flatMap(s=>s.pts.filter(v=>v!=null)),mn0=Math.min(0,...allv);let mn=mn0<0?-nice(-mn0*1.05):0,mx=top||nice(Math.max(1,...allv,...refs.map(r=>r.v))*1.05),fst=0;
   if(fit&&allv.length){const lo=Math.min(...allv),hi=Math.max(...allv),sp=(hi-lo)||Math.abs(hi)*.1||1;fst=nice(sp/2)||1;mn=Math.floor((lo-sp*.08)/fst)*fst;mx=Math.ceil((hi+sp*.08)/fst)*fst;if(lo>=0&&mn<0)mn=0;if(mx<=mn)mx=mn+fst}
   const yl=v=>fit?(fst<1?v.toLocaleString('de-DE',{maximumFractionDigits:2})+' €':axf(v)):kfmt(v);
@@ -366,7 +367,7 @@ function lineChart({series,n,labels,refs=[],h=170,w=chW(),top,tipLab,tips,marks,
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||''),named=series.filter(s=>s.name),main=series.find(s=>s.dot||s.area)||series[series.length-1];
   const tp=tips||Array.from({length:n},(_,i)=>{const rows=(named.length?named:[main]).filter(s=>s.pts[i]!=null).map(s=>tcRow(s.name||'',s.pts[i],named.length>1?s.col:''));return rows.length?tcHead(TL(i))+rows.join('')+(tipAdd?tipAdd(i)||'':''):null});
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:Array.from({length:n},(_,i)=>sx(i)),tips:tp,y0,y1:yt,pick})}
-function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const W=chW(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
+function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const W=chWb(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
   const mx=top||nice(Math.max(1,...vals,ref?ref.v:0)*1.08),sy=v=>y0-v/mx*(y0-yt),gw=(x1-x0)/n,bw=Math.max(2,gw*.62);let g='';
   [0,.5,1].forEach(f=>{const v=mx*f;g+=`<line x1="${x0}" x2="${x1}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}" stroke="var(--sep)" stroke-width=".7"/><text x="${x0-5}" y="${(sy(v)+3).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--muted)">${kfmt(v)}</text>`});
   vals.forEach((v,i)=>{if(v<=0)return;const x=x0+i*gw+(gw-bw)/2,over=ref&&!flat&&v>ref.v;g+=`<rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0-sy(v)).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${over?'var(--bad)':col}" opacity="${hi==null||hi==i?1:.6}"/>`});
@@ -493,17 +494,24 @@ function viewCatYear(d){const Y=period(0).m.getFullYear()+yOff,ms=[];
    <div class="srow"><div class="srow-h"><span>Buchungen</span><span></span><span>${ms.reduce((s,r)=>s+r.n,0)}</span></div></div></div>
   ${Object.keys(subs).length&&!d.sc?`<div class="sec"><div class="sh">Unterkategorien</div><div class="mmcard">${Object.entries(subs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button class="yrow" data-dsub="${esc(k)}"><span>${esc(k)}</span><span class="ym"></span><b>${eur(v)}</b><span class="chev">›</span></button>`).join('')}</div></div>`:''}
   <div class="mmcard">${ms.map(r=>`<button class="yrow" ${r.fut?'disabled':''} data-cm="${r.o}"><span>${MN[r.m]}</span><span class="ym"><small style="color:var(--muted)">${r.n?r.n+'×':''}</small></span><b>${r.fut?'':eur(r.v)}</b><span class="chev">›</span></button>`).join('')}</div>`}
+const isCorrE=e=>!!e.corr||e.c=='Korrektur'||/^kontoabgleich$/i.test((e.n||'').trim());/* v608: Kontoabgleich/Korrektur nie als Ausgabe */
+let ctMore=false;
 function catTrend(bs){
   const ds0=dataStart(),ms=[];for(let i=5;i>=0;i--){const o=off-i;if(period(o).e.getTime()>ds0||i<2)ms.push(o)}const M=ms.length,rows=[],PC=period(off),run=off==0&&PC.idx<PC.len,fr=run?Math.max(PC.idx,1)/PC.len:1;
-  bs.forEach(b=>cats(b).forEach(c=>{const vals=ms.map(o=>{const pp=period(o);return RX().filter(e=>inP(e,pp)&&!isPlan(e)&&!e.corr&&e.type=='out'&&e.b==b&&e.c==c[0]).reduce((s,e)=>s+e.a,0)});
+  bs.forEach(b=>cats(b).forEach(c=>{const vals=ms.map(o=>{const pp=period(o);return RX().filter(e=>inP(e,pp)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&e.b==b&&e.c==c[0]).reduce((s,e)=>s+e.a,0)});
     if(vals.some(x=>x>0)){const prev=vals.slice(0,-1),avg=prev.reduce((a,x)=>a+x,0)/prev.length,cur=vals[M-1];rows.push({b,c,vals,avg,cur,ch:avg?(cur-avg*fr)/(avg*fr):0,wait:run&&!cur})}}));
-  rows.sort((a,b)=>b.cur-a.cur||b.avg-a.avg);
+  /* v608: eine Zeile je Kategorie (Budgets als Chips), nach Ø sortiert; ohne Ausgaben im Zeitraum eingeklappt */
+  const G={};rows.forEach(r=>{const k=r.c[0],g=G[k]=G[k]||{c:r.c,bs:[],vals:ms.map(()=>0)};g.bs.push(r.b);r.vals.forEach((v,i)=>g.vals[i]+=v)});
+  const grows=Object.values(G).map(g=>{const prev=g.vals.slice(0,-1),avg=prev.reduce((a,x)=>a+x,0)/Math.max(prev.length,1),cur=g.vals[M-1];return{...g,b:g.bs[0],avg,cur,ch:avg?(cur-avg*fr)/(avg*fr):0}});
+  grows.sort((a,b)=>b.avg-a.avg||b.cur-a.cur);const act=grows.filter(r=>r.cur>0),idle=grows.filter(r=>!(r.cur>0)),selC=(S.devSel||{}).c;
   const spark=(vals,col)=>{const mx=Math.max(...vals,1),pts=vals.map((v,i)=>`${(i/(vals.length-1)*76+2).toFixed(1)},${(26-v/mx*22).toFixed(1)}`);
     return `<svg viewBox="0 0 80 30" width="80" height="30" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length-1].split(',')[0]}" cy="${pts[pts.length-1].split(',')[1]}" r="2.8" fill="${col}"/></svg>`};
+  const row=r=>{const col=r.bs.length==1?COL[r.b]:'var(--blue)',chips=r.bs.length>1?`<div class="s">${r.bs.map(x=>`<span class="bchip" style="background:${COL[x]}">${SHORT[x]}</span>`).join('')}</div>`:`<div class="s">${SHORT[r.b]}</div>`;
+   return `<button class="cell ${selC==r.c[0]?'sel':''}" data-cf="${esc(r.c[0])}"><div class="ico" style="background:color-mix(in srgb,${col} 16%,transparent);color:${col}">${I(r.c[1])}</div>
+   <div class="t"><div>${esc(r.c[0])}</div>${chips}<div class="s">${r.avg?'Ø '+eur0(r.avg)+' / Monat':'neu'}</div></div>${spark(r.vals,col)}
+   <div class="v" style="min-width:64px">${eur0(r.cur)}${!r.avg?'<div class="s">neu</div>':`<div class="s" style="color:${r.ch>.15?'var(--bad)':r.ch<-.15?'var(--ok)':'var(--muted)'}">${I(r.ch>0?'up':r.ch<0?'down':'flat',12)} ${Math.abs(Math.round(r.ch*100))} %</div>`}</div></button>`};
   return `
-   <div class="group">${rows.map(r=>`<button class="cell" data-dc="${esc(r.b)}|${esc(r.c[0])}"><div class="ico" style="background:color-mix(in srgb,${COL[r.b]} 16%,transparent);color:${COL[r.b]}">${I(r.c[1])}</div>
-   <div class="t"><div>${esc(r.c[0])}</div><div class="s">${SHORT[r.b]}${r.avg?` · Ø ${eur0(r.avg)}`:''}</div></div>${spark(r.vals,COL[r.b])}
-   <div class="v" style="min-width:64px">${eur0(r.cur)}${r.wait?'<div class="s">noch nichts</div>':!r.avg?'<div class="s">neu</div>':`<div class="s" style="color:${r.ch>.15?'var(--bad)':r.ch<-.15?'var(--ok)':'var(--muted)'}">${I(r.ch>0?'up':r.ch<0?'down':'flat',12)} ${Math.abs(Math.round(r.ch*100))} %</div>`}</div></button>`).join('')||'<div class="empty">Noch keine Daten.</div>'}</div>`}
+   <div class="group">${act.map(row).join('')||'<div class="empty">Noch keine Ausgaben in diesem Zeitraum.</div>'}${idle.length?`<button class="cell plain more" data-ctmore><div class="t" style="color:var(--accent)">${ctMore?'Weniger anzeigen':'+ '+idle.length+' weitere ohne Ausgaben im Zeitraum'}</div></button>${ctMore?idle.map(row).join(''):''}`:''}</div>`}
 let DSC={k:-1,v:0};function dataStart(){if(DSC.k===DV)return DSC.v;const t=(S.exp||[]).filter(e=>!isPlan(e)&&!e.corr).reduce((m,e)=>Math.min(m,e.t),Infinity);const d=new Date(isFinite(t)?t:Date.now());d.setHours(0,0,0,0);DSC={k:DV,v:Math.max(d.getTime(),histT())};return DSC.v}
 const recKind=r=>r.type=='out'?'fix':r.type=='tr'?(acc(r.to).kind=='budget'&&!isTabu(r.to)?'bud':'spar'):'fix';
 function fcRec(an,o,open){const p=period(o),k=pkey(p);let inn=0,out=0;const items=[],ins=[];
@@ -657,9 +665,10 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 const DEVR={'3m':['3M',3],'6m':['6M',6],'1y':['1J',12],'2y':['2J',24],'all':['Alles',0]};
 function devRange(r){const n=new Date();if(r=='all'){const t0=Math.min(...S.exp.map(e=>e.t),...samHistTs(),Date.now());const d=new Date(t0);return{s:new Date(d.getFullYear(),d.getMonth(),1).getTime(),e:Date.now()+1,m:(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth()+1}}const m=DEVR[r][1];return{s:new Date(n.getFullYear(),n.getMonth()-m+1,1).getTime(),e:Date.now()+1,m}}
 function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r),q=(D.q||'').toLowerCase().trim();
-  const inR=e=>e.t>=R.s&&e.t<R.e&&!isPlan(e)&&!e.corr&&e.type=='out'&&!WH(e.b),match=e=>(!D.c||e.c==D.c)&&(!q||[e.n,e.c,e.sc,e.p].join(' ').toLowerCase().includes(q));
-  const L=RX().filter(e=>inR(e)&&match(e)),sum=L.reduce((s,e)=>s+e.a,0),len=R.e-R.s,prevL=RX().filter(e=>e.t>=R.s-len&&e.t<R.s&&!isPlan(e)&&!e.corr&&e.type=='out'&&!WH(e.b)&&match(e)),prev=prevL.reduce((s,e)=>s+e.a,0);
+  const inR=e=>e.t>=R.s&&e.t<R.e&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b),match=e=>(!D.c||e.c==D.c)&&(!q||[e.n,e.c,e.sc,e.p].join(' ').toLowerCase().includes(q));
+  const L=RX().filter(e=>inR(e)&&match(e)),sum=L.reduce((s,e)=>s+e.a,0),len=R.e-R.s,prevL=RX().filter(e=>e.t>=R.s-len&&e.t<R.s&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b)&&match(e)),prev=prevL.reduce((s,e)=>s+e.a,0);
   const catSums={};RX().filter(inR).forEach(e=>{if(e.c)catSums[e.c]=(catSums[e.c]||0)+e.a});const cats=Object.entries(catSums).sort((a,b)=>b[1]-a[1]);
+  const mbS={};L.forEach(e=>mbS[e.b]=(mbS[e.b]||0)+e.a);const mainB=D.c?Object.entries(mbS).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]:'';
   const ms=[];const n=new Date();for(let i=R.m-1;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),l:d.toLocaleDateString('de-DE',{month:R.m>12?'narrow':'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
   {const ds=dataStart();while(ms.length>2&&ms[0].e<=ds)ms.shift()}/* v607: keine leeren Monate vor Datenbeginn */
   const vals=ms.map(m=>L.filter(e=>e.t>=m.s&&e.t<m.e).reduce((s,e)=>s+e.a,0)),avg=vals.length?sum/vals.length:0;
@@ -674,11 +683,11 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
     <div class="note">${xs.length?`Bei ${xs.length} von ${SB.length} Einkäufen kam etwas dazu, im Schnitt ${eur(xsum/Math.max(xs.length,1))}.`:'Bisher hast du immer nur gekauft, was auf dem Zettel stand. Stark!'}${Object.keys(xi).length?' Häufigste Extras: '+Object.values(xi).sort((a,b)=>b.c-a.c).slice(0,4).map(x=>esc(x.n)+(x.c>1?' ('+x.c+'×)':'')).join(', ')+'.':''}</div>`:'<div class="mmcard"><div class="srow" style="color:var(--muted);font-size:13px">Buche Einkäufe über den Einkaufszettel mit dem Betrag vom Kassenbon. Dann siehst du hier, wie viel du spontan dazukaufst.</div></div>'}
     <div class="sh" style="margin-top:12px">Preisentwicklung</div><div class="mmcard">${PH2.map(x=>`<div class="srow"><div class="srow-h"><span>${esc(x.k.charAt(0).toUpperCase()+x.k.slice(1))} <small style="color:var(--muted)">${new Date(x.f[0]).toLocaleDateString('de-DE',{day:'numeric',month:'short'})} → ${new Date(x.l[0]).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}</small></span><span style="font-size:12px;color:var(--muted)">${eur(x.f[1])} → ${eur(x.l[1])}</span><b class="${x.ch>0.5?'out':x.ch<-0.5?'in':''}">${x.ch>0?'+':''}${x.ch.toFixed(0)} %</b></div></div>`).join('')||'<div class="srow" style="color:var(--muted);font-size:13px">Sobald du für einen Artikel mindestens zweimal einen echten Preis einträgst (z. B. vom Bon), siehst du hier, ob er teurer oder günstiger wird.</div>'}</div></div>`;
   return `<div class="seg" id="devR">${Object.entries(DEVR).map(([k,v])=>`<button class="${D.r==k?'on':''}" data-v="${k}">${v[0]}</button>`).join('')}</div>
-   <div class="group"><div class="cell plain"><label for="devC">Kategorie</label><select id="devC" style="margin-left:auto;max-width:60%"><option value="">Alle Ausgaben</option>${cats.map(([c,v])=>`<option value="${esc(c)}" ${D.c==c?'selected':''}>${esc(c)} · ${eur0(v)}</option>`).join('')}</select></div>
-    <div class="cell plain"><label for="devQ">Suchbegriff</label><input id="devQ" value="${esc(D.q||'')}" placeholder="z. B. Laden, Amazon, Rewe" style="margin-left:auto;max-width:60%;text-align:right" enterkeyhint="search"></div></div>
-   <div class="kpis"><div class="kpi">Summe<b>${eur0(sum)}</b></div><div class="kpi">Ø / Monat<b>${eur0(avg)}</b></div><div class="kpi">Buchungen<b>${L.length}</b></div><div class="kpi">Vorperiode<b class="${prev&&sum>prev?'out':prev?'in':''}">${prev?(sum>=prev?'+':'−')+Math.abs(Math.round((sum/prev-1)*100))+' %':'–'}</b></div></div>
+   ${D.c?`<div class="devf"><button class="chip on" id="devX" aria-label="Filter entfernen">${esc(D.c)} ✕</button>${mainB?`<button class="chip" data-dc="${esc(mainB)}|${esc(D.c)}">Jahresverlauf ›</button>`:''}</div>`:''}
+   <div class="group"><div class="cell plain"><label for="devQ">Suchbegriff</label><input id="devQ" value="${esc(D.q||'')}" placeholder="z. B. Laden, Amazon, Rewe" style="margin-left:auto;max-width:60%;text-align:right" enterkeyhint="search"></div></div>
+   <div class="kpis"><div class="kpi">Summe<b>${eur0(sum)}</b></div><div class="kpi">Ø / Monat<b>${eur0(avg)}</b></div><div class="kpi">Buchungen<b>${L.length}</b></div><div class="kpi">Vorperiode<b class="${prev&&sum>prev?'out':prev?'in':''}"${prev?'':' style="font-size:13px;color:var(--muted)"'}>${prev?(sum>=prev?'+':'−')+Math.abs(Math.round((sum/prev-1)*100))+' %':'zu wenig Daten'}</b></div></div>
    <div class="sec"><div class="sh">${esc(D.c||(q?'„'+D.q+'“':'Alle Ausgaben'))} pro Monat</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,flat:true,h:170,tipLab:i=>ms[i].ll,tipName:''})}</div></div>
-   ${top.length?`<div class="sec"><div class="sh">Wofür genau</div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)}</b></div><div class="bar" style="height:5px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
+   ${top.length?`<div class="sec"><div class="sh">Wofür genau</div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)} <small style="color:var(--muted);font-weight:400;font-size:12px">· ${sum?Math.round(v.v/sum*100):0} %</small></b></div><div class="bar" style="height:6px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
    ${chHtml}${shHtml}`}
 const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Ausg','Ausgaben',[['Monat','Ausgaben']]],['Trends','Verlauf',[['Verlauf','Verlauf']]]];
 const repGrp=v=>(REPG.find(g=>g[2].some(x=>x[0]==v))||REPG[0])[0];
