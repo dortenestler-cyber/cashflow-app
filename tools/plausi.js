@@ -130,11 +130,16 @@ const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .vie
 E={type:'out',b,c:'Laden',amt:'20',dt:'2026-11-30',t:T(10,30),kwh:'90',km:'600'};const h=kmRowH();if(/Kleiner als/.test(h))o.push('Warnung nach Wechsel trotz Neustart');if(!/Mehr als der Akku/.test(h))o.push('Akku-Warnung fehlt');E.kwh='40';if(!/50 % vom Akku/.test(kmRowH()))o.push('Prozent vom Akku');E=E0;S.exp=O;S.cars=OC;if(typeof samHistFiles!=='undefined')o.push('Alte Rechnungen noch da');return o.join('; ')})()`);
   await REG('Auto: Startstand zählt ab seinem Datum (frühestens Oktober), Zyklen/Jahr nur über den Datenzeitraum (v605)','2026-12-06T12:00',`(()=>{const o=[],O=S.exp,OC=S.cars,b=BUDG[0],T=(m,d)=>new Date(2026,m,d,12).getTime(),c=(m,d,a,kwh,km)=>{const e={id:uid(),type:'out',b,c:'Laden',a,n:'Ladung',t:T(m,d),kwh};if(km)e.km=km;return e};
 S.cars=[{id:'z',n:'Auto',from:'2026-01-01',km0:20000,cap:75}];S.exp=[c(9,15,30,75),c(10,10,30,75),c(11,3,15,40,20700)];
-const R=kmReads('z');if(!R.length||R[0].t<histT())o.push('Startstand vor Oktober zählt');
+const R=kmReads('z');if(!R.length||R[0].t<CARF())o.push('Startstand vor Januar 2026 zählt');
 const z=zykJ(150,75,new Date(2026,6,1).getTime(),new Date(2026,11,31).getTime(),T(9,15));if(!z||z<12||z>16)o.push('Zyklen/Jahr '+z);
 if(zykJ(10,75,new Date(2026,6,1).getTime(),Date.now(),Date.now()-3*864e5)!==null)o.push('Zyklen bei 3 Tagen Daten');
 S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-12-04',km0:20000,cap:75}];S.exp=[c(9,15,30,75),c(10,10,30,75),c(11,5,15,40,20700)];const s2=kmSum(kmIv('z'),0,9e15);if(!s2||s2.km!==700||Math.abs(s2.a-15)>.001)o.push('Stand vom: '+JSON.stringify(s2));
 S.exp=O;S.cars=OC;return o.join('; ')})()`);
+  await REG('Auto: unplausible kWh (110.566) zählen nicht, Verbrauch aus Ständen und Ladungen ab Startdatum (v606)','2026-12-06T12:00',`(()=>{const o=[],O=S.exp,OC=S.cars,b=BUDG[0],T=(m,d)=>new Date(2026,m,d,12).getTime(),c=(m,d,a,kwh,km)=>{const e={id:uid(),type:'out',b,c:'Laden',a,n:'Ladung',t:T(m,d),kwh};if(km)e.km=km;return e};
+S.cars=[{id:'z',n:'Auto',from:'2026-10-01',kd:'2026-10-01',km0:20000,cap:75}];S.exp=[c(9,10,20,50,20250),c(10,10,24,60,20500),c(10,20,110566,110566)];
+const U=ladeUnits(0,9e15).filter(u=>u.bad);if(U.length!==1)o.push('unplausible kWh nicht erkannt '+U.length);const k=kmSum(kmIv('z'),0,9e15);if(!k||k.km!==500||Math.abs(k.k100-22)>.01)o.push('Verbrauch '+JSON.stringify(k));
+S.exp=O;S.cars=OC;return o.join('; ')})()`);
+  await REG('Auto: Rechnungen ab Januar 2026 werden mit dem Startstand gegengerechnet (v606)','2026-12-06T12:00',`(()=>{const o=[],O=S.exp,OC=S.cars,OS=S.sam,b=BUDG[0];S.sam=[{id:'p1',n:'Anbieter',b,c:'Laden',day:20,hist:[{ym:'2026-01',a:40,kwh:100},{ym:'2026-02',a:40,kwh:100},{ym:'2026-03',a:40,kwh:100}]}];S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-01-01',km0:5000,cap:75}];S.exp=[{id:uid(),type:'out',b,c:'Laden',a:20,n:'Ladung',t:new Date(2026,9,10,12).getTime(),kwh:50,km:8000}];const k=kmSum(kmIv('z'),0,9e15);if(!k||k.km!==3000||Math.abs(k.a-140)>.001||Math.abs(k.kwh-350)>.001)o.push('Januar-Rechnungen: '+JSON.stringify(k));S.exp=O;S.cars=OC;S.sam=OS;return o.join('; ')})()`);
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
