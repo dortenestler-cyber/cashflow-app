@@ -1595,3 +1595,11 @@ html:has(.acc-panel),html:has(body:not([data-tab="dash"]) .view>.lthead){backgro
 body.mm .group .cell.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;border-radius:10px!important}
 .bchip{display:inline-block;color:#fff;font-size:10.5px;border-radius:8px;padding:1px 7px;margin:2px 4px 0 0}
 .devf{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.devf .chip.on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+/* v612: Abschnitte als Karten (Detailseiten) */
+.dcard{background:var(--card);border:1px solid var(--sep);border-radius:16px;padding:14px 16px;margin:0 0 22px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.dch{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:6px;border-bottom:2px solid var(--sep)}
+.dch b{font-size:16px}.dch i{width:5px;height:20px;border-radius:3px;background:var(--accent);flex:none}.dch i.c2{background:var(--ok,#3a7a5a)}.dch i.c3{background:var(--warn)}.dch i.c4{background:var(--blue)}
+.dch>span{margin-left:auto;font-size:12px;color:var(--muted)}
+.dgrp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--sep);border-radius:10px;overflow:hidden}
+.dgrid .dt{background:var(--card);padding:9px 10px;font-size:11px;color:var(--muted)}.dgrid .dt b{display:block;font-size:16px;color:var(--fg);margin-top:2px}
