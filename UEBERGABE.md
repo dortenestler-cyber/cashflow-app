@@ -1,5 +1,5 @@
 # Übergabe · Kasse (CF)
-Belegt: Konto A · Projekt-Thread Detailseiten · seit 2026-12-08 · Schritt 2 von 3
+Belegt: frei
 Zuletzt aktualisiert: 2026-12-07
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.33 (Build 609, 08.12.): Detailseiten Schritt 3/3 – Kategorie-Jahr (`viewCatYear`) zeigt nur Monate ab Datenbeginn bis heute (keine leeren Zukunftsmonate in Diagramm und Liste), Ø über diese Monate. „Dein Jahr“/Jahresvergleich waren schon datenbasiert. Konto-/Budget-Detail und Vermögen nicht verändert (nutzen eigene Diagrammbreite). Konzept: `cashflow/detailseiten/konzept.md`.
 Release 1.32 (Build 608, 08.12.): Detailseiten Schritt 2/3 – Verlauf: Kategorienliste je Kategorie eine Zeile (Budgets als Chips, `catTrend`), nach Ø sortiert, „+ N weitere ohne Ausgaben“ eingeklappt (`ctMore`), kein „noch nichts“; Tippen filtert Entwicklung (`data-cf`, Chip mit ✕, „Jahresverlauf ›“), Kategorie-Dropdown entfällt; Kontoabgleich/Korrektur nie als Ausgabe (`isCorrE`); Vorperiode „zu wenig Daten"; „Wofür genau“ mit Anteil in %; Spaltendiagramme `chWb()`. Offen: Schritt 3 übrige Detailseiten.
 Release 1.31 (Build 607, 08.12.): Detailseiten Schritt 1/3 (Konzept `cashflow/detailseiten/konzept.md`): Diagramme zentral – `chW()` für Breite (Schrift wächst am Desktop nicht mehr mit), `nice()` mit Stufen 6/8 (Achse 4.800 → 6k statt 10k), Ø-Label links statt über dem letzten Balken, Verlauf ohne leere Monate vor Datenbeginn. Nächste Schritte: 2 Kategorienliste im Verlauf (je Kategorie eine Zeile, Einklappbereich, Filter-Chip, Kontoabgleich-Ursache), 3 übrige Detailseiten.
 Patch 1.30.2 (Build 606, 08.12.): Bug – Auto-Werte falsch: Startstand-Datum wieder „Seit“ (Migration `carkd2`), Ladeübersicht-Kennzahlen je Auto ab Startdatum bis heute, unplausible kWh (`bad` in `ladeUnits`) zählen nicht, Reichweite nur bei plausiblem Verbrauch. Auto-Rechnung ab 01.01.2026 (`CARF`, Rechnungen/Ladungen laut Nutzerin vollständig). Regressionstest ergänzt.
