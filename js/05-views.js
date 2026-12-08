@@ -298,7 +298,9 @@ function donut(parts){const tot=parts.reduce((s,x)=>s+x.v,0);if(!tot)return '<di
     paths+=`<path d="M${p(a,R)} A${R} ${R} 0 ${lg} 1 ${p(a2,R)} L${p(a2,r)} A${r} ${r} 0 ${lg} 0 ${p(a,r)}Z" fill="${x.col}" stroke="var(--card)" stroke-width="1.5" style="cursor:pointer" data-tip="${esc(tcHead(esc(x.k||''))+tcRow('',x.v,'')+`<span class="tr">${Math.round(f*100)} %</span>`)}"/>`;a=a2});
   return `<svg viewBox="0 0 180 180" style="max-width:220px;display:block;margin:0 auto" role="img" aria-label="Ausgaben nach Kategorie">${paths}
    <text x="90" y="86" text-anchor="middle" font-size="11" style="fill:var(--muted)">Ausgaben</text><text x="90" y="104" text-anchor="middle" font-size="16" font-weight="700">${eur0(tot)}</text></svg>`}
-const nice=v=>{v=Math.max(v,1);const m=Math.pow(10,Math.floor(Math.log10(v)));const f=v/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m};
+const nice=v=>{v=Math.max(v,1);const m=Math.pow(10,Math.floor(Math.log10(v)));const f=v/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:f<=6?6:f<=8?8:10)*m};
+/* v607: Diagrammbreite – auf breiten Bildschirmen in echter Breite zeichnen, damit Schrift nicht mitwächst */
+const chW=()=>innerWidth>=1000?760:innerWidth>=700?600:340;
 const eyeBtn=()=>`<button class="eyeb" data-eye aria-label="${depShow?'Werte verbergen':'Werte anzeigen'}" title="${depShow?'Werte verbergen':'Werte für diesen Besuch anzeigen'}">${I(depShow?'eyeoff':'eye',18)}</button>`;
 const axf=v=>(Math.abs(v)>=1e6?(v/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' Mio':Math.abs(v)>=1000?(v/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+'k':Math.round(v).toLocaleString('de-DE'))+' €';
 /* Doppeltipp an den oberen Bildschirmrand → nach oben scrollen (Seite bzw. offenes Fenster) */
@@ -347,7 +349,7 @@ function tcInit(){if(window.__tc)return;window.__tc=1;
 function axLabels(L,y,lo,hi){const w=l=>String(l.t).length*6.4+4,box=l=>{const x=l.a=='start'?l.x:l.a=='end'?l.x-w(l):l.x-w(l)/2;return[x,x+w(l)]};
   const out=[];[...L].sort((a,b)=>(b.on?1:0)-(a.on?1:0)).forEach(l=>{let[a,b]=box(l);if(a<lo){l.x+=lo-a;l.a=l.a=='end'?'start':l.a=='middle'?'start':l.a;[a,b]=box(l)}if(b>hi){l.x-=b-hi;[a,b]=box(l)}
     if(!out.some(o=>{const[c,d]=box(o);return a<d+4&&b>c-4}))out.push(l)});return out}
-function lineChart({series,n,labels,refs=[],h=170,w=330,top,tipLab,tips,marks,pick,tipAdd,fit}){const W=w,H=h,x0=34,x1=W-10,y0=H-22,yt=14;
+function lineChart({series,n,labels,refs=[],h=170,w=chW(),top,tipLab,tips,marks,pick,tipAdd,fit}){const W=w,H=h,x0=34,x1=W-10,y0=H-22,yt=14;
   const allv=series.flatMap(s=>s.pts.filter(v=>v!=null)),mn0=Math.min(0,...allv);let mn=mn0<0?-nice(-mn0*1.05):0,mx=top||nice(Math.max(1,...allv,...refs.map(r=>r.v))*1.05),fst=0;
   if(fit&&allv.length){const lo=Math.min(...allv),hi=Math.max(...allv),sp=(hi-lo)||Math.abs(hi)*.1||1;fst=nice(sp/2)||1;mn=Math.floor((lo-sp*.08)/fst)*fst;mx=Math.ceil((hi+sp*.08)/fst)*fst;if(lo>=0&&mn<0)mn=0;if(mx<=mn)mx=mn+fst}
   const yl=v=>fit?(fst<1?v.toLocaleString('de-DE',{maximumFractionDigits:2})+' €':axf(v)):kfmt(v);
@@ -364,11 +366,12 @@ function lineChart({series,n,labels,refs=[],h=170,w=330,top,tipLab,tips,marks,pi
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||''),named=series.filter(s=>s.name),main=series.find(s=>s.dot||s.area)||series[series.length-1];
   const tp=tips||Array.from({length:n},(_,i)=>{const rows=(named.length?named:[main]).filter(s=>s.pts[i]!=null).map(s=>tcRow(s.name||'',s.pts[i],named.length>1?s.col:''));return rows.length?tcHead(TL(i))+rows.join('')+(tipAdd?tipAdd(i)||'':''):null});
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:Array.from({length:n},(_,i)=>sx(i)),tips:tp,y0,y1:yt,pick})}
-function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const W=330,H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
+function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const W=chW(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
   const mx=top||nice(Math.max(1,...vals,ref?ref.v:0)*1.08),sy=v=>y0-v/mx*(y0-yt),gw=(x1-x0)/n,bw=Math.max(2,gw*.62);let g='';
   [0,.5,1].forEach(f=>{const v=mx*f;g+=`<line x1="${x0}" x2="${x1}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}" stroke="var(--sep)" stroke-width=".7"/><text x="${x0-5}" y="${(sy(v)+3).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--muted)">${kfmt(v)}</text>`});
   vals.forEach((v,i)=>{if(v<=0)return;const x=x0+i*gw+(gw-bw)/2,over=ref&&!flat&&v>ref.v;g+=`<rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0-sy(v)).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${over?'var(--bad)':col}" opacity="${hi==null||hi==i?1:.6}"/>`});
-  if(ref)g+=`<line x1="${x0}" x2="${x1}" y1="${sy(ref.v).toFixed(1)}" y2="${sy(ref.v).toFixed(1)}" stroke="var(--fg)" stroke-dasharray="4 3" stroke-width="1"/><text x="${x1}" y="${(sy(ref.v)-4).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--fg)">${ref.label}</text>`;
+  let lx=x1,la='end';if(ref){const k=Math.ceil((String(ref.label).length*6+8)/gw),hit=(a,b)=>vals.slice(a,b).some(v=>v>=ref.v*.9);if(!hit(0,k)){lx=x0+4;la='start'}else if(!hit(n-k,n)){lx=x1-4;la='end'}}
+  if(ref)g+=`<line x1="${x0}" x2="${x1}" y1="${sy(ref.v).toFixed(1)}" y2="${sy(ref.v).toFixed(1)}" stroke="var(--fg)" stroke-dasharray="4 3" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(sy(ref.v)-4).toFixed(1)}" text-anchor="${la}" font-size="10" style="fill:var(--fg);paint-order:stroke;stroke:var(--bg,#fff);stroke-width:3px">${ref.label}</text>`;
   labels.forEach(l=>g+=`<text x="${(x0+l.i*gw+gw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${l.t}</text>`);
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||'');
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
@@ -658,6 +661,7 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
   const L=RX().filter(e=>inR(e)&&match(e)),sum=L.reduce((s,e)=>s+e.a,0),len=R.e-R.s,prevL=RX().filter(e=>e.t>=R.s-len&&e.t<R.s&&!isPlan(e)&&!e.corr&&e.type=='out'&&!WH(e.b)&&match(e)),prev=prevL.reduce((s,e)=>s+e.a,0);
   const catSums={};RX().filter(inR).forEach(e=>{if(e.c)catSums[e.c]=(catSums[e.c]||0)+e.a});const cats=Object.entries(catSums).sort((a,b)=>b[1]-a[1]);
   const ms=[];const n=new Date();for(let i=R.m-1;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),l:d.toLocaleDateString('de-DE',{month:R.m>12?'narrow':'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
+  {const ds=dataStart();while(ms.length>2&&ms[0].e<=ds)ms.shift()}/* v607: keine leeren Monate vor Datenbeginn */
   const vals=ms.map(m=>L.filter(e=>e.t>=m.s&&e.t<m.e).reduce((s,e)=>s+e.a,0)),avg=vals.length?sum/vals.length:0;
   const byN={};L.forEach(e=>{const k=(e.n||e.c||'–').trim();byN[k]=byN[k]||{v:0,n:0};byN[k].v+=e.a;byN[k].n++});const top=Object.entries(byN).sort((a,b)=>b[1].v-a[1].v).slice(0,6);
   const step=Math.max(1,Math.ceil(ms.length/6)),lab=ms.map((m,i)=>({i,t:m.l})).filter((x,i)=>i%step==0||i==ms.length-1);
