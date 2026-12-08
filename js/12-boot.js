@@ -122,3 +122,4 @@ setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);onSh
 
 /* Verlauf-Hintergrund: Tipp zeigt/versteckt die Zahlen je Monat */
 document.addEventListener('click',e=>{if(!e.target.closest('.hbg,.hbgm'))return;window.HBON=!window.HBON;document.querySelectorAll('.hbgm,.hbgi').forEach(x=>x.classList.toggle('hbon',window.HBON))});
+window.CF_OK=1;/* v611: Start geschafft (Startwächter in index.html) */
