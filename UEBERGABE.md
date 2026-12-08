@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.30.1 (Build 605, 08.12.): Bug – Auto-Werte zu niedrig: Startstand hat jetzt eigenes Datum (`kd`, Migration `carkd1`), Auto-Rechnung erst ab Oktober (`histT()`), Zyklen/Jahr über Datenzeitraum (`zykJ`). Regressionstest ergänzt.
 Release 1.30 (Build 604, 08.12.): Auto in Einstellungen (`S.cars`, `carView`), Autowechsel, Akkukapazität (Reichweite, Volladung, Zyklen, % vom Akku in der Buchungsmaske); Ladeübersicht je Auto; „Alte Rechnungen“ (Sammelabrechnung) entfernt. Regressionstest in `tools/plausi.js`.
 Release 1.29 (Build 603, 08.12.): Kilometerstand beim Laden (optional) → €/100 km, kWh/100 km und Gefahren in der Ladeübersicht, Diagramm-Umschalter, Penny-Erinnerung nach 30 Tagen (`kmReads`/`kmIv`/`kmSum` in `js/06-tools.js`, `kmRowH` in `js/08-render.js`); Regressionstest in `tools/plausi.js`.
 Patch 1.28.1 (Build 602, 07.12.): Bug – Zahlungsplan-Schalter erschien erst nach Eingabe eines Betrags; jetzt bei Reisen/Anschaffungen sofort sichtbar (auch Betrag 0, Konto Sinking Funds). Regressionstest ergänzt.
