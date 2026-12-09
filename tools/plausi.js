@@ -249,6 +249,11 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-01-01',km0:1000,rd:[{d:'2026-10-20',km:9000}]}];if(tp().length!==1)o.push('keine Erinnerung nach 50 Tagen');
     S.cars[0].rd.push({d:'2026-12-01',km:9500});if(tp().length)o.push('Erinnerung trotz frischem Stand');
     S.cars=OC;S.exp=OD;return o.join('; ')})()`);
+  await REG('Mitteilung aufs iPhone: Kilometerstand-Erinnerung einmal im Monat, abschaltbar (v633)','2026-12-09T12:00',`(()=>{const o=[],OC=S.cars,OD=S.exp,OP=S.pushOpt;S.exp=[];S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-01-01',km0:1000,rd:[{d:'2026-10-20',km:9000}]}];
+    S.pushOpt={};let L=pushItems().filter(x=>/^km-2026-12$/.test(x.tag));if(L.length!==1)o.push('keine Mitteilung '+L.length);
+    S.pushOpt={km:false};if(pushItems().some(x=>/^km-/.test(x.tag)))o.push('trotz Schalter aus');
+    S.cars[0].rd.push({d:'2026-12-05',km:9400});S.pushOpt={};if(pushItems().some(x=>/^km-/.test(x.tag)))o.push('trotz frischem Stand');
+    S.cars=OC;S.exp=OD;S.pushOpt=OP;try{localStorage.removeItem('cf_po')}catch(e){}return o.join('; ')})()`);
   /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
   for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
     const f=fcRec(an,0,true),net=r2(f.out-f.inn),po=r2(pufOpen().sum);
