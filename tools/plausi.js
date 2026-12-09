@@ -212,6 +212,11 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     r.skip=[];r.paused=true;if(recOpen(P).some(x=>x.r.id=='fr1')||recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('pausierte offen');r.paused=false;
     S.exp.push({id:'bk',type:'out',b:F.an,a:100,t:Date.now()-1e3,rid:'fr1',pk:k,n:'Miete'});if(recOpen(P).some(x=>x.r.id=='fr1'))o.push('gebuchte offen');if(!recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('all=true muss gebuchte zeigen');
     return o.join('; ')})()`);
+  /* v628: Prognose künftiger Monate: Budgets als Tagesrate statt 0, Ereignisse beschriftet */
+  await REG('Prognose Folgemonat: Budget-Kacheln zeigen Budget/Tagesrate, Ereignisse max. 3 (v628)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const M=pmModel(1);
+    M.rows.filter(r=>!r.k).forEach(r=>{const b=pmBud(r,M);if(Math.abs(r.vals[M.n-1])<1&&S.budgets[r.n]>0&&(!b||b.b<1||b.d<=0))o.push('Budget '+r.n+' ohne Tagesrate');});
+    const E=pmEvents(M);if(E.length>3)o.push('zu viele Ereignisse');E.forEach(e=>{if(!e.lab)o.push('ohne Beschriftung')});
+    try{pmO=1;pmChartH()}catch(x){o.push('Chart wirft: '+x.message)}pmO=0;return o.join('; ')})()`);
   /* v627: Buchungskopf = Heute (bis Monatsende); Verkäufe aus Vermögen zählen nicht als Einnahmen */
   await REG('Buchungskopf rechnet wie Heute (v627)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')},r2=v=>Math.round(v*100)/100;
     S.exp.push({id:'vk',type:'in',b:'Vermögen',a:500,t:Date.now()-1e3,n:'Verkauf',c:'Verkauf'});
