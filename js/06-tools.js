@@ -554,7 +554,7 @@ function stmtBud(k,p){const rows=[];let bal=0;S.exp.filter(e=>inP(e,p)&&!isPlan(
   return{p,k,open:0,end:bal,inc:rows.reduce((s,r)=>s+(r.d>0?r.d:0),0),out:rows.reduce((s,r)=>s+(r.d<0?-r.d:0),0),rows,adj:false,bud:true}}
 function stmtGes(p){const set=stSet('Gesamt'),has=n=>set.includes(n),T0=p.s.getTime(),T1=p.e.getTime(),now0=Date.now();
   const evs=t0=>expV(t0,now0+1).filter(e=>e.t>=t0&&!isPlan(e));
-  const row=e=>{if(e.corr){if(!has(e.b))return null;return{k:'corr',d:e.type=='in'?e.a:-e.a,tx:'Kontoabgleich',sub:''}}
+  const row=e=>{if(isCorrE(e)){if(!has(e.b)||e.type=='tr')return null;return{k:'corr',d:e.type=='in'?e.a:-e.a,tx:'Kontoabgleich',sub:''}}
     if(isHistE(e))return null;const sub=[e.c,e.sc].filter(x=>x&&x!=(e.n||e.c)).join(' / ')+(e.c?' · ':'')+e.b,tx=e.n||e.c||'Buchung';
     if(e.type=='in')return isSparIn(e)?{k:'svin',d:0,nt:1,amt:e.a,tx,sub:sub+' · Vermögen'}:{k:'in',d:e.a,tx,sub};
     if(e.type=='out')return{k:'out',d:-e.a,tx,sub};
