@@ -8,9 +8,9 @@ const bgStyle=k=>{const x=S.bg[k]||{g:0};return false?`background:linear-gradien
 let carIdx=0;
 function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
   const HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1),PE=HZ||P.e.getTime();
-  const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!e.corr):[];
-  const RF=typeof refundsP=='function'?refundsP().filter(e=>{if(e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=P.s.getTime()&&t<PE}):[];
-  const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!e.corr&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0)-(e.type=='tr'&&e.to==b&&(e.rlc||e.rlp)&&e.b==rlAccN()?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf+today)/left;return{b,c,day,today,plan,rf,free:Math.max(0,day-today)}});
+  const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!isCorrE(e)):[];
+  const RF=typeof rfWin=='function'?rfWin(P.s.getTime(),PE):[];
+  const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!isCorrE(e)&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0)-(e.type=='tr'&&e.to==b&&(e.rlc||e.rlp)&&e.b==rlAccN()?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf+today)/left;return{b,c,day,today,plan,rf,free:Math.max(0,day-today)}});
   const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
   const plan=B.reduce((s,x)=>s+x.plan,0)+svp,rf=B.reduce((s,x)=>s+x.rf,0),rest=B.reduce((s,x)=>s+x.c.rest,0)-plan+rf,next=Math.max(0,rest)/left;
   return{tot:B.reduce((s,x)=>s+x.day-x.today,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
@@ -179,7 +179,7 @@ function brandsHtml(){const M=S.brandMap||{},cnt={},none={};S.exp.forEach(e=>{if
 function txList(list,showB){if(!list.length)return '<div class="group"><div class="empty">Keine Buchungen gefunden.</div></div>';
   const by={};list.slice().sort((a,b)=>b.t-a.t).forEach(e=>{const k=new Date(e.t).toDateString();(by[k]=by[k]||[]).push(e)});
   return Object.entries(by).map(([k,es])=>{const dt=new Date(k),lab=dt.toDateString()==now.toDateString()?'Heute':dt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-    const sum=es.filter(e=>!e.corr).reduce((s,e)=>s+(e.type=='out'?e.a+ruA(e):e.type=='in'?-e.a:0),0);
+    const sum=es.filter(e=>!isCorrE(e)).reduce((s,e)=>s+(e.type=='out'?e.a+ruA(e):e.type=='in'?-e.a:0),0);
     return `<div class="sec"><div class="sh"><span>${lab}</span><span>${sum>0?'−'+eur(sum):sum<0?'+'+eur(-sum):''}</span></div><div class="group">${es.map(e=>rowOf(e,showB)).join('')}</div></div>`}).join('')}
 
 

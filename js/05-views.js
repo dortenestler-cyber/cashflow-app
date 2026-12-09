@@ -183,8 +183,10 @@ const expV=(fromT,toT)=>S.exp.concat(recVirt(fromT,toT));
 function openVirt(id){const v=recVirt(0,9e15).find(x=>x.id==id);if(!v)return;openSheet(null,{type:v.type,b:v.b,to:v.to||ALL.find(a=>a!=v.b),c:v.c,amt:String(v.a),n:v.n,dt:ymd(v.t),rid:v.rid,pk:v.pk,alloc:v.alloc,adj:v.adj})}
 let planOpen=false,corOpen=false;
 const refundsP=()=>S.exp.filter(e=>e.rf&&!e.rf.got);
-const rfForAcc=(b,p)=>refundsP().filter(e=>{if(e.b!=b||e.proj||!e.rf.due)return false;const t=new Date(e.rf.due+'T12:00').getTime();return t>=p.s.getTime()&&t<p.e.getTime()});
-const rfPlanSum=p=>refundsP().reduce((s,e)=>{if(e.proj||!e.rf.due)return s;const t=new Date(e.rf.due+'T12:00').getTime();return t>=p.s.getTime()&&t<p.e.getTime()?s+(+(e.rf.a||e.a)||0):s},0);
+/* v621: eine Auswahl „offene, datierte Rückzahlungen mit Fälligkeit in [s,e)“ für Heute, Planen-Block, Konto-Detail */
+const rfWin=(s,e)=>refundsP().filter(x=>{if(x.proj||!x.rf.due)return false;const t=new Date(x.rf.due+'T12:00').getTime();return t>=s&&t<e});
+const rfForAcc=(b,p)=>rfWin(p.s.getTime(),p.e.getTime()).filter(e=>e.b==b);
+const rfPlanSum=p=>rfWin(p.s.getTime(),p.e.getTime()).reduce((s,e)=>s+(+(e.rf.a||e.a)||0),0);
 function rfRowH(e){const a=e.rf.a||e.a,od=e.rf.due&&e.rf.due<today();return `<div class="lrf" data-rfo="${esc(e.id)}">${I('refund',20)}<span class="lrf-t">${od?'Rückzahlung überfällig':'Rückzahlung offen'}<small>${esc(e.rf.who||'Offen')}${e.n||e.c?' · '+esc(e.n||e.c):''} · ${dShort(e.t)}</small></span><span class="lrf-a">+${eur(a)}</span><button class="chip lrf-b" data-rfg="${esc(e.id)}">Erhalten</button></div>`}
 function dayBlocks(L,parts){const CR=L.filter(e=>isCorrE(e)&&!isPlan(e));L=L.filter(e=>!isCorrE(e));const fut=L.filter(isPlan);L=L.filter(e=>!isPlan(e));const R=tab=='list'&&off==0&&!curB?refundsP().sort((a,b)=>(a.rf.due||'9')<(b.rf.due||'9')?-1:1):[],rs=R.length?rfPlanSum(period(0)):0;const fi=fut.filter(e=>e.type=='in').reduce((s,e)=>s+e.a,0),fo=fut.filter(e=>e.type=='out').reduce((s,e)=>s+e.a,0),fs=fut.filter(isSpar).reduce((s,e)=>s+e.a,0);const nPl=fut.length+R.length;const planH=fut.length||R.length?`<div class="lplan">${nPl?`<button class="lp-row" id="planTg" aria-expanded="${planOpen}"><b>Geplant</b><span class="lp-n" aria-label="${nPl} Buchung${nPl==1?'':'en'}">${nPl}</span>${(fi+rs)?`<span class="in">+${eur0(fi+rs)}</span>`:''}${fo?`<span class="lp-o">−${eur0(fo)}</span>`:''}${fs?`<span class="sv">−${eur0(fs)}</span>`:''}<span class="lp-ch${planOpen?' on':''}">›</span></button>`:''}${planOpen&&fut.length?`<div class="mmcard plan">${fut.sort((a,b)=>b.t-a.t).map(e=>e.virt?mmRow0(e):mmRow(e)).join('')}</div>`:''}${planOpen||!fut.length?R.map(rfRowH).join(''):''}</div>`:'';
   const td=new Date(),noToday=tab=='list'&&off==0&&!L.some(e=>new Date(e.t).toDateString()==td.toDateString()),todayH=noToday?`<div class="mmcard"><div class="dayh dayh2"><span class="dlab">${dLab(td)}</span><span></span><span></span></div><div class="empty dempty">Noch nichts gebucht.</div></div>`:'';
@@ -193,7 +195,7 @@ function dayBlocks(L,parts){const CR=L.filter(e=>isCorrE(e)&&!isPlan(e));L=L.fil
 function dLab(d){const t=new Date(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1),w=WDS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+(d.getFullYear()!=t.getFullYear()?d.getFullYear():'');return d.toDateString()==t.toDateString()?'Heute · '+w:d.toDateString()==y.toDateString()?'Gestern · '+w:w}
 function dayBlocks0(L){if(!L.length)return '<div class="mmcard"><div class="empty">Keine Buchungen.</div></div>';
   const by={};L.slice().sort((a,b)=>b.t-a.t).forEach(e=>{const k=new Date(e.t).toDateString();(by[k]=by[k]||[]).push(e)});const RK={in:0,tr:1,out:2};Object.values(by).forEach(es=>es.sort((a,b)=>((RK[a.type]??1)-(RK[b.type]??1))||((+b.a||0)-(+a.a||0))||(b.t-a.t)));
-  let hs=false;const ht=histT();return Object.entries(by).map(([k,es])=>{const d=new Date(k),inc=es.filter(e=>e.type=='in'&&!e.corr).reduce((s,e)=>s+e.a,0),out=es.filter(e=>e.type=='out'&&!e.corr).reduce((s,e)=>s+e.a+ruA(e),0),we=d.getDay();
+  let hs=false;const ht=histT();return Object.entries(by).map(([k,es])=>{const d=new Date(k),inc=es.filter(e=>e.type=='in'&&!isCorrE(e)).reduce((s,e)=>s+e.a,0),out=es.filter(e=>e.type=='out'&&!isCorrE(e)).reduce((s,e)=>s+e.a+ruA(e),0),we=d.getDay();
     const hh=d.getTime()<ht,sep=hh&&!hs?(hs=true,`<div class="histsep">Vor dem ${new Date(ht).toLocaleDateString('de-DE')} · historisch, zählt nicht in Auswertungen</div>`):'';
     return sep+`<div class="mmcard${hh?' hist':''}"><div class="dayh dayh2"><span class="dlab">${dLab(d)}</span>
      <span class="in">${inc?eur(inc):''}</span><span class="out">${out?eur(out):''}</span></div>${es.map(mmRow).join('')}</div>`}).join('')}
@@ -204,7 +206,7 @@ function viewSumme(p){const WS=sumWeeks(p);let R=sumR!='m'?WS.find(w=>w[0]+','+w
   const sel=`<label class="ssel"><span>Zeitraum</span><select id="sumR" aria-label="Zeitraum"><option value="m" ${R?'':'selected'}>Ganzer Monat</option>${WS.map(w=>`<option value="${w[0]},${w[1]}" ${R&&w[0]==R[0]?'selected':''}>${wl(w)}${now>=w[0]&&now<w[1]?' (diese Woche)':''}</option>`).join('')}</select></label>`;
   if(R)return sel+viewSummeW(p,R);
   return sel+viewSummeM(p)}
-function viewSummeW(p,R){const RP=[new Date(new Date(R[0]).setDate(new Date(R[0]).getDate()-7)).getTime(),R[0]],days=Math.round((R[1]-R[0])/864e5),L=S.exp.filter(e=>e.t>=R[0]&&e.t<R[1]&&!isPlan(e)&&!e.corr),LP=S.exp.filter(e=>e.t>=RP[0]&&e.t<RP[1]&&!isPlan(e)&&!e.corr);
+function viewSummeW(p,R){const RP=[new Date(new Date(R[0]).setDate(new Date(R[0]).getDate()-7)).getTime(),R[0]],days=Math.round((R[1]-R[0])/864e5),L=S.exp.filter(e=>e.t>=R[0]&&e.t<R[1]&&!isPlan(e)&&!isCorrE(e)),LP=S.exp.filter(e=>e.t>=RP[0]&&e.t<RP[1]&&!isPlan(e)&&!isCorrE(e));
   const ci=flowSum(L).inc,co=flowSum(L).out,pi=flowSum(LP).inc,po=flowSum(LP).out;
   const ch=(a,b)=>b?Math.round((a-b)/b*100):0,byA={},trs={};L.filter(e=>e.type=='out').forEach(e=>byA[e.b]=(byA[e.b]||0)+e.a);
   L.filter(e=>e.type=='tr').forEach(e=>{const k=e.b+' → '+e.to;trs[k]=(trs[k]||0)+e.a});const mxA=Math.max(...Object.values(byA),1);
@@ -217,7 +219,7 @@ function viewSummeW(p,R){const RP=[new Date(new Date(R[0]).setDate(new Date(R[0]
   <div class="sec"><div class="sh">Ausgaben nach Konto</div><div class="mmcard">${Object.entries(byA).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)}</span><span></span><span class="out">${eur(v)}</span></div><div class="bar" style="height:6px"><i style="width:${(v/mxA*100).toFixed(0)}%;background:${COL[k]||'var(--muted)'}"></i></div></div>`).join('')||'<div class="empty">Keine Ausgaben.</div>'}</div></div>
   ${Object.keys(trs).length?`<div class="sec"><div class="sh">Umbuchungen</div><div class="mmcard">${Object.entries(trs).map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)}</span><span></span><span>${eur(v)}</span></div></div>`).join('')}</div></div>`:''}
   <button class="btn soft" data-wk="${R[0]},${R[1]}">Buchungen dieser Woche anzeigen</button>`}
-function viewSummeM(p){const L=S.exp.filter(e=>inP(e,p)&&!e.corr&&(off>0||!isPlan(e))),pp=period(off-1),LP=S.exp.filter(e=>inP(e,pp)&&!e.corr&&!isPlan(e));
+function viewSummeM(p){const L=S.exp.filter(e=>inP(e,p)&&!isCorrE(e)&&(off>0||!isPlan(e))),pp=period(off-1),LP=S.exp.filter(e=>inP(e,pp)&&!isCorrE(e)&&!isPlan(e));
   const ci=flowSum(L).inc,co=flowSum(L).out,pi=flowSum(LP).inc,po=flowSum(LP).out;
   const ch=(a,b)=>b?Math.round((a-b)/b*100):0,byA={},trs={};L.filter(e=>e.type=='out').forEach(e=>byA[e.b]=(byA[e.b]||0)+e.a);
   L.filter(e=>e.type=='tr').forEach(e=>{const k=e.b+' → '+e.to;trs[k]=(trs[k]||0)+e.a});const mxA=Math.max(...Object.values(byA),1);
@@ -259,7 +261,7 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
-  const LA=off>0?LW:LW.filter(e=>!isPlan(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!e.corr)).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
+  const LA=off>0?LW:LW.filter(e=>!isPlan(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!isCorrE(e))).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
   const fAct=flt!='Alle'||tflt!='Alle'||!!q||!!wk;
   const bal=inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
   const qc=q?(Object.values(S.cats||{}).flat().map(x=>x&&x[0]).find(c=>c&&c.toLowerCase()==q.toLowerCase())||null):null;
@@ -379,7 +381,7 @@ function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const 
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
 const isRecE=e=>!!(e.rid||e.tpl);
 let repK='Alle';const kOk=(e,kf)=>!kf||kf=='Alle'||(kf=='Wiederkehrend')==isRecE(e);
-const used=(e,bs,kf)=>!e.corr&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
+const used=(e,bs,kf)=>!isCorrE(e)&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
 function recPlan(bs,o){const p=period(o);return (S.rec||[]).filter(r=>!r.paused&&bs.includes(r.b)&&(r.type=='out'||(r.type=='tr'&&!r.alloc&&!bs.includes(r.to)))&&recDue(r,p)).reduce((s,r)=>s+recA(r,p),0)}
 function kindLim(bs,o,kf){const b=budOf(bs),rp=recPlan(bs,o),hasB=bs.some(x=>!isK(x));
   if(kf=='Wiederkehrend'){if(bs===ALL||bs.length==ALL.length){const F=fixInfo(o),lv=F.rw+F.perSum;return{v:lv,label:'Richtwert '+eur0(lv)}}return{v:rp,label:'Geplant '+eur0(rp)}}
@@ -414,7 +416,7 @@ function pmModel(o){const P=period(o),n=P.len,D=864e5,now=Date.now(),s=P.s.getTi
   const sum=Array.from({length:n},(_,i)=>rows.reduce((x,r)=>x+r.vals[i],0)),bk=Array.from({length:n},()=>[]);
   fut.forEach(e=>{if(e.t<s||!rows.some(r=>r.k&&pmF(e,r.n)))return;const i=Math.floor((e.t-s)/D);if(i>=0&&i<n&&i>ti)bk[i].push(e)});
   return{P,n,ti,rows,sum,bk,s}}
-function monthEndLeft(){const P=period(0),R=pmRows(),fut=S.exp.filter(e=>isPlan(e)&&!e.tpl&&!e.corr&&e.t<P.e.getTime()).concat(recVirt(Date.now(),P.e.getTime()).filter(e=>!e.corr)),r2=v=>Math.round(v*100)/100;
+function monthEndLeft(){const P=period(0),R=pmRows(),fut=S.exp.filter(e=>isPlan(e)&&!e.tpl&&!isCorrE(e)&&e.t<P.e.getTime()).concat(recVirt(Date.now(),P.e.getTime()).filter(e=>!isCorrE(e))),r2=v=>Math.round(v*100)/100;
   let kon=0,bud=0,D=0,pin=0,psp=0;
   R.forEach(a=>{const n=a.n,k=isK(n);(k?kon+=calc(n).rest:bud+=calc(n).rest);fut.forEach(e=>{const d=k?pmF(e,n):-pmU(e,n);if(!d)return;D+=d;if(e.type=='in'&&d>0)pin+=d;else if(isSpar(e)&&d<0)psp-=d})});
   const now=kon+bud;return{kon:r2(kon),bud:r2(bud),now:r2(now),in:r2(pin),sp:r2(psp),out:r2(pin-psp-D),end:r2(now+D)}}
@@ -452,7 +454,7 @@ function rpRange(){const p=period(off);if(rpP=='Monat')return[p.s.getTime(),p.e.
   if(rpP=='Quartal'){const y=p.m.getFullYear(),q=Math.floor(p.m.getMonth()/3),s=period(monthOff(y,q*3)).s,e=period(monthOff(y,q*3+3)).s;return[s.getTime(),e.getTime(),`${q+1}. Quartal ${y}`]}
   if(rpP=='Jahr'){const y=p.m.getFullYear(),s=period(monthOff(y,0)).s,e=period(monthOff(y+1,0)).s;return[s.getTime(),e.getTime(),'Jahr '+y]}
   const s=rpFrom?new Date(rpFrom+'T00:00').getTime():p.s.getTime(),e=rpTo?new Date(rpTo+'T00:00').getTime()+864e5:p.e.getTime();return[s,e,new Date(s).toLocaleDateString('de-DE')+' – '+dayAt(e,-1).toLocaleDateString('de-DE')]}
-function reportData(bs){const[s,e,label]=rpRange(),all=bs===TOT,inB=n=>all||bs.includes(n),L=expV(s,e).filter(x=>x.t>=s&&x.t<e&&!x.corr&&!isPlan(x)&&!(x.t<histT())&&(inB(x.b)||inB(x.to))).sort((a,b)=>a.t-b.t);
+function reportData(bs){const[s,e,label]=rpRange(),all=bs===TOT,inB=n=>all||bs.includes(n),L=expV(s,e).filter(x=>x.t>=s&&x.t<e&&!isCorrE(x)&&!isPlan(x)&&!(x.t<histT())&&(inB(x.b)||inB(x.to))).sort((a,b)=>a.t-b.t);
   const FS=flowSum(L),inc=FS.inc,out=FS.out,sv=FS.sv,cat={};
   L.filter(x=>x.type!='tr').forEach(x=>{const k=x.type+'|'+x.c;cat[k]=cat[k]||{type:x.type,c:x.c,b:x.b,v:0,n:0,sub:{}};cat[k].v+=x.a;cat[k].n++;if(x.sc){cat[k].sub[x.sc]=(cat[k].sub[x.sc]||0)+x.a}});
   const months={};L.forEach(x=>{const d=new Date(x.t),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');months[k]=months[k]||{i:0,o:0,s:0};if(x.type=='in')months[k].i+=x.a;if(x.type=='out')months[k].o+=x.a;if(isSpar(x)||isSparIn(x))months[k].s+=x.a});
@@ -495,7 +497,6 @@ function viewCatYear(d){const Y=period(0).m.getFullYear()+yOff,ms=[];
    <div class="srow"><div class="srow-h"><span>Buchungen</span><span></span><span>${ms.reduce((s,r)=>s+r.n,0)}</span></div></div></div>
   ${Object.keys(subs).length&&!d.sc?`<div class="sec"><div class="sh">Unterkategorien</div><div class="mmcard">${Object.entries(subs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button class="yrow" data-dsub="${esc(k)}"><span>${esc(k)}</span><span class="ym"></span><b>${eur(v)}</b><span class="chev">›</span></button>`).join('')}</div></div>`:''}
   <div class="mmcard">${vis.map(r=>`<button class="yrow" ${r.fut?'disabled':''} data-cm="${r.o}"><span>${MN[r.m]}</span><span class="ym"><small style="color:var(--muted)">${r.n?r.n+'×':''}</small></span><b>${r.fut?'':eur(r.v)}</b><span class="chev">›</span></button>`).join('')}</div>`}
-const isCorrE=e=>!!e.corr||e.c=='Korrektur'||/^kontoabgleich$/i.test((e.n||'').trim());/* v608: Kontoabgleich/Korrektur nie als Ausgabe */
 let ctMore=false;
 function catTrend(bs){
   const ds0=dataStart(),ms=[];for(let i=5;i>=0;i--){const o=off-i;if(period(o).e.getTime()>ds0||i<2)ms.push(o)}const M=ms.length,rows=[],PC=period(off),run=off==0&&PC.idx<PC.len,fr=run?Math.max(PC.idx,1)/PC.len:1;
@@ -513,14 +514,22 @@ function catTrend(bs){
    <div class="v" style="min-width:64px">${eur0(r.cur)}${!r.avg?'<div class="s">neu</div>':`<div class="s" style="color:${r.ch>.15?'var(--bad)':r.ch<-.15?'var(--ok)':'var(--muted)'}">${I(r.ch>0?'up':r.ch<0?'down':'flat',12)} ${Math.abs(Math.round(r.ch*100))} %</div>`}</div></button>`};
   return `
    <div class="group">${act.map(row).join('')||'<div class="empty">Noch keine Ausgaben in diesem Zeitraum.</div>'}${idle.length?`<button class="cell plain more" data-ctmore><div class="t" style="color:var(--accent)">${ctMore?'Weniger anzeigen':'+ '+idle.length+' weitere ohne Ausgaben im Zeitraum'}</div></button>${ctMore?idle.map(row).join(''):''}`:''}</div>`}
-let DSC={k:-1,v:0};function dataStart(){if(DSC.k===DV)return DSC.v;const t=(S.exp||[]).filter(e=>!isPlan(e)&&!e.corr).reduce((m,e)=>Math.min(m,e.t),Infinity);const d=new Date(isFinite(t)?t:Date.now());d.setHours(0,0,0,0);DSC={k:DV,v:Math.max(d.getTime(),histT())};return DSC.v}
+let DSC={k:-1,v:0};function dataStart(){if(DSC.k===DV)return DSC.v;const t=(S.exp||[]).filter(e=>!isPlan(e)&&!isCorrE(e)).reduce((m,e)=>Math.min(m,e.t),Infinity);const d=new Date(isFinite(t)?t:Date.now());d.setHours(0,0,0,0);DSC={k:DV,v:Math.max(d.getTime(),histT())};return DSC.v}
 const recKind=r=>r.type=='out'?'fix':r.type=='tr'?(acc(r.to).kind=='budget'&&!isTabu(r.to)?'bud':'spar'):'fix';
-function fcRec(an,o,open){const p=period(o),k=pkey(p);let inn=0,out=0;const items=[],ins=[];
-  (S.rec||[]).forEach(r=>{if(r.paused)return;const d=recDue(r,p);if(!d)return;if(open&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;
-    const ra=recA(r,p);if((r.type=='in'&&r.b==an)||(r.type=='tr'&&r.to==an)){inn+=ra;ins.push({n:r.n||r.c,a:ra,d,b:r.type=='tr'?r.b:null,rid:r.id})}else if((r.type=='out'||r.type=='tr')&&r.b==an){out+=ra;items.push({n:r.n||r.c,a:ra,d,b:an,to:r.type=='tr'?r.to:null,every:r.every||1,k:recKind(r),rid:r.id});if(typeof rlOn=='function'&&rlOn(r)){inn+=ra;ins.push({n:'Rücklagen: '+(r.n||r.c||''),a:ra,d,b:rlAccN(),rid:r.id})}}});
-  {const pa=pufAcc();if(o>0&&pa&&pa.n==an&&typeof rlRateAt=='function'&&rlAccN()&&rlRecs().length){const m=rlRateAt(o);if(m>0){out+=m;items.push({n:'Rücklagen',a:m,d:p.s,b:an,to:rlAccN(),k:'spar'})}}}
-  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,p)||e.rid)return;if((e.type=='in'&&e.b==an)||(e.type=='tr'&&e.to==an)){inn+=e.a;ins.push({n:e.n||e.c,a:e.a,d:new Date(e.t),b:e.type=='tr'?e.b:null,id:e.id})}else if(e.b==an&&(e.type=='out'||e.type=='tr')){out+=e.a;items.push({n:e.n||e.c,a:e.a,d:new Date(e.t),b:an,plan:1,k:'plan',id:e.id})}});
-  if(!open){const rf=refundIn(an,p,o);if(rf){inn+=rf;ins.push({n:'Erwartete Rückzahlungen',a:rf,d:p.s})}const pj=projIn(an,p,o);if(pj>0){inn+=pj;ins.push({n:'Projekte',a:pj,d:p.s})}else if(pj<0){out+=-pj;items.push({n:'Projekte ausgleichen',a:-pj,d:p.s,b:an,k:'plan'})}}
+/* v621 (Etappe 3): EINE Quelle für alles Geplante eines Kontos in einem Monat. Verbraucher (Prognose, Puffer, Simulator …) filtern/summieren nur noch hier.
+   Eintrag: {dir:'in'|'out', src:'rec'|'rl'|'plan'|'rf'|'proj', n, a, d, b, to, k, every, rid, id}. open=true: nur noch nicht Gebuchtes, ohne Projekte. */
+function planned(an,o,open){const p=period(o),k=pkey(p),L=[];
+  (S.rec||[]).forEach(r=>{if(r.paused)return;const d=recDue(r,p);if(!d||(r.skip||[]).includes(k))return;if(open&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;
+    const ra=recA(r,p);if((r.type=='in'&&r.b==an)||(r.type=='tr'&&r.to==an)){L.push({dir:'in',src:'rec',n:r.n||r.c,a:ra,d,b:r.type=='tr'?r.b:null,rid:r.id})}else if((r.type=='out'||r.type=='tr')&&r.b==an){L.push({dir:'out',src:'rec',n:r.n||r.c,a:ra,d,b:an,to:r.type=='tr'?r.to:null,every:r.every||1,k:recKind(r),rid:r.id});if(typeof rlOn=='function'&&rlOn(r))L.push({dir:'in',src:'rl',n:'Rücklagen: '+(r.n||r.c||''),a:ra,d,b:rlAccN(),rid:r.id})}});
+  {const pa=pufAcc();if(o>0&&pa&&pa.n==an&&typeof rlRateAt=='function'&&rlAccN()&&rlRecs().length){const m=rlRateAt(o);if(m>0)L.push({dir:'out',src:'rl',n:'Rücklagen',a:m,d:p.s,b:an,to:rlAccN(),k:'spar'})}}
+  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,p)||e.rid)return;if((e.type=='in'&&e.b==an)||(e.type=='tr'&&e.to==an)){L.push({dir:'in',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:e.type=='tr'?e.b:null,id:e.id})}else if(e.b==an&&(e.type=='out'||e.type=='tr')){L.push({dir:'out',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:an,plan:1,k:'plan',id:e.id})}});
+  refundList(an,p,o).forEach(e=>L.push({dir:'in',src:'rf',n:'Rückzahlung '+(e.n||e.c||''),a:+(e.rf.a||e.a)||0,d:e.rf.due?new Date(e.rf.due+'T12:00'):p.s,id:e.id}));
+  if(!open){const pj=projIn(an,p,o);if(pj>0)L.push({dir:'in',src:'proj',n:'Projekte',a:pj,d:p.s});else if(pj<0)L.push({dir:'out',src:'proj',n:'Projekte ausgleichen',a:-pj,d:p.s,b:an,k:'plan'})}
+  return L}
+/* Prognose-Sicht auf planned(): Summen und Zeilen (Rückzahlungen als eine Zeile) */
+function fcRec(an,o,open){const L=planned(an,o,open),p=period(o);let inn=0,out=0;const items=[],ins=[];let rf=0;
+  L.forEach(x=>{if(x.dir=='in'){inn+=x.a;if(x.src=='rf')rf+=x.a;else ins.push(x)}else{out+=x.a;items.push(x)}});
+  if(rf)ins.push({dir:'in',src:'rf',n:'Erwartete Rückzahlungen',a:rf,d:p.s});
   return{inn,out,items,ins}}
 /* ---------- Budget-Simulator ---------- */
 
@@ -531,8 +540,8 @@ const simAlloc=(pa,b)=>(S.rec||[]).filter(r=>r.type=='tr'&&pa&&r.b==pa.n&&r.to==
 let SIM=null;
 function simInit(mo){const pa=pufAcc();mo=mo||(SIM&&SIM.mo)||1;const P=period(mo);SIM={b:{},r:{},inc:null,when:SIM&&SIM.when||'next',mo};simBud().forEach(b=>SIM.b[b]=budFor(b,P));simSav(pa).forEach(r=>SIM.r[r.id]=recA(r,P))}
 const simBase=(t,k)=>{const P=period(SIM.mo||1);if(t=='b')return budFor(k,P);const x=(S.rec||[]).find(q=>q.id==k);return x?recA(x,P):0};
-function simAvgSpend(b){const from=new Date(HISTD()+'T00:00').getTime();let s=0,n=0;for(let o=-1;o>=-3;o--){const p=period(o);if(p.s.getTime()<from)continue;s+=S.exp.reduce((q,e)=>q+(inP(e,p)&&!isPlan(e)&&!e.corr&&e.type=='out'&&e.b==b?e.a:0),0);n++}
-  if(n)return s/n;const P0=period(0);if((P0.idx||0)>=7){return S.exp.reduce((q,e)=>q+(inP(e,P0)&&!isPlan(e)&&!e.corr&&e.type=='out'&&e.b==b?e.a:0),0)/P0.idx*P0.len}return null}
+function simAvgSpend(b){const from=new Date(HISTD()+'T00:00').getTime();let s=0,n=0;for(let o=-1;o>=-3;o--){const p=period(o);if(p.s.getTime()<from)continue;s+=S.exp.reduce((q,e)=>q+(inP(e,p)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&e.b==b?e.a:0),0);n++}
+  if(n)return s/n;const P0=period(0);if((P0.idx||0)>=7){return S.exp.reduce((q,e)=>q+(inP(e,P0)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&e.b==b?e.a:0),0)/P0.idx*P0.len}return null}
 function simCalc(sim){const pa=pufAcc();if(!pa)return null;const one=fcOne(pa).one,B=simBud(),R=simSav(pa);
   const month=(o,useSim)=>{const r=fcRec(pa.n,o);let inn=r.inn,fix=0,plan=0,bud=0,spar=0,other=0;
     r.items.forEach(it=>{if(it.k=='fix')fix+=it.a;else if(it.k=='plan')plan+=it.a;else if(it.k=='bud')bud+=it.a;else if(it.k=='spar')spar+=it.a;else other+=it.a});
@@ -649,7 +658,7 @@ function fcAccModel({N,M,E0,x0,avg3,pa}){const lab=['jetzt',...Array.from({lengt
   if(!(vaN&&VA.includes(vaN))&&M.some(m=>m.x)){let v=0;const vals=[0];for(let o=1;o<=N;o++){const inn=ovIn(o);v+=inn;depA[o]+=inn;vals.push(v)}vr.push({n:'Puffer-Überschuss',kind:'vault',col:PCOL[2],vals,sub:'noch ohne Zielkonto · über 1.000 € Puffer',r:0,mon:0})}
   return{lab,rows,vr,depA,grA,rate}}
 function fcCore(N){N=N||6;const pa=pufAcc(),mn=o=>period(o).m.toLocaleDateString('de-DE',{month:'short'}).replace('.','');
-  const ds=dataStart(),outSum=(bs,o,kf)=>{const p=period(o);return S.exp.reduce((s,e)=>s+(inP(e,p)&&!isPlan(e)&&!e.corr&&e.type=='out'&&bs.includes(e.b)&&kOk(e,kf)?e.a:0),0)};
+  const ds=dataStart(),outSum=(bs,o,kf)=>{const p=period(o);return S.exp.reduce((s,e)=>s+(inP(e,p)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&bs.includes(e.b)&&kOk(e,kf)?e.a:0),0)};
   const avg3=(bs,kf)=>{let s=0,n=0;for(let o=-1;o>=-3;o--){if(period(o).s.getTime()<ds)continue;s+=outSum(bs,o,kf);n++}if(n)return s/n;const P0=period(0),f=Math.max(P0.idx,1)/P0.len;return f>=.25?outSum(bs,0,kf)/f:outSum(bs,0,kf)};
   const M=[];let E=null,over=0;
   let x0=0;if(pa){const o0=fcRec(pa.n,0,true);E=pufBal()+o0.inn-o0.out;x0=Math.max(0,E-1000);over+=x0;E-=x0}const E0=E;
@@ -692,14 +701,14 @@ const recOut=()=>(S.rec||[]).filter(r=>r.type=='out');
 function recSetA(r,a){if(r.a===a)return;r.hist=r.hist&&r.hist.length?r.hist:[{ab:r.start||'',a:r.a}];r.hist.push({ab:today(),a});r.a=a}
 const near=(x,y)=>Math.abs(x-y)<=Math.max(.5,Math.abs(y)*.02);
 function fixInfo(o=0){const P=period(o),act=r=>!r.paused&&!(r.end&&r.end<ymd(P.s.getTime())),M=[];for(let k=1;k<=12;k++)M.push(period(o-k));
-  const pos=recOut().map(r=>{const ev=r.every||1,L=S.exp.filter(e=>e.rid==r.id&&e.type=='out'&&!e.corr&&!isPlan(e)&&e.t>=M[11].s.getTime()&&e.t<P.s.getTime()).sort((a,b)=>a.t-b.t),am=L.map(e=>e.a);
+  const pos=recOut().map(r=>{const ev=r.every||1,L=S.exp.filter(e=>e.rid==r.id&&e.type=='out'&&!isCorrE(e)&&!isPlan(e)&&e.t>=M[11].s.getTime()&&e.t<P.s.getTime()).sort((a,b)=>a.t-b.t),am=L.map(e=>e.a);
     const avg12=am.length?am.reduce((s,x)=>s+x,0)/(ev>1?am.length:Math.max(am.length,1)):r.a;let kind='stable',val=r.a,chg=null;
     const H=(r.hist||[]).filter(x=>x.ab&&x.ab>=ymd(M[11].s.getTime()));if(H.length){const h=H[H.length-1],prev=(r.hist||[])[r.hist.indexOf(h)-1];if(prev&&!near(prev.a,h.a))chg={from:prev.a,to:h.a,at:h.ab}}
     if(ev>1)kind='periodic';else if(!am.length)kind='new';else if(!chg){const last=am[am.length-1];let i=am.length-1;while(i>0&&near(am[i-1],last))i--;const before=am.slice(0,i);
       if(i>0){const stableBefore=before.every(x=>near(x,before[before.length-1]));if(stableBefore&&before.length>=1){chg={from:before[before.length-1],to:last,at:ymd(L[i].t)}}else kind='var'}}
     if(kind=='var')val=avg12;return{r,ev,L,avg12:am.length&&ev==1?am.reduce((s,x)=>s+x,0)/am.length:avg12,val,kind,chg,on:act(r)}}).filter(x=>x.on||x.L.length);
   const rw=pos.filter(x=>x.on&&x.kind!='periodic').reduce((s,x)=>s+x.val,0),perDue=pos.filter(x=>x.on&&x.kind=='periodic').map(x=>({x,d:recDue(x.r,P)})).filter(y=>y.d);
-  const sumM=q=>RX().filter(e=>inP(e,q)&&!isPlan(e)&&e.type=='out'&&!e.corr&&isRecE(e)).reduce((s,e)=>s+e.a,0);
+  const sumM=q=>RX().filter(e=>inP(e,q)&&!isPlan(e)&&e.type=='out'&&!isCorrE(e)&&isRecE(e)).reduce((s,e)=>s+e.a,0);
   const ist=sumM(P),hist12=M.slice().reverse().map(q=>({q,v:sumM(q)})),openPlan=pos.filter(x=>x.on).map(x=>({x,d:recDue(x.r,P)})).filter(y=>y.d&&!S.exp.some(e=>e.rid==y.x.r.id&&inP(e,P)&&!isPlan(e))).reduce((s,y)=>s+y.x.r.a,0);
   return{P,pos,rw,perDue,perSum:perDue.reduce((s,y)=>s+y.x.r.a,0),ist,hist12,openPlan}}
 
@@ -828,7 +837,7 @@ function moodCal(){const base=new Date();base.setDate(1);base.setMonth(base.getM
    ${ins.length?`<div class="mmcard">${ins.map(x=>`<div class="srow"><div class="srow-h"><span><i class="mdot" style="background:${vCol(GEFV[x.g]!=null?GEFV[x.g]:EMOOF(x.g))}"></i>${esc(x.g)} <small style="color:var(--muted)">${x.n} Tag${x.n>1?'e':''}</small></span><span></span><b>Ø ${eur0(x.v)}</b></div></div>`).join('')}<div class="srow"><div class="srow-h"><span style="color:var(--muted)">Tage ohne Eintrag</span><span></span><b>Ø ${eur0(base0)}</b></div></div></div>
    ${(()=>{const t=ins[0];return t&&noMood.length>=3&&t.n>=2&&t.v>base0*1.3&&t.v-base0>10?`<div class="note">An Tagen mit „${esc(t.g)}“ gibst du im Schnitt ${eur0(t.v-base0)} mehr aus als sonst.</div>`:''})()}`:''}</div>`}
 /* Reue-Check */
-const isKonsum=e=>e.type=='out'&&!isRecE(e)&&!e.corr&&e.a>=10&&(/gönn/i.test(e.b)||KONSUM.some(k=>(e.c||'').includes(k)));
+const isKonsum=e=>e.type=='out'&&!isRecE(e)&&!isCorrE(e)&&e.a>=10&&(/gönn/i.test(e.b)||KONSUM.some(k=>(e.c||'').includes(k)));
 function rgDue(){if(!S.rgSince){S.rgSince=Date.now();save()}const n=Date.now();return S.exp.filter(e=>isKonsum(e)&&e.rg==null&&!isPlan(e)&&e.t>=S.rgSince-864e5&&n-e.t>=20*36e5&&n-e.t<7*864e5).sort((a,b)=>b.t-a.t).slice(0,2)}
 function rgSet(id,v){const e=S.exp.find(x=>x.id==id);if(!e)return;e.rg=v;save();tell(v?'Notiert. Das nächste Mal hilft dir das beim Entscheiden.':'Schön, dass es sich gelohnt hat!');if(v)setTimeout(()=>openJournal(null,{txt:'Bereue Kauf: '+(e.n||e.c),out:'bought',a:e.a,t:e.t,g:''}),300)}
 /* Kurz warten */
