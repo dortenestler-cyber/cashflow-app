@@ -75,6 +75,7 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   if(!S.flags3&&!S.accts.some(a=>a.puffer)){const c=S.accts.find(a=>a.n=='Comdirect');if(c)c.puffer=true}
   migFlags(S);
   if(!S.kwhfix1){const fx=(o,a)=>{if(o&&o.kwh>=1000&&a>0&&a/o.kwh<.05)o.kwh=Math.round(o.kwh/10)/100};(S.exp||[]).forEach(e=>{fx(e,e.a);if(e.sam){(e.sam.it||[]).forEach(x=>fx(x,x.a));if(e.sam.inv)fx(e.sam.inv,e.sam.inv.a)}});(S.sam||[]).forEach(p=>(p.hist||[]).forEach(h=>fx(h,h.a)));S.kwhfix1=true}
+  if(!S.kwhfix2){const fx=(o,a)=>{if(o&&o.kwh>=1000&&a>0&&a/o.kwh<.05)o.kwh=Math.round(o.kwh)/1000};(S.exp||[]).forEach(e=>{fx(e,e.a);if(e.sam){(e.sam.it||[]).forEach(x=>fx(x,x.a));if(e.sam.inv)fx(e.sam.inv,e.sam.inv.a)}});(S.sam||[]).forEach(p=>(p.hist||[]).forEach(h=>fx(h,h.a)));S.kwhfix2=true}
   if(!S.carkd1){S.carkd1=1;(S.cars||[]).forEach(c=>{if(!c.kd){const d=new Date();c.kd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}})}/* v613: kein ymd() hier – ymd steht erst in 08-render.js, Migration läuft schon beim Laden (Absturz „Can't find variable: ymd“) *//* v605: Startstand gilt ab dem Tag der Eingabe, nicht ab „Seit“ */
   if(!S.carkd2){S.carkd2=1;(S.cars||[]).forEach(c=>{if(c.kd&&c.kd>c.from)c.kd=c.from})}/* v606: v605 setzte den Stand fälschlich auf den Tag der Aktualisierung zurück */
   if(!S.since)S.since=period(0).s.getTime();S.closed=S.closed||[];if(S.rollTo===undefined)S.rollTo=ALL.includes('Sinking Funds')?'Sinking Funds':null;S.checkins=S.checkins||[]}
