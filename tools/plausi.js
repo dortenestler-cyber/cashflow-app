@@ -217,6 +217,12 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     M.rows.filter(r=>!r.k).forEach(r=>{const b=pmBud(r,M);if(Math.abs(r.vals[M.n-1])<1&&S.budgets[r.n]>0&&(!b||b.b<1||b.d<=0))o.push('Budget '+r.n+' ohne Tagesrate');});
     const E=pmEvents(M);if(E.length>3)o.push('zu viele Ereignisse');E.forEach(e=>{if(!e.lab)o.push('ohne Beschriftung')});
     try{pmO=1;pmChartH()}catch(x){o.push('Chart wirft: '+x.message)}pmO=0;return o.join('; ')})()`);
+  /* v629: Prognose-Chart (pmModel) zählt offene Rückzahlungen wie planned() */
+  await REG('Prognose-Chart enthält offene Rückzahlungen (v629)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an;
+    for(const m of [0,1]){const r=pmModel(m).rows.find(x=>x.n==an);if(!r)continue;const e1=r.vals[pmModel(m).n-1],keep=S.exp.slice(),exp=refundList(an,period(m),m).reduce((q,e)=>q+(+(e.rf.a||e.a)||0),0);
+      const gt=S.exp.filter(e=>e.rf&&e.b==an&&!e.rf.got);gt.forEach(e=>e.rf.got=true);const e0=pmModel(m).rows.find(x=>x.n==an).vals[pmModel(m).n-1];gt.forEach(e=>delete e.rf.got);
+      if(Math.abs((e1-e0)-exp)>.01)o.push('Monat+'+m+': Chart '+(e1-e0).toFixed(2)+' ≠ planned-Rückzahlungen '+exp.toFixed(2))}
+    return o.join('; ')})()`);
   /* v627: Buchungskopf = Heute (bis Monatsende); Verkäufe aus Vermögen zählen nicht als Einnahmen */
   await REG('Buchungskopf rechnet wie Heute (v627)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')},r2=v=>Math.round(v*100)/100;
     S.exp.push({id:'vk',type:'in',b:'Vermögen',a:500,t:Date.now()-1e3,n:'Verkauf',c:'Verkauf'});
