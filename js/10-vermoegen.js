@@ -2,10 +2,10 @@
 let depShow=false,depBusy=false,depMsg='';const DT={etf:['ETF','#4F6BED','chart'],aktie:['Aktie','#22A699','up'],krypto:['Krypto','#D4A23A','bolt'],robo:['Robo','#7B2CBF','target'],sonst:['Sonstiges','#9A93AD','dot']};
 /* ---------- Einblende-Limit (v595): Vermögen/Depot höchstens N× pro Tag ---------- */
 let wlT=null,wlOpen=false;const WL_SEC=60,WL_PAUSE=5;
-function wlDay(){const w=S.wl=S.wl||{log:{},lim:3};w.log=w.log||{};if(!w.lim)w.lim=3;if(S.showWealth)S.showWealth=false;let d=ymd(Date.now());if(w.seen&&w.seen>d)d=w.seen;w.seen=d;if(w.next&&w.next.from<=d){w.lim=w.next.v;delete w.next}return d}
+function wlDay(){const w=S.wl=S.wl||{log:{},lim:5};w.log=w.log||{};if(!w.lim)w.lim=5;if(!w.m5){w.m5=1;if(w.lim==3&&!w.next)w.lim=5}if(S.showWealth)S.showWealth=false;let d=ymd(Date.now());if(w.seen&&w.seen>d)d=w.seen;w.seen=d;if(w.next&&w.next.from<=d){w.lim=w.next.v;delete w.next}return d}
 const wlLim=()=>{wlDay();return S.wl.lim},wlUsed=()=>{const d=wlDay();return S.wl.log[d]||0},wlLeft=()=>Math.max(0,wlLim()-wlUsed());
 function wlTomorrow(){const d=wlDay(),[y,m,dd]=d.split('-').map(Number);return ymd(new Date(y,m-1,dd+1,12).getTime())}
-function wlSetLim(v){wlDay();v=Math.max(1,Math.min(5,+v||3));if(v==S.wl.lim){delete S.wl.next}else S.wl.next={v,from:wlTomorrow()};save()}
+function wlSetLim(v){wlDay();v=Math.max(1,Math.min(5,+v||5));if(v==S.wl.lim){delete S.wl.next}else S.wl.next={v,from:wlTomorrow()};save()}
 function wlHist(n){const d=wlDay(),[y,m,dd]=d.split('-').map(Number),o=[];for(let i=n-1;i>=0;i--){const t=new Date(y,m-1,dd-i,12),k=ymd(t.getTime());o.push({k,n:S.wl.log[k]||0,wd:['So','Mo','Di','Mi','Do','Fr','Sa'][t.getDay()]})}return o}
 const wlNote=()=>wlLeft()>0?`Heute noch ${wlLeft()} von ${wlLim()} Einblendungen`:`Heute schon ${wlLim()}× angeschaut. Morgen wieder. Dein Vermögen ist sicher, auch ungesehen.`;
 function wlHide(){clearTimeout(wlT);if(depShow){depShow=false;render()}}
