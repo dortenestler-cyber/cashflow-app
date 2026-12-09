@@ -204,6 +204,13 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
    else if(!fs.existsSync(f)){fail++;console.log('FEHLER  [Snapshot] tools/snapshot.json fehlt – mit --update-snapshot anlegen')}
    else{const old=fs.readFileSync(f,'utf8');if(old!==cur){const a=old.split('\n'),b=cur.split('\n'),d=[];for(let i=0;i<Math.max(a.length,b.length)&&d.length<8;i++)if(a[i]!==b[i])d.push('  Z'+(i+1)+': '+(a[i]||'').trim()+'  →  '+(b[i]||'').trim());fail++;console.log('FEHLER  [Snapshot der Kennzahlen weicht ab] bewusst? dann --update-snapshot\n'+d.join('\n'))}}
    await ctx.close()}
+  /* v622: eine Auswahl für Fälligkeiten (recOpen): pausiert, übersprungen und gebucht zählen nirgends als „kommt noch“ (Penny, Erinnerungen, virtuelle Zeilen, Prognose, Puffer) */
+  await REG('recOpen: pausierte, übersprungene und gebuchte Wiederkehrende zählen nicht als offen (v622)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')},P=period(0),k=pkey(P),r=S.rec.find(x=>x.id=='fr1');
+    if(!recOpen(P).some(x=>x.r.id=='fr1'))o.push('offene fehlt');const n=(f)=>f().filter?f().filter(x=>(x.rid||(x.r&&x.r.id))=='fr1').length:0;
+    r.skip=[k];if(recOpen(P).some(x=>x.r.id=='fr1'))o.push('übersprungene offen');if(recVirt(0,9e15).some(x=>x.rid=='fr1'&&x.pk==k))o.push('virtuelle Zeile trotz Überspringen');if(planned(F.an,0,true).some(x=>x.rid=='fr1'))o.push('planned trotz Überspringen');
+    r.skip=[];r.paused=true;if(recOpen(P).some(x=>x.r.id=='fr1')||recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('pausierte offen');r.paused=false;
+    S.exp.push({id:'bk',type:'out',b:F.an,a:100,t:Date.now()-1e3,rid:'fr1',pk:k,n:'Miete'});if(recOpen(P).some(x=>x.r.id=='fr1'))o.push('gebuchte offen');if(!recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('all=true muss gebuchte zeigen');
+    return o.join('; ')})()`);
   /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
   for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
     const f=fcRec(an,0,true),net=r2(f.out-f.inn),po=r2(pufOpen().sum);

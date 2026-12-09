@@ -105,6 +105,8 @@ function recView(r,p){const k=pkey(p),o=(S.monthOv||{})[k],base=r.a;let a=r.a,ki
   else{const pn=S.planNext;if(pn&&k>=pn.pk){let v=pn.r&&pn.r[r.id]!=null?pn.r[r.id]:null;src='r';if(v==null&&pn.b){const pa=pufAcc();Object.entries(pn.b).forEach(([b,x])=>{if(r.type=='tr'&&pa&&r.b==pa.n&&r.to==b&&(r.every||1)==1){v=x;src='b:'+b}})}if(v!=null){a=v;kind='next';lab='ab '+String(pn.label||'').split(' ')[0]}}}
   if(!kind&&r.hist&&r.hist.length>1){const L=r.hist[r.hist.length-1],pv=r.hist[r.hist.length-2];if(L.ab&&pv.a!==L.a&&L.ab>=ymd(p.s.getTime())&&L.ab<ymd(p.e.getTime()))return{a,base:pv.a,d:a-pv.a,kind:'new',lab:'neu seit '+new Date(L.ab+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+'.'}}
   if(!kind||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
+/* v621: EINE Auswahl der Fälligkeiten eines Monats: nicht pausiert, fällig, nicht übersprungen, (ohne all) noch nicht gebucht. Gibt [{r,d}] zurück. Alle Ansichten nutzen das statt eigener recDue-Schleifen. */
+function recOpen(P,all){const k=pkey(P),L=[];(S.rec||[]).forEach(r=>{if(r.paused||(r.skip||[]).includes(k))return;const d=recDue(r,P);if(!d)return;if(!all&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({r,d})});return L}
 const recA=(r,p)=>recView(r,p).a,adjOf=(r,p)=>{const v=recView(r,p);return v.kind?v:null};
 const eurS=v=>Math.abs(v%1)<.005?eur0(v):eur(v);
 const adjTag=e=>{const v=e&&e.adj;return v?`<span class="adjb">${I('pen',10)} angepasst · ${esc(v.lab||'')} · ${v.d>0?'+':'−'}${eurS(Math.abs(v.d))} (statt ${eurS(v.base)})</span>`:''};
