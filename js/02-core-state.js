@@ -227,6 +227,7 @@ function calc(b,off=0){const p=period(off),L=S.exp.filter(e=>inP(e,p)&&!isPlan(e
   const stk=isStock(b);const fw=fundWait(p,b);let carry=0;if(stk){if(p.s.getTime()>S.since)carry=calc(b,off-1).rest}else if((isCarry(acc(b))||fw)&&p.s.getTime()>S.since)carry=Math.max(calc(b,off-1).rest,0);const sa=acc(b),st=(sa.start&&sa.startT===p.s.getTime())?sa.start:0;
   const total=(fw?0:budFor(b,p))+inc+trI+carry+st,used=out+trO,rest=total-used,tag=stk?0:p.left?Math.max(rest,0)/(fw?Math.min(fundLeft(p,b),p.left):p.left):0;
   return{p,stock:stk,list:L.filter(e=>e.b==b||e.to==b),out,inc,trO,trI,carry,st,total,used,rest,tag,woche:stk?0:Math.min(tag*7,Math.max(rest,0)),pct:stk?0:total?used/total:0}}
+const isSinkN=n=>!!n&&(isStock(n)||/^sinking/i.test(n))/* v625: auch Sinking als Art „Konto“ (isStock ist dann false) */;
 function isStock(b){if(!b||isK(b))return false;const a=S.accts.find(x=>x.n==b);return a&&a.stufe?a.stufe=='sparen':/sinking/i.test(b)}
 const zone=p=>p<.6?'var(--ok)':p<.85?'var(--warn)':'var(--bad)';
 /* budget state: ok, über Plan (more used than the plan allows by today), aufgebraucht (nothing left) */
