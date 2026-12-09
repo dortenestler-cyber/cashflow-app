@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.41.2 (Build 630, 09.12.): Vermögen einblenden jetzt 5 statt 3 pro Tag (Standard, Bestand mit 3 wird einmalig auf 5 gehoben; Einstellung 1–5 bleibt, Änderung ab morgen). Regressionstest angepasst.
 Patch 1.39.4 (Build 626, 09.12.): Buchungsseite – Sinking-Funds-Buchungen (auch Umbuchungen von/zu Sinking) stehen nicht mehr in der Liste (Wahl Nutzerin per Karte), nur noch bei Filter auf Sinking; Kopf wie 1.39.3. Regressionstest, Snapshot erneuert.
 Patch 1.39.3 (Build 625, 09.12.): Bug – Sinking Funds fehlte weiter im Kopf der Buchungsseite, weil Sinking mit Art „Konto“ (Zinsen, `sinkFix3`) für `isStock` false ist; neuer Helfer `isSinkN` (isStock oder Name „Sinking…“) in `skE` und im Filter. Umbuchungen in den Sinking zählen nicht mehr als Gespart. Regressionstest mit Art „Konto“, Snapshot aktualisiert.
 Patch 1.39.2 (Build 623, 09.12.): Buchungsseite – Sinking Funds (Bestand) geht nicht mehr in Kopfrechnung (Rein/Raus/Geplant/übrig) und „Ausgaben nach Kategorie“ ein (`skE` in `viewList`); Buchungen bleiben in der Liste. Umbuchungen in den Sinking zählen weiter als Gespart. Regressionstest.
