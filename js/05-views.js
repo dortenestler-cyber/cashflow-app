@@ -374,7 +374,7 @@ function lineChart({series,n,labels,refs=[],h=170,w=chWb(),top,tipLab,tips,marks
     if(s.area)g+=`<path d="${d} L${P[P.length-1][0].toFixed(1)} ${sy(Math.max(0,mn)).toFixed(1)} L${P[0][0].toFixed(1)} ${sy(Math.max(0,mn)).toFixed(1)}Z" fill="${s.col}" opacity=".16"/>`;
     g+=`<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.w||2.2}" stroke-linejoin="round" stroke-linecap="round" ${s.dash?`stroke-dasharray="${s.dash}"`:''} opacity="${s.op||1}"/>`;
     if(s.dot){const L=P[P.length-1];g+=`<circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="4" fill="${s.col}" stroke="var(--card)" stroke-width="2"/>`}});
-  (marks||[]).forEach(m=>{const cx=sx(m.i),cy=sy(m.v);g+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${m.r||5}" fill="${m.col}" stroke="var(--card)" stroke-width="2"/>`;if(m.n>1)g+=`<text x="${cx.toFixed(1)}" y="${(cy-9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" style="fill:${m.col}">${m.n}</text>`});
+  (marks||[]).forEach(m=>{const cx=sx(m.i),cy=sy(m.v);g+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${m.r||5}" fill="${m.col}" stroke="var(--card)" stroke-width="2"/>`;if(m.lab){const tw=m.lab.length*5.3+10,left=cx+tw>W-4,bx=left?cx-tw-4:cx+5,by=cy+(m.dy||-20);g+=`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${tw.toFixed(1)}" height="15" rx="7.5" fill="${m.col}"/><text x="${(bx+5).toFixed(1)}" y="${(by+10.5).toFixed(1)}" font-size="9.5" font-weight="600" fill="#fff">${esc(m.lab)}</text>`}else if(m.n>1)g+=`<text x="${cx.toFixed(1)}" y="${(cy-9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" style="fill:${m.col}">${m.n}</text>`});
   axLabels(labels.map(l=>({...l,x:sx(l.i),a:n>1&&l.i==0?'start':n>1&&l.i==n-1?'end':'middle'})),H-6,0,W).forEach(l=>g+=`<text x="${l.x.toFixed(1)}" y="${H-6}" text-anchor="${l.a}" font-size="11" style="fill:${l.on?'var(--fg)':'var(--muted)'}" font-weight="${l.on?700:400}">${l.t}</text>`);
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||''),named=series.filter(s=>s.name),main=series.find(s=>s.dot||s.area)||series[series.length-1];
   const tp=tips||Array.from({length:n},(_,i)=>{const rows=(named.length?named:[main]).filter(s=>s.pts[i]!=null).map(s=>tcRow(s.name||'',s.pts[i],named.length>1?s.col:''));return rows.length?tcHead(TL(i))+rows.join('')+(tipAdd?tipAdd(i)||'':''):null});
@@ -425,26 +425,32 @@ function pmModel(o){const P=period(o),n=P.len,D=864e5,now=Date.now(),s=P.s.getTi
   const sum=Array.from({length:n},(_,i)=>rows.reduce((x,r)=>x+r.vals[i],0)),bk=Array.from({length:n},()=>[]);
   fut.forEach(e=>{if(e.t<s||!rows.some(r=>r.k&&pmF(e,r.n)))return;const i=Math.floor((e.t-s)/D);if(i>=0&&i<n&&i>ti)bk[i].push(e)});
   return{P,n,ti,rows,sum,bk,s}}
+function pmEvents(M){const{n,ti,rows,sum,bk,s}=M,out=[];
+  bk.forEach((L,i)=>L.forEach(e=>{const x=rows.filter(r=>r.k).reduce((z,r)=>z+pmF(e,r.n),0);if(Math.abs(x)>=100)out.push({i,x,e})}));
+  const top=out.sort((a,b)=>Math.abs(b.x)-Math.abs(a.x)).slice(0,3).sort((a,b)=>a.i-b.i),short=(t,m)=>t.length>m?t.slice(0,m-1)+'…':t;
+  return top.map((o,j)=>{const d=new Date(s+o.i*864e5),nm=short(o.e.n||o.e.c||'Umbuchung',12),a=Math.round(Math.abs(o.x)).toLocaleString('de-DE');
+    return{i:o.i,v:sum[o.i],col:o.x>=0?'var(--ok)':'var(--bad)',r:4,lab:`${d.getDate()}.${d.getMonth()+1}. ${nm} ${o.x>=0?'+':'−'}${a}`,dy:j%2?12:-20}})}
+function pmBud(r,M){const{n,ti}=M,v=r.vals;if(ti>=0&&ti<n-1)return v[ti]>=1?{b:v[ti],d:v[ti]/(n-1-ti),now:1}:null;const d=(v[0]-v[n-1])/Math.max(n-1,1);return d>0?{b:v[0]+d,d,now:0}:null}
 function monthEndLeft(){const P=period(0),R=pmRows(),fut=S.exp.filter(e=>isPlan(e)&&!e.tpl&&!isCorrE(e)&&e.t<P.e.getTime()).concat(recVirt(Date.now(),P.e.getTime()).filter(e=>!isCorrE(e))),r2=v=>Math.round(v*100)/100;
   let kon=0,bud=0,D=0,pin=0,psp=0;
   R.forEach(a=>{const n=a.n,k=isK(n);(k?kon+=calc(n).rest:bud+=calc(n).rest);fut.forEach(e=>{const d=k?pmF(e,n):-pmU(e,n);if(!d)return;D+=d;if(e.type=='in'&&d>0)pin+=d;else if(isSpar(e)&&d<0)psp-=d})});
   const now=kon+bud;return{kon:r2(kon),bud:r2(bud),now:r2(now),in:r2(pin),sp:r2(psp),out:r2(pin-psp-D),end:r2(now+D)}}
 function meHtml(){try{const M=monthEndLeft();return `<div class="lh-sub" style="cursor:default"><span style="flex:none">Am Monatsende noch da</span><b class="${M.end<0?'out':''}" style="margin-left:auto">${eur0(M.end)}</b></div><div class="note" style="padding:0 4px 8px">Heute ${eur0(M.now)} (Konten ${eur0(M.kon)} + Budgets ${eur0(M.bud)})${M.in?` + ${eur0(M.in)} geplant rein`:''}${M.out?` − ${eur0(M.out)} geplant raus`:''}${M.sp?` − ${eur0(M.sp)} ins Vermögen`:''}. Ohne Vermögen, Depot, Rücklagen und Sinking Funds.</div>`}catch(e){return ''}}
-function pmChartH(){const o=pmO=Math.max(0,Math.min(12,pmO)),M=pmModel(o),{P,n,ti,rows,sum,bk,s}=M,D=864e5;if(!rows.length)return '';
+function pmChartH(){let bd;const o=pmO=Math.max(0,Math.min(12,pmO)),M=pmModel(o),{P,n,ti,rows,sum,bk,s}=M,D=864e5;if(!rows.length)return '';
   const dl=i=>new Date(s+i*D),f=i=>dl(i).getDate()+'.'+(dl(i).getMonth()+1)+'.',lab=P.m.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
   let mi=0;sum.forEach((v,i)=>{if(v<sum[mi])mi=i});
-  const ser=[];if(pmAcc)rows.forEach(r=>ser.push({pts:r.vals,col:r.col,w:1.4,op:.7}));
+  const ser=[];if(pmAcc){rows.filter(r=>r.k).forEach(r=>ser.push({pts:r.vals,col:r.col,w:1.6,op:.8}));const bs=rows.filter(r=>!r.k);if(bs.length)ser.push({pts:sum.map((_,i)=>bs.reduce((z,r)=>z+r.vals[i],0)),col:'var(--accent,var(--ok))',w:1,dash:'2 3',area:true,op:.7})}
   if(ti>=0)ser.push({pts:sum.map((v,i)=>i<=ti?v:null),col:'var(--accent,var(--ok))',w:2.4});
   ser.push({pts:sum.map((v,i)=>i>=Math.max(ti,0)?v:null),col:'var(--accent,var(--ok))',w:2.2,dash:'5 4',op:ti>=0?.8:1});
   const sg=e=>{const x=rows.filter(r=>r.k).reduce((z,r)=>z+pmF(e,r.n),0);return (x>=0?'+':'−')+eur(Math.abs(x))};
   const tips=sum.map((v,i)=>tcHead(dl(i).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}))+tcRow(i<=ti?'Stand':'Prognose',v)+(pmAcc?rows.map(r=>tcRow(SHORT[r.n]||r.n,r.vals[i],r.col,WH(r.n))).join(''):'')+bk[i].map(e=>tcRow(e.n||e.c||'Umbuchung',sg(e))).join(''));
-  const marks=bk.map((L,i)=>L.length?{i,v:sum[i],col:'var(--accent,var(--ok))',n:L.length,r:3.5}:null).filter(Boolean);
+  const marks=bk.map((L,i)=>L.length?{i,v:sum[i],col:'var(--accent,var(--ok))',r:3}:null).filter(Boolean).concat(pmEvents(M));
   const labels=[{i:0,t:f(0)},...(ti>0&&ti<n-1?[{i:ti,t:'heute',on:true}]:[]),{i:n-1,t:f(n-1)}];
   const ch=lineChart({series:ser,n,labels,h:170,fit:true,tips,marks});
   return `<div class="sec pm-ch"><div class="pm-nav"><button data-pmd="-1" ${o==0?'disabled':''} aria-label="Vormonat">‹</button><button class="pm-m" data-pmt="1" aria-label="Zurück zum aktuellen Monat">${lab}</button><button data-pmd="1" ${o>=12?'disabled':''} aria-label="Nächster Monat">›</button></div>
    <div class="pm-k"><span>Start<b>${eur0(sum[0])}</b></span><span>Tiefster Stand<b class="${sum[mi]<0?'out':''}">${eur0(sum[mi])}</b><small>${f(mi)}</small></span><span>Monatsende<b class="${sum[n-1]<0?'out':''}">${eur0(sum[n-1])}</b></span></div>
-   <div class="chartbox">${ch}<div class="hb-leg">${ti>=0?'<span><i class="l"></i>Stand</span>':''}<span><i class="g"></i>Prognose</span><label class="pm-sw" for="pmAcc">Je Konto <input id="pmAcc" type="checkbox" class="switch" ${pmAcc?'checked':''}></label></div>
-   ${pmAcc?`<div class="dlg">${rows.map(r=>`<span class="dlg-i"><i style="background:${r.col}"></i><span>${esc(SHORT[r.n]||r.n)}</span><b>${WH(r.n)?MASK:eur0(r.vals[n-1])}</b><small>Monatsende</small>${!r.k&&o==0&&!WH(r.n)&&ti>=0&&r.vals[ti]>=1?`<small>davon unverbraucht: ${eur0(r.vals[ti])}</small>`:''}</span>`).join('')}</div>`:''}</div>
+   <div class="chartbox">${ch}<div class="hb-leg">${ti>=0?'<span><i class="l"></i>Stand</span>':''}<span><i class="g"></i>Prognose</span>${pmAcc&&rows.some(r=>!r.k)?'<span>Band: Budgets frei</span>':''}<label class="pm-sw" for="pmAcc">Je Konto <input id="pmAcc" type="checkbox" class="switch" ${pmAcc?'checked':''}></label></div>
+   ${pmAcc?`<div class="dlg">${rows.map(r=>`<span class="dlg-i"><i style="background:${r.col}"></i><span>${esc(SHORT[r.n]||r.n)}</span>${(bd=r.k?null:pmBud(r,M))?`<b>${WH(r.n)?MASK:eur0(bd.b)}</b><small>${bd.now?'noch frei':'Budget'} · ${WH(r.n)?MASK:eur0(bd.d)}/Tag</small>`:`<b>${WH(r.n)?MASK:eur0(r.vals[n-1])}</b><small>Monatsende</small>`}</span>`).join('')}</div>`:''}</div>
    <div class="note" style="padding:4px 4px 0">Alle Konten und Budgets ohne Sparen, Rücklagen und Vermögen. Prognose aus geplanten Buchungen, Budgets gleichmäßig auf die Tage verteilt.</div></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pmd],[data-pmt]');if(!t||t.disabled)return;pmO=t.dataset.pmt?0:pmO+(+t.dataset.pmd);render()});
 document.addEventListener('change',e=>{if(!e.target||e.target.id!='pmAcc')return;pmAcc=e.target.checked;try{localStorage.setItem('cf_pmAcc',pmAcc?'1':'0')}catch(x){}render()});
