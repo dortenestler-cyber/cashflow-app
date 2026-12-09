@@ -230,6 +230,16 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const P=period(0),T=todayFree(),tot=TOTM.reduce((s,b)=>s+calc(b).rest,0),want=r2(tot-T.plan+T.rf),LA=expV(P.s.getTime(),P.e.getTime()).filter(e=>inP(e,P)&&!isPlan(e)),N=bkFree(LA,0);
     if(N.free!==want)o.push('Kopf '+N.free+' ≠ Heute '+want);if(N.inc!==r2(flowSum(LA).inc-N.sale))o.push('Einnahmen enthalten Verkäufe');if(!(N.sale>=0))o.push('Verkäufe fehlen');
     return o.join('; ')})()`);
+  await REG('Ladeübersicht: km je Monat aus Ständen, ohne Monatsstand gleichmäßig auf Tage geschätzt und als geschätzt markiert (v631)','2026-12-09T12:00',`(()=>{const o=[],M=(m)=>({s:new Date(2026,m,1).getTime(),e:new Date(2026,m+1,1).getTime()}),ms=[M(0),M(1),M(2),M(3)];
+    let K=kmMon([{t:ms[0].s,km:1000},{t:ms[3].s,km:10000}],ms);if(!K[0].ok||!K[0].est||Math.abs(K[0].km-3100)>5)o.push('Jan '+JSON.stringify(K[0]));if(Math.abs(K[1].km-2800)>5)o.push('Feb '+K[1].km);if(K[3].ok)o.push('Monat nach letztem Stand darf nicht zählen');
+    K=kmMon([{t:ms[0].s,km:1000},{t:ms[1].s,km:1900},{t:ms[2].s,km:2600}],ms);if(K[0].est||K[1].est||Math.abs(K[0].km-900)>1||Math.abs(K[1].km-700)>1)o.push('Monatsstände '+JSON.stringify(K));
+    return o.join('; ')})()`);
+  await REG('kWh: Punkt ohne Komma ist Dezimalpunkt (109.683 = 109,683), unplausible kWh direkt korrigierbar auch historisch (v631)','2026-12-09T12:00',`(()=>{const o=[],O=S.exp,OS=S.sam,b=BUDG[0];
+    if(kwNum('109.683')!==109.683||kwNum('1.234,5')!==1234.5||kwNum('32,5')!==32.5)o.push('kwNum');
+    const id=uid();S.sam=[{id:'p1',n:'Anbieter',b,c:'Laden',day:20,hist:[{ym:'2026-02',a:50,kwh:109683}]}];S.exp=[{id,type:'out',b,c:'Laden',a:20,n:'Ladung',t:new Date(2026,10,3,12).getTime(),kwh:50000}];
+    const U=ladeUnits(0,9e15).filter(u=>u.bad);if(U.length!==2||U.some(u=>!u.ref))o.push('bad/ref '+U.length);
+    U.forEach(u=>badFix(u.ref,109.683));if(S.sam[0].hist[0].kwh!==109.683||S.exp[0].kwh!==109.683)o.push('badFix');
+    S.exp=O;S.sam=OS;return o.join('; ')})()`);
   /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
   for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
     const f=fcRec(an,0,true),net=r2(f.out-f.inn),po=r2(pufOpen().sum);
