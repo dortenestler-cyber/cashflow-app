@@ -4,7 +4,7 @@ const debtRe=m=>{try{return new RegExp(m||'^$','i')}catch(e){return new RegExp(S
 function debtRec(d){const R=S.rec||[];let r=d.rid&&R.find(x=>x.id==d.rid);if(!r&&d.match){const re=debtRe(d.match);r=R.find(x=>x.type!='in'&&!x.abo&&re.test(x.n||''))}return r||null}
 const debtRate=d=>{const r=debtRec(d);return r&&!r.paused?r.a:(d.rate||0)};
 function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(d.start+'T00:00').getTime(),re=debtRe(d.match);
-  const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!e.corr&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
+  const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
   const rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
   const off0=paid>0?first:0,last=new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
   const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;
@@ -41,7 +41,7 @@ function fixGuard(){const pa=pufAcc();if(!pa)return null;const n=pa.n,ev=[],now0
   ev.sort((x,y)=>dayStart(x.d)-dayStart(y.d)||y.a-x.a);const bal0=calc(n).rest;let bal=bal0,min=bal,at=null;const run=[];ev.forEach(x=>{bal+=x.a;run.push([x,bal]);if(bal<min){min=bal;at=x}});
   return at&&min<50?{n,min,at,bal0,run:run.filter(([x])=>x.d<=at.d),big:ev.filter(x=>x.a<0&&dayStart(x.d)==dayStart(at.d))}:null}
 function fixLike(e){if(isRecE(e))return true;const k=subKey(e.n||'');if(!k||k.length<2)return false;const c=fixLike.c&&fixLike.k===DV?fixLike.c:(fixLike.k=DV,fixLike.c={});const ck=k+'|'+Math.round(e.a)+'|'+Math.floor(e.t/(28*864e5));if(ck in c)return c[ck];
-  let hit=0;const ps=[-1,-2,-3,-4].map(o=>period(o));const cur=ps.findIndex(p=>inP(e,p));ps.forEach((p,i)=>{if(i===cur)return;if(S.exp.some(x=>x.id!==e.id&&x.type=='out'&&!x.corr&&!isPlan(x)&&inP(x,p)&&subKey(x.n||'')==k&&Math.abs(x.a-e.a)<=Math.max(5,e.a*.1)))hit++});return c[ck]=hit>=3}
+  let hit=0;const ps=[-1,-2,-3,-4].map(o=>period(o));const cur=ps.findIndex(p=>inP(e,p));ps.forEach((p,i)=>{if(i===cur)return;if(S.exp.some(x=>x.id!==e.id&&x.type=='out'&&!isCorrE(x)&&!isPlan(x)&&inP(x,p)&&subKey(x.n||'')==k&&Math.abs(x.a-e.a)<=Math.max(5,e.a*.1)))hit++});return c[ck]=hit>=3}
 function catFixAuto(c){const k=DV;if(catFixAuto.k!==k){catFixAuto.k=k;catFixAuto.c={}}if(c in catFixAuto.c)return catFixAuto.c[c];const ps=[-1,-2,-3].map(o=>period(o));let f=0,a=0;S.exp.forEach(e=>{if(e.type!='out'||e.corr||isPlan(e)||(e.c||'Sonstiges')!=c||!ps.some(p=>inP(e,p)))return;a+=e.a;if(fixLike(e))f+=e.a});return catFixAuto.c[c]=a>0&&f/a>=.8}
 function catFix(c){c=c||'Sonstiges';const v=(S.fixCat||{})[c];return v===undefined?catFixAuto(c):!!v}
 const catNorm=c=>!!(S.normCat||{})[c||'Sonstiges'];
@@ -105,8 +105,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='620 (09.12.)';
-const REL='1.38',REL_B=618;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='621 (09.12.)';
+const REL='1.39',REL_B=621;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -247,7 +247,7 @@ const aRow=e=>`<button class="arow" data-aex="${e.id}"><span class="arow-t"><b>$
 function aList(L,max=25){return `<div class="alist">${L.slice(0,max).map(aRow).join('')}</div>${L.length>max?`<div class="a-s">… und ${L.length-max} weitere. Grenze die Suche ein, z. B. mit einem Monat oder Konto.</div>`:''}`}
 /* ---------- Assistent: feste Antworten für die Vorschlags-Fragen ---------- */
 function asstExtra(l){const P=period(0),PP=period(-1),D=864e5,td=new Date();td.setHours(0,0,0,0);const T=td.getTime();
-  const outE=(p,f)=>S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!e.corr&&inP(e,p)&&(!f||f(e)));const sum=L=>L.reduce((s,e)=>s+e.a,0);
+  const outE=(p,f)=>S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&inP(e,p)&&(!f||f(e)));const sum=L=>L.reduce((s,e)=>s+e.a,0);
   {const m=/^wo (finde ich|find ich|ist|sind|steht|stehen|kann ich|gibt es|hab ich|habe ich)\s+(.*)$/.exec(l);if(m&&typeof fFind=='function'){const q=m[2].replace(/\b(die|der|das|den|dem|meine?[nrms]?|ein|eine|einen|jetzt|denn|noch|hier|in der app|eintragen|sehen|anlegen|ändern|finden)\b/g,' ').trim(),F=fFind(q).slice(0,4);
     if(F.length)return{h:`<p>${F.length==1?'Das findest du hier:':'Das kommt infrage:'}</p><div class="group">${F.map(fCell).join('')}</div>`}}}
   const row=(a,b,c)=>`<div class="srow"><div class="srow-h"><span>${a}</span><span></span><b>${b}</b></div>${c?`<div class="a-s" style="font-size:12px">${c}</div>`:''}</div>`;

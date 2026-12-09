@@ -721,7 +721,7 @@ function vaultChart(S0,V,show){if(S0.length<2)return '';const W=chW(),H=innerWid
   const zOn=!vOff.__zins&&S0.some(x=>x.z>0.004);
   /* Prognose: täglich weiterrechnen ab heute. Geplante Buchungen und wiederkehrende Umbuchungen (auch Sparplan-Raten) kommen dazu, auf den Stand wird weiter verzinst. Horizont einstellbar (S.vaultHz, Standard 12 Monate). */
   const lastS=S0[S0.length-1],hzM=[3,6,12,24,60].includes(+S.vaultHz)?+S.vaultHz:12,hz=Math.round(hzM*365/12),FP=[];
-  if(zOn&&V.some(n=>rateNow(n))){const end=lastS.t+hz*864e5,bal=lastS.per.slice(),ev=S.exp.concat(recVirt(lastS.t,end,hzM+2)).filter(e=>e.t>lastS.t&&e.t<end&&!e.corr).sort((a,b)=>a.t-b.t),rt=V.map(n=>rateNow(n)||0);let zc=lastS.z,k=0,dp=0;
+  if(zOn&&V.some(n=>rateNow(n))){const end=lastS.t+hz*864e5,bal=lastS.per.slice(),ev=S.exp.concat(recVirt(lastS.t,end,hzM+2)).filter(e=>e.t>lastS.t&&e.t<end&&!isCorrE(e)).sort((a,b)=>a.t-b.t),rt=V.map(n=>rateNow(n)||0);let zc=lastS.z,k=0,dp=0;
     for(let d=1;d<=hz;d++){const te=lastS.t+d*864e5;
       while(k<ev.length&&ev[k].t<te){const e=ev[k++],ix=V.indexOf(e.b),it=V.indexOf(e.to);if(e.type=='in'){if(ix>=0){bal[ix]+=e.a;dp+=e.a}}else if(e.type=='tr'||e.type=='out'){if(e.type=='tr'&&it>=0){bal[it]+=e.a;dp+=e.a}if(ix>=0){const m=e.a+(e.type=='out'?(typeof ruA=='function'?ruA(e):0):0);bal[ix]-=m;dp-=m}}}
       bal.forEach((b,x)=>{if(b>0&&rt[x]){const g=b*rt[x]/36500;bal[x]+=g;zc+=g}});

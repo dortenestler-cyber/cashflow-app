@@ -93,7 +93,7 @@ const save=()=>{DV++;clearTimeout(svT);svT=setTimeout(saveNow,250);try{pushSoon(
 addEventListener('pagehide',()=>{if(svT)saveNow()});/* Ein Ablauf beim Verlassen/Zurückkehren: onHide/onShow sammeln, ein Listener ruft alles in Reihenfolge auf (PIN-Sperre zuerst) */const VISH={show:[],hide:[]},onShow=f=>VISH.show.push(f),onHide=f=>VISH.hide.push(f);document.addEventListener('visibilitychange',()=>{const L=document.visibilityState==='hidden'?VISH.hide:VISH.show;L.forEach(f=>{try{f()}catch(e){console.warn(e)}})});onHide(()=>{if(svT)saveNow()});
 
 /* recurring entries become real bookings once due */
-function recAnc(r){if((r.every||1)<=1)return '';if(r.anc)return r.anc;const L=(S.exp||[]).filter(e=>e.rid==r.id&&!e.corr);const t=L.length?Math.min(...L.map(e=>e.t)):Date.now(),d=new Date(t);r.anc=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';try{save()}catch(e){}return r.anc}
+function recAnc(r){if((r.every||1)<=1)return '';if(r.anc)return r.anc;const L=(S.exp||[]).filter(e=>e.rid==r.id&&!isCorrE(e));const t=L.length?Math.min(...L.map(e=>e.t)):Date.now(),d=new Date(t);r.anc=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';try{save()}catch(e){}return r.anc}
 function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),12),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
   for(let i=0;i<3;i++){const d=mk(p.s.getFullYear(),p.s.getMonth()+i);if(d<p.s)continue;if(d>=p.e)break;if(s){if(d<s)continue;const md=(d.getFullYear()-s.getFullYear())*12+d.getMonth()-s.getMonth();if(ev>1&&md%ev!==0)continue}
     if(en&&d>en)return null;return recWD(r,d,p)}return null}
@@ -134,14 +134,8 @@ function closeMonths(){if(!S.rollTo||!ALL.includes(S.rollTo))return;const done=[
 function restPropDo(i,take){const x=(S.restProp||[])[i];if(!x)return;if(take){const sn=snap();x.items.forEach(([b,v])=>{if(ALL.includes(b)&&ALL.includes(x.to))S.exp.push({id:uid(),type:'tr',b,to:x.to,c:'',a:v,n:'Monatsabschluss',t:x.t,roll:true,closeOf:x.pk})});
   S.restProp.splice(i,1);save();render();tell(eur(x.items.reduce((s,y)=>s+y[1],0))+' nach '+(SHORT[x.to]||x.to)+' umgebucht.',()=>{restore(sn);render()})}else{S.restProp.splice(i,1);save();render();tell('Vorschlag verworfen. Das Restgeld bleibt, wo es ist.')}}
 const pufAcc=()=>S.accts.find(a=>a.rolle=='eingang');
-function pufOpen(){const a=pufAcc();if(!a)return{list:[],sum:0};const P=period(0),k=pkey(P),L=[];
-  (S.rec||[]).forEach(r=>{if(r.paused||r.b!=a.n||r.type=='in')return;const d=recDue(r,P);if(!d||(r.skip||[]).includes(k))return;if(S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({n:r.n,a:r.a,d})});
-  S.exp.forEach(e=>{if(e.b==a.n&&isPlan(e)&&inP(e,P)&&(e.type=='out'||e.type=='tr')&&!L.some(x=>x.n==e.n&&Math.abs(x.a-e.a)<.01))L.push({n:e.n||e.c,a:e.a,d:new Date(e.t)})});
-  /* Eingänge (v620): geplante Zahlungseingänge und Umbuchungen auf das Konto, offene Rückzahlungen, nicht gebuchte wiederkehrende Eingänge */
-  (S.rec||[]).forEach(r=>{if(r.paused||r.b!=a.n||r.type!='in')return;const d=recDue(r,P);if(!d||(r.skip||[]).includes(k))return;if(S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({n:r.n,a:r.a,d,in:true})});
-  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,P)||e.rf)return;if((e.type=='in'&&e.b==a.n)||(e.type=='tr'&&e.to==a.n&&e.b!=a.n))L.push({n:e.n||e.c||'Eingang',a:e.a,d:new Date(e.t),in:true})});
-  try{rfForAcc(a.n,P).forEach(e=>L.push({n:'Rückzahlung '+(e.n||e.c||''),a:+(e.rf.a||e.a)||0,d:new Date(e.rf.due+'T12:00'),in:true}))}catch(x){}
-  const t0=new Date();t0.setHours(0,0,0,0);const F=L.filter(x=>x.d>=t0);
+function pufOpen(){const a=pufAcc();if(!a)return{list:[],sum:0};/* v621: Puffer-Liste = planned() ab heute, keine eigene Rechnung mehr */
+  const t0=new Date();t0.setHours(0,0,0,0);const F=planned(a.n,0,true).filter(x=>x.d>=t0).map(x=>({n:x.n,a:x.a,d:x.d,in:x.dir=='in'}));
   F.sort((x,y)=>x.d-y.d);return{list:F,sum:F.reduce((s,x)=>s+(x.in?-x.a:x.a),0)}}
 const pufBal=()=>{const a=pufAcc();return a?calc(a.n).rest:0};
 const pufZiel=()=>(+S.pufZiel>0?+S.pufZiel:1000);
@@ -172,13 +166,36 @@ const isCarry=a=>!!a&&a.rest=='bleibt',isRoll=a=>!!a&&a.rest=='umbuchen',isVerm=
 function setSperre(a,art,on){if(on){a.sperre=Object.assign({},a.sperre&&a.sperre.art==art?a.sperre:{},{art});delete a.sperre.frei}else if(a.sperre&&a.sperre.art==art)delete a.sperre}
 const inP=(e,p)=>e.t>=p.s.getTime()&&e.t<p.e.getTime();
 let NOWT=Date.now();const isPlan=e=>e.t>Date.now();
-const isSpar=e=>!!e&&e.type=='tr'&&!e.alloc&&!!e.to&&e.b!=e.to&&!e.corr&&(isVerm(acc(e.to))||isStock(e.to))&&!(isVerm(acc(e.b))||isStock(e.b));
-const isSparIn=e=>!!e&&e.type=='in'&&!e.corr&&isVerm(acc(e.b));
+/* v621: zentrale Klassifizierung einer Buchung – Ansichten fragen hier, filtern nie selbst (CLAUDE.md „Neue Buchungsart“) */
+const isCorrE=e=>{if(e.corr||e.c=='Korrektur')return true;const n=e.n;return !!n&&n.length>12&&n.length<24&&n.trim().toLowerCase()=='kontoabgleich'};/* v608: Kontoabgleich/Korrektur nie als Ausgabe */
+/* v621 (Etappe 4): Felder (FELDER; Versionszähler der Migrationen ist SCHEMA oben) – eine Stelle, die sagt, welche Felder eine Buchung (exp) und eine Wiederkehrende (rec) haben dürfen.
+   Neues Feld: hier eintragen (Typ s=Text, n=Zahl, b=Wahr/Falsch, o=Objekt, a=Liste; ?=optional) und bei Bedarf Migration in ensureFlags(). invChecks() prüft damit die Daten beim Start und im Selbsttest. */
+const FELDER={exp:{id:'s',type:'s',b:'s',to:'s?',a:'n',t:'n',c:'s?',n:'s?',corr:'b?',rid:'s?',pk:'s?',rf:'o?',rfOf:'s?',proj:'s?',alloc:'b?',adj:'o?',mv:'b?',rlp:'s?',rlc:'s?',kwh:'n?',km:'n?',img:'s?',doc:'s?',ctr:'o?',art:'s?',zp:'o?'},
+ rec:{id:'s',type:'s',b:'s',to:'s?',a:'n',day:'n',every:'n?',start:'s?',end:'s?',paused:'b?',skip:'a?',n:'s?',c:'s?',hist:'a?',anc:'s?'}};
+const TYPES=['in','out','tr'];
+function invChecks(){const R=[],names=new Set((S.accts||[]).map(a=>a.n)),fin=v=>typeof v=='number'&&isFinite(v),add=(regel,list,warn)=>{if(list.length)R.push({regel,msg:list.length+'× · z. B. '+list.slice(0,3).join(', '),warn:!!warn})};
+  const chk=(L,kind,sch)=>{const ids=new Set(),dup=[],bad=[],unk=[],typ=[];(L||[]).forEach(e=>{if(!e||typeof e!='object'){bad.push('leerer Eintrag');return}const lab=(e.n||e.c||e.id||'?')+'';
+    if(ids.has(e.id))dup.push(lab);else if(e.id!=null)ids.add(e.id);
+    if(!TYPES.includes(e.type))typ.push(lab+' ('+e.type+')');
+    if(!fin(e.a))bad.push(lab+' Betrag');if(kind=='exp'&&!fin(e.t))bad.push(lab+' Datum');if(kind=='rec'&&!(e.day>=1&&e.day<=31))bad.push(lab+' Tag');
+    if(e.type=='tr'&&!e.to)bad.push(lab+' ohne Ziel');
+    if(e.rf&&(!fin(+e.rf.a)||(e.rf.due&&!/^\d{4}-\d\d-\d\d$/.test(e.rf.due))))bad.push(lab+' Rückzahlung');
+    if(e.b&&!names.has(e.b))unk.push(lab+' → '+e.b);
+    Object.keys(sch).forEach(k=>{if(sch[k].slice(-1)!='?'&&e[k]==null&&!(k=='b'&&e.proj))bad.push(lab+' ohne '+k)})});
+    add('Doppelte Kennung ('+kind+')',dup);add('Ungültiger Typ ('+kind+')',typ);add('Fehlende oder ungültige Werte ('+kind+')',bad);add('Unbekanntes Konto ('+kind+')',unk,true)};
+  chk(S.exp,'exp',FELDER.exp);chk(S.rec,'rec',FELDER.rec);return R}
+/* Fehlerlog: statt leerer catch-Blöcke; die letzten 30 Einträge bleiben lokal, sichtbar unter Einstellungen › Nutzung */
+const ERRLOG_K='cf_errlog';
+function cfWarn(ort,e){try{const L=JSON.parse(localStorage.getItem(ERRLOG_K)||'[]');L.push({t:Date.now(),o:ort,m:String(e&&e.message||e).slice(0,160)});localStorage.setItem(ERRLOG_K,JSON.stringify(L.slice(-30)))}catch(x){}}
+function errLogGet(){try{return JSON.parse(localStorage.getItem(ERRLOG_K)||'[]')}catch(e){return[]}}
+function cls(e){const corr=isCorrE(e),t=e.type;return{corr,plan:isPlan(e),aus:!corr&&t=='out',ein:!corr&&t=='in',umb:t=='tr',rf:!!e.rf,rid:!!e.rid}}
+const isSpar=e=>!!e&&e.type=='tr'&&!e.alloc&&!!e.to&&e.b!=e.to&&!isCorrE(e)&&(isVerm(acc(e.to))||isStock(e.to))&&!(isVerm(acc(e.b))||isStock(e.b));
+const isSparIn=e=>!!e&&e.type=='in'&&!isCorrE(e)&&isVerm(acc(e.b));
 function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr||isCorrE(e))return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
 function dayAt(t,i){const d=new Date(t);d.setDate(d.getDate()+i);return d}
 const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
-  const toB=e=>e.type=='tr'&&e.to==b&&!e.corr&&inP(e,p);
+  const toB=e=>e.type=='tr'&&e.to==b&&!isCorrE(e)&&inP(e,p);
   /* eine heute schon gebuchte Umbuchung (z. B. manuell) hebt das Warten auf die Zuweisung nicht auf */
   const pl=S.exp.filter(e=>toB(e)&&isPlan(e)&&e.t<=lim&&(e.alloc||e.rid)&&dayStart0(e.t)>T).map(e=>e.t);
   const R=(S.rec||[]).filter(r=>!r.paused&&r.type=='tr'&&r.to==b&&r.alloc);
@@ -188,7 +205,7 @@ function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)ret
   if(isStock(b)){const o=BUDG.filter(x=>x!=b&&!isK(x)&&!isStock(x)).map(x=>fundAt(p,x)).filter(Boolean);if(o.length)return Math.min(...o)}
   if(R.length||S.exp.some(e=>toB(e)&&!isPlan(e)))return 0;
   /* keine Zuweisung hinterlegt: am Gehalt festmachen (≥ 300 €) */
-  const big=e=>e.type=='in'&&!e.corr&&e.a>=300&&inP(e,p)&&!WH(e.b);
+  const big=e=>e.type=='in'&&!isCorrE(e)&&e.a>=300&&inP(e,p)&&!WH(e.b);
   if(S.exp.some(e=>big(e)&&!isPlan(e)))return 0;
   /* Zuweisung/Gehalt ist für heute erfasst (z. B. 12:00): Tag hat begonnen, nicht mehr warten */
   if(S.exp.some(e=>isPlan(e)&&e.t<=lim&&dayStart0(e.t)<=T&&((toB(e)&&(e.alloc||e.rid))||big(e)))||R.some(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&dayStart0(d)<=T&&d.getTime()>T}))return 0;

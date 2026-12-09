@@ -204,7 +204,7 @@ function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const 
    <button class="btn soft" id="onbAgain">Einrichtung erneut starten</button>`}
   if(k=='catrules')return back+`<h1 class="lt">Kategorie-Regeln</h1></div>`+catRulesHtml();
   if(k=='brands')return back+`<h1 class="lt">Marken-Logos</h1></div>`+brandsHtml();
-  if(k=='usage')return back+`<h1 class="lt">Nutzung</h1></div>`+useHtml();
+  if(k=='usage')return back+`<h1 class="lt">Nutzung</h1></div>`+useHtml()+errLogHtml();
   if(k=='siri')return back+`<h1 class="lt">Siri & Kurzbefehle</h1></div>`+siriHtml();
   if(k=='setup')return back+`<h1 class="lt">Supabase-Einrichtung</h1></div>`+setupHtml();
   if(k=='ai')return back+`<h1 class="lt">Penny (KI)</h1></div>`+aiHtml();
@@ -285,6 +285,7 @@ function useSrc(since){const c={'Manuell':0,'Siri':0,'Apple Pay':0,'Einkaufszett
   (S.exp||[]).forEach(e=>{if(e.t<since||isPlan(e))return;const g=e.tg||[];const k=g.includes('applepay')?'Apple Pay':g.includes('einkaufszettel')?'Einkaufszettel':g.includes('siri')?'Siri':e.rid?'Fixkosten (automatisch)':'Manuell';c[k]++});return c}
 function useText(){const A=useAllDev(),R=Object.entries(A.sum).sort((a,b)=>b[1].n-a[1].n),nie=useAll().filter(k=>!A.sum[k]),d=t=>new Date(t).toLocaleDateString('de-DE'),l=cwLast();
   return 'CashFlow-Nutzung · Version '+verText()+'\nGezählt seit '+d(A.since)+(l?' · Änderungsfenster '+d(l):'')+'\nGeräte: '+A.devs.map(x=>x.k+(x.live?' (dieses)':' (Stand '+(x.day||'?')+')')).join(', ')+'\n\n'+R.map(([k,x])=>x.n+'× '+k).join('\n')+'\n\nNie geöffnet:\n'+nie.join('\n')+'\n\nBuchungen nach Herkunft:\n'+Object.entries(useSrc(A.since)).map(([k,v])=>v+'× '+k).join('\n')}
+function errLogHtml(){const L=errLogGet().slice(-10).reverse(),I2=invChecks();if(!L.length&&!I2.length)return '';return `<div class="sec"><div class="sh"><span>Fehlerlog</span><span></span></div><div class="mmcard">${I2.map(x=>`<div class="note">${esc(x.regel)}: ${esc(x.msg)}</div>`).join('')}${L.map(x=>`<div class="note">${new Date(x.t).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · ${esc(x.o)}: ${esc(x.m)}</div>`).join('')}</div></div>`}
 function useHtml(){const A=useAllDev(),R=Object.entries(A.sum).sort((a,b)=>b[1].n-a[1].n),nie=useAll().filter(k=>!A.sum[k]),d=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'}),src=useSrc(A.since),
   nx=cwNext(),due=cwDue(),days=Math.round((nx-new Date().setHours(0,0,0,0))/864e5);
   return `<div class="note">Zählt, welche Bereiche du wirklich nutzt – seit ${new Date(A.since).toLocaleDateString('de-DE')} (Start von Version 1.0). Jedes Gerät zählt für sich, die Auswertung fasst alle zusammen: ${A.devs.map(x=>esc(x.k)+(x.live?' (dieses)':'')).join(', ')}.</div>

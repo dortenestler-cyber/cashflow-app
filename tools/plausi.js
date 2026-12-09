@@ -3,6 +3,7 @@
    und prüft die Regeln aus plausiRun in js/06-tools.js (Toleranz 1 Cent).
    node tools/plausi.js            alle Szenarien
    node tools/plausi.js --quick    Kurzlauf (läuft in bump.sh mit)
+   node tools/plausi.js --update-snapshot   Kennzahlen-Snapshot (tools/snapshot.json) bewusst neu schreiben
    node tools/plausi.js --data CashFlow-Sicherung.json   zusätzlich mit echtem Export (bleibt lokal, nie ins Repo!)
    Exit 1 bei Fehlern, Warnungen brechen nicht ab. */
 const fs=require('fs'),path=require('path');
@@ -55,6 +56,14 @@ const DASH=`(()=>{tab='dash';render();const v=(document.querySelector('#app .vie
   if(v.includes('Heute noch frei'))chk('„Heute noch frei“ = Summe der Tagesbeträge',after('Heute noch frei'),eur(frei));
   const miss=sp.filter(b=>!WH(b)&&!v.includes(eur(calc(b).rest))).map(b=>b+' '+eur(calc(b).rest));
   R.push({bereich:B,regel:'Budget-Reste wie berechnet angezeigt',ok:!miss.length,msg:miss.join(' | ')});return R})()`;
+/* Konsistenz-Fixture (v621): ein Datensatz mit allen Buchungsarten; neue Art = hier ergänzen, sonst Test rot. Läuft in Konsistenz-Tests (Etappe 1) und Snapshot (Etappe 5). */
+const FIXTURE=`(()=>{S.start=1;S.startLW=false;S.exp=[];S.rec=[];S.projects=S.projects||[];const pa=pufAcc(),an=pa.n,D=864e5,T=Date.now(),d=n=>new Date(T+n*D).toISOString().slice(0,10),bs=S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)),b=bs[0].n,sa=sinkAcc();
+S.rec=[{id:'fr1',type:'out',b:an,a:100,n:'Miete',c:'Sonstiges',day:20,every:1},{id:'fr2',type:'in',b:an,a:300,n:'Gehalt2',c:'',day:21,every:1}];
+S.exp.push({id:'fp1',type:'out',b:an,a:10,c:'Sonstiges',n:'Plan aus',t:T+5*D},{id:'fp2',type:'in',b:an,a:20,c:'',n:'Plan ein',t:T+6*D},{id:'fp3',type:'tr',b:b,to:an,a:30,c:'',n:'Plan umb',t:T+7*D},
+ {id:'fx1',type:'out',b:an,c:'Sonstiges',a:40,t:T-D,n:'RF Konto',rf:{who:'Lisa',a:40,due:d(10)}},{id:'fx2',type:'out',b:b,c:'Sonstiges',a:25,t:T-2*D,n:'RF Budget',rf:{who:'Max',a:25,due:d(3)}},
+ {id:'fk1',type:'in',b:an,c:'Korrektur',a:12.34,n:'Kontoabgleich',t:T-D,corr:true},{id:'fk2',type:'out',b:an,c:'',a:158,n:'Kontoabgleich',t:T-D},
+ {id:'fb1',type:'out',b:b,c:'Lebensmittel',a:20,n:'REWE',t:T-D},{id:'fb2',type:'in',b:an,c:'',a:2500,n:'Gehalt',t:T-8*D});
+if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T-D});return {an,b,sa}})()`;
 (async()=>{const br=await pw.chromium.launch();let fail=0,warn=0,runs=0;const seen={};
   const run=async(label,day,start,raw,more)=>{const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage(),errs=[];
     pg.on('pageerror',e=>errs.push(e.message));await pg.clock.setFixedTime(new Date(day));
@@ -166,6 +175,47 @@ const OE=S.exp,b=BUDG[0],T=(m,d)=>new Date(2026,m,d,12).getTime();S.exp=[{id:uid
   await REG('Auto: Verbrauch nur über vollständige Abschnitte, Startverbrauch (Bordcomputer) als Startwert, Hinweis bei fehlenden kWh (v614)','2026-12-06T12:00',`(()=>{const o=[],O=S.exp,OC=S.cars,OS=S.sam,b=BUDG[0],H=[];for(let m=1;m<=8;m++)H.push({ym:'2026-0'+m,a:Math.round(50*100)/100,kwh:100});S.sam=[{id:'p1',n:'Anbieter',b,c:'Laden',day:20,hist:H}];S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-01-01',km0:5000,cap:75,bc:15.2}];S.exp=[{id:uid(),type:'out',b,c:'Laden',a:57,n:'Ladung',t:new Date(2026,9,10,12).getTime(),kwh:83,km:17435}];const k=kmSum(kmIv('z'),0,9e15);if(!k||k.km!==12435||Math.abs(k.kwh-883)>.001||Math.abs(k.k100-7.1)>.05)o.push('Verbrauch '+JSON.stringify(k));setView='lade';const h=ladeView();if(h.indexOf('Verbrauch (Startwert)')<0)o.push('Startwert fehlt');if(h.indexOf('Erfasst sind')<0)o.push('Abdeckungs-Hinweis fehlt');if(h.indexOf('15,2')<0)o.push('15,2 fehlt');
 S.exp=[{id:uid(),type:'out',b,c:'Laden',a:20,n:'A',t:new Date(2026,9,10,12).getTime(),kwh:50,km:5300},{id:uid(),type:'out',b,c:'Laden',a:12,n:'B',t:new Date(2026,9,20,12).getTime(),km:5500},{id:uid(),type:'out',b,c:'Laden',a:24,n:'C',t:new Date(2026,10,10,12).getTime(),kwh:60,km:5800}];S.sam=[];S.cars=[{id:'z',n:'Auto',from:'2026-10-01',kd:'2026-10-01',km0:5000}];const q=kmSum(kmIv('z'),0,9e15);if(!q||q.km!==800||Math.abs(q.a-56)>.001||q.k100!==0&&q.kmC>=800)o.push('Strecke ohne Ladung geht verloren '+JSON.stringify(q));
 S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
+  /* v621 (Etappe 2): Klassifizierung nur über cls()/isCorrE – keine eigenen Korrektur-Filter in den Skripten (statische Prüfung) */
+  {runs++;const bad=[];fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).forEach(f=>{fs.readFileSync(path.join(ROOT,'js',f),'utf8').split('\n').forEach((l,i)=>{if(/(^|[^!\w])!\w+\.corr\b/.test(l))bad.push(f+':'+(i+1))})});
+   if(bad.length){fail++;console.log('FEHLER  [Klassifizierung] eigener !x.corr-Filter statt isCorrE(): '+bad.slice(0,6).join(', '))}}
+  await REG('cls(): Korrektur (auch ohne corr), Ausgabe, Einnahme, Umbuchung, Geplant, Rückzahlung (v621)','2026-12-09T12:00',`(()=>{const o=[],T=Date.now(),c=(e)=>cls(Object.assign({id:'x',a:1,t:T-1e3,c:'',n:''},e));
+    if(!c({type:'out',corr:true}).corr)o.push('corr nicht erkannt');if(!c({type:'out',n:'Kontoabgleich'}).corr)o.push('Name Kontoabgleich nicht erkannt');if(!c({type:'in',c:'Korrektur'}).corr)o.push('Kategorie Korrektur nicht erkannt');
+    if(c({type:'out',n:'Kontoabgleich'}).aus)o.push('Korrektur als Ausgabe');if(!c({type:'out',n:'REWE'}).aus||c({type:'out',n:'REWE'}).ein)o.push('Ausgabe falsch');if(!c({type:'in'}).ein)o.push('Einnahme falsch');
+    if(!c({type:'tr'}).umb||c({type:'tr'}).aus||c({type:'tr'}).ein)o.push('Umbuchung falsch');if(!c({type:'out',t:T+864e5}).plan||c({type:'out'}).plan)o.push('Geplant falsch');if(!c({type:'out',rf:{a:1}}).rf)o.push('Rückzahlung nicht erkannt');return o.join('; ')})()`);
+  /* v621 (Etappe 4): Datenprüfung beim Start (invChecks) findet kaputte Daten und lässt saubere in Ruhe; Fehlerlog sammelt */
+  await REG('Datenprüfung invChecks und Fehlerlog (v621)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};
+    const v0=invChecks();if(v0.length)o.push('saubere Daten gemeldet: '+JSON.stringify(v0));
+    const E0=S.exp,R0=S.rec,T=Date.now();S.exp=E0.concat([{id:'bad1',type:'out',b:F.an,a:NaN,t:T,n:'NaN'},{id:'bad1',type:'xx',b:F.an,a:1,t:T,n:'Dup'},{id:'bad3',type:'tr',b:F.an,a:1,t:T,n:'ohneZiel'},{id:'bad4',type:'out',b:'Gibtsnicht',a:1,t:T,n:'Konto'},{id:'bad5',type:'out',b:F.an,a:1,t:T,n:'RF',rf:{a:5,due:'09.12.2026'}}]);
+    const v=invChecks(),t=v.map(x=>x.regel).join('|');['Doppelte','Ungültiger Typ','Fehlende oder ungültige','Unbekanntes Konto'].forEach(k=>{if(!t.includes(k))o.push('nicht erkannt: '+k)});
+    if(!v.some(x=>x.warn&&/Unbekanntes/.test(x.regel))||v.some(x=>!x.warn&&/Unbekanntes/.test(x.regel)))o.push('Unbekanntes Konto muss Warnung bleiben');
+    S.exp=E0;S.rec=R0;localStorage.removeItem(ERRLOG_K);cfWarn('Test','Meldung');if(errLogGet().length!==1||errLogGet()[0].o!=='Test')o.push('Fehlerlog sammelt nicht');for(let i=0;i<40;i++)cfWarn('x',i);if(errLogGet().length!==30)o.push('Fehlerlog nicht auf 30 begrenzt');localStorage.removeItem(ERRLOG_K);
+    tab='more';setView='usage';render();const h=document.querySelector('#app .view').innerText;if(!/Nutzung/.test(h))o.push('Nutzung nicht lesbar');setView=null;return o.join('; ')})()`);
+  /* v621 (Etappe 5): Snapshot der Kennzahlen – festgehalten in tools/snapshot.json. Weicht eine Zahl ab, zeigt der Test den Unterschied; bewusste Änderung: node tools/plausi.js --update-snapshot */
+  {runs++;const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage();await pg.clock.setFixedTime(new Date('2026-12-09T12:00'));await pg.route(/^https?:/,r=>r.abort());
+   await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');
+   const snap=await pg.evaluate(`(()=>{const F=${FIXTURE.replace(/`/g,'\\`')},r2=v=>Math.round(v*100)/100,O={},txt=(t,s)=>{tab=t;curB=s||null;off=0;render();return document.querySelector('#app .view').innerText.split('\\n').map(x=>x.trim()).filter(Boolean).slice(0,60)};
+    const tf=todayFree();O.heute={tot:r2(tf.tot),rest:r2(tf.rest),rf:r2(tf.rf),plan:r2(tf.plan),left:tf.left,B:tf.B.map(x=>[x.b,r2(x.c.rest),r2(x.day),r2(x.plan),r2(x.rf)])};
+    O.puffer={sum:r2(pufOpen().sum),n:pufOpen().list.length,bal:r2(pufBal())};
+    O.planned={};for(const n of [F.an,F.b])O.planned[n]=[0,1,2].map(o=>{const f=fcRec(n,o,o==0);return [r2(f.inn),r2(f.out)]});
+    O.konten=S.accts.map(a=>[a.n,r2(calc(a.n).rest)]);O.erwartet=[F.an,F.b].map(n=>{const m=planSecH(n,calc(n),'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);return m&&m[1]});
+    O.sicht={heute:txt('dash'),buchungen:txt('list')};tab='dash';return O})()`);
+   const f=path.join(__dirname,'snapshot.json'),cur=JSON.stringify(snap,null,1)+'\n';
+   if(A.includes('--update-snapshot')){fs.writeFileSync(f,cur);console.log('Snapshot geschrieben: tools/snapshot.json')}
+   else if(!fs.existsSync(f)){fail++;console.log('FEHLER  [Snapshot] tools/snapshot.json fehlt – mit --update-snapshot anlegen')}
+   else{const old=fs.readFileSync(f,'utf8');if(old!==cur){const a=old.split('\n'),b=cur.split('\n'),d=[];for(let i=0;i<Math.max(a.length,b.length)&&d.length<8;i++)if(a[i]!==b[i])d.push('  Z'+(i+1)+': '+(a[i]||'').trim()+'  →  '+(b[i]||'').trim());fail++;console.log('FEHLER  [Snapshot der Kennzahlen weicht ab] bewusst? dann --update-snapshot\n'+d.join('\n'))}}
+   await ctx.close()}
+  /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
+  for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
+    const f=fcRec(an,0,true),net=r2(f.out-f.inn),po=r2(pufOpen().sum);
+    if(Math.abs(net-po)>.005)o.push('Puffer (pufOpen) '+po+' ≠ Prognose-Monat 0 (fcRec offen) '+net+' · fc: '+f.ins.map(x=>x.n+' '+x.a).join(', ')+' | '+f.items.map(x=>x.n+' '+x.a).join(', ')+' · puf: '+pufOpen().list.map(x=>x.n+(x.in?' +':' -')+x.a).join(', '));
+    const rfA=r2(refundsP().filter(e=>e.b==an&&!e.proj&&e.rf.due).reduce((s,e)=>s+(+(e.rf.a||e.a)||0),0)),rfF=r2(f.ins.filter(x=>/Rückzahlung/.test(x.n)).reduce((s,x)=>s+x.a,0));
+    if(Math.abs(rfA-rfF)>.005)o.push('Rückzahlungen: Konto '+rfA+' ≠ Prognose '+rfF);
+    /* Buchungen/Konto-Detail „Erwartet am Monatsende“ = Stand + Geplantes (planned) für Konto und Budget */
+    [F.an,F.b].forEach(n=>{const c=calc(n),x=planned(n,0,true).filter(y=>y.d>=new Date().setHours(0,0,0,0)),sum=c.rest+x.reduce((s,y)=>s+(y.dir=='in'?y.a:-y.a),0),m=planSecH(n,c,'x').match(/<b class="[^"]*">([^<]*)<\\/b>/);
+      if(!m||m[1]!==eur(sum))o.push('Detail '+n+' „Erwartet“ '+(m&&m[1])+' ≠ Stand+Geplantes '+eur(sum))});
+    /* Heute: erwartete Rückzahlungen je Budget = planned(rf) */
+    todayFree().B.forEach(x=>{const rf=r2(planned(x.b,0,true).filter(y=>y.src=='rf').reduce((s,y)=>s+y.a,0));if(Math.abs(rf-r2(x.rf))>.005)o.push('Heute „erwartet“ '+x.b+' '+r2(x.rf)+' ≠ planned '+rf)});
+    return o.join('; ')})()`);
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();

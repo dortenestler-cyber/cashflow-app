@@ -1,0 +1,207 @@
+{
+ "heute": {
+  "tot": 28.26,
+  "rest": 650,
+  "rf": 25,
+  "plan": 30,
+  "left": 23,
+  "B": [
+   [
+    "Flow",
+    355,
+    15.22,
+    30,
+    25
+   ],
+   [
+    "Gönn dir",
+    300,
+    13.04,
+    0,
+    0
+   ]
+  ]
+ },
+ "puffer": {
+  "sum": -280,
+  "n": 6,
+  "bal": 2626.34
+ },
+ "planned": {
+  "Comdirect": [
+   [
+    390,
+    110
+   ],
+   [
+    300,
+    100
+   ],
+   [
+    300,
+    100
+   ]
+  ],
+  "Flow": [
+   [
+    25,
+    30
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ "konten": [
+  [
+   "Flow",
+   355
+  ],
+  [
+   "Gönn dir",
+   300
+  ],
+  [
+   "Sinking Funds",
+   100
+  ],
+  [
+   "Comdirect",
+   2626.34
+  ]
+ ],
+ "erwartet": [
+  "2.906,34 €",
+  "350,00 €"
+ ],
+ "sicht": {
+  "heute": [
+   "Budget Dezember 2026",
+   "Heute",
+   "Heute noch frei",
+   "28,26 €",
+   "650 €",
+   "bis Monatsende",
+   "23",
+   "Tage",
+   "−30 €",
+   "verplant",
+   "+25 €",
+   "erwartet",
+   "Plan 700 €",
+   "heute",
+   "1.12.",
+   "31.12.",
+   "ausgegeben",
+   "geplant",
+   "158 € unter Plan",
+   "Flow",
+   "355,00 €",
+   "Gönn dir",
+   "300,00 €",
+   "Änderungsfenster · Nutzung auswerten und Backlog sichten",
+   "Impulse · 1 offener Wunsch entstand unter Stress.",
+   "DEMNÄCHST GEPLANT",
+   "Alles, was kommt",
+   "Plan aus",
+   "14. Dezember · Comdirect in 5 Tagen",
+   "−10,00 €",
+   "›",
+   "Plan ein",
+   "15. Dezember · Comdirect in 6 Tagen",
+   "+20,00 €",
+   "›",
+   "Plan umb",
+   "16. Dezember · Flow in 7 Tagen",
+   "30,00 €",
+   "›",
+   "LETZTE BUCHUNGEN",
+   "Alle",
+   "Kopie",
+   "Löschen",
+   "RF Konto",
+   "Sonstiges · Comdirect",
+   "−40,00 €",
+   "Kopie",
+   "Löschen",
+   "Kontoabgleich",
+   "Korrektur · Comdirect",
+   "+12,34 €",
+   "Kopie",
+   "Löschen",
+   "Kontoabgleich",
+   "Comdirect",
+   "−158,00 €",
+   "Rewe",
+   "DM",
+   "Kaffee"
+  ],
+  "buchungen": [
+   "Buchungen",
+   "Dezember",
+   "2.590,00 €",
+   "übrig nach Geplantem",
+   "Rein 2.500 €",
+   "Raus 85 €",
+   "Gespart 100 €",
+   "Geplant +275 €",
+   "Geplant",
+   "7",
+   "+385 €",
+   "−110 €",
+   "›",
+   "Korrekturen",
+   "2",
+   "−145,66 €",
+   "›",
+   "AUSGABEN NACH KATEGORIE",
+   "Sonstiges",
+   "65 €",
+   "Lebensmittel",
+   "20 €",
+   "Heute · Mi 9.12.",
+   "Noch nichts gebucht.",
+   "Gestern · Di 8.12.",
+   "60,00 €",
+   "Kopie",
+   "Löschen",
+   "Umbuchung",
+   "Sinking",
+   "Comdirect → Sinking",
+   "100,00 €",
+   "Kopie",
+   "Löschen",
+   "Sonstiges",
+   "RF Konto",
+   "Comdirect",
+   "−40,00 €",
+   "Kopie",
+   "Löschen",
+   "Lebensmittel",
+   "REWE",
+   "Flow",
+   "−20,00 €",
+   "Mo 7.12.",
+   "25,00 €",
+   "Kopie",
+   "Löschen",
+   "Sonstiges",
+   "RF Budget",
+   "Flow",
+   "−25,00 €",
+   "Di 1.12.",
+   "2.500,00 €",
+   "Kopie",
+   "Löschen",
+   "Gehalt",
+   "Comdirect",
+   "2.500,00 €",
+   "WEITERE WERKZEUGE"
+  ]
+ }
+}

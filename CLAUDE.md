@@ -50,6 +50,13 @@
 - Bei Änderungen an Heute, Buchungen oder Konto-/Budget-Detail immer `node tools/plausi.js` komplett laufen lassen.
 - Abgedeckt: Rückzahlungen (Geplant, Heute, Konto-Detail), Sinking als Bestand, Umbuchungen, Kontoabgleich, Rücklagen, Monatswechsel/Zuweisungstag, Sommerzeit, Nachholbuchung, Zinsen, Schuldenfrei.
 
+## Neue Buchungsart oder neues Feld (seit 09.12.2026)
+Ursache wiederkehrender Schieflagen: Ansichten rechnen „geplant“ und „Ausgabe“ einzeln. Darum gilt:
+- Geplantes (Wiederkehrende, Geplante, Rückzahlungen, Rücklagen, Projekte) nur über `planned()` lesen, Klassifizierung (Ausgabe/Einnahme/Umbuchung/Korrektur/Bestand) nur über `cls(e)`. Keine eigenen Filter wie `!e.corr` oder eigene `recDue`-Schleifen in Ansichten.
+- Bei jeder neuen Buchungsart oder jedem neuen Feld vor dem Merge abhaken und im PR nennen: `cls()`/`planned()` · Buchungen (Liste, Geplant-Block, Köpfe) · Heute (Tagesbudget, Kennzahlen) · Planen (Anstehend, Rücklagen, Prognose, Puffer, Simulator) · Rückblick (Monat, Verlauf, Jahr, Kategorien) · Konto-/Budget-Detail · Vermögen · Penny · Siri/Wechselgeld · Sicherung/Sync/Import.
+- Dazu: ein Fall im Konsistenztest (`tools/plausi.js`, Block „Konsistenz“) und, falls neues Feld, ein Eintrag in `FELDER` (`js/02-core-state.js`), bei Bedarf Migration über `SCHEMA`-Zähler.
+- Plan und Begründung: Projektordner `cashflow/architektur/umbauplan.md`.
+
 ## Nach jeder Änderung
 1. `./bump.sh NNN TT.MM.` ausführen. Das setzt die Version in `sw.js` (`cashflow-vNNN`),
    in `APP_VER` und in allen `?v=`-Verweisen und prüft die JS-Syntax.

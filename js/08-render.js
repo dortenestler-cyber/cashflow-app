@@ -292,7 +292,7 @@ function bestAcc(c){const m=catStats()[c];if(m){const ok=Object.entries(m.acc).f
   if(KONSUM.includes(c)&&ALL.includes(GN()))return GN();const hb=BUDG.find(b=>!isK(b)&&!isTabu(b)&&(cats(b)||[]).some(x=>x[0]==c));if(hb)return hb;if(m){const k=Object.keys(m.acc).find(b=>ALL.includes(b)&&!isTabu(b));if(k)return k}
   if((cats(E.b)||[]).some(x=>x[0]==c))return E.b;const h=ALL.find(b=>!isTabu(b)&&(cats(b)||[]).some(x=>x[0]==c));return h||E.b}
 /* Leeres Suchfeld: „Wie letztes Mal“ + Vorschläge nach Häufigkeit, Wochentag und Uhrzeit (eine Quelle: S.exp + Favoriten) */
-function smartSug(){const now0=new Date(),hr=now0.getHours(),wd=now0.getDay(),since=Date.now()-120*864e5,by={},L=S.exp.filter(e=>e.type=='out'&&e.n&&e.t>=since&&!isPlan(e)&&!isRecE(e)&&!e.corr).sort((a,b)=>b.t-a.t);
+function smartSug(){const now0=new Date(),hr=now0.getHours(),wd=now0.getDay(),since=Date.now()-120*864e5,by={},L=S.exp.filter(e=>e.type=='out'&&e.n&&e.t>=since&&!isPlan(e)&&!isRecE(e)&&!isCorrE(e)).sort((a,b)=>b.t-a.t);
   L.forEach(e=>{const k=e.n.trim().toLowerCase(),d=new Date(e.t),o=by[k]=by[k]||{n:e.n.trim(),b:e.b,c:e.c,a:e.a,cnt:0,sc:0};o.cnt++;o.sc+=1+(d.getDay()==wd?2:0)+(Math.abs(d.getHours()-hr)<=2?3:0)});
   (S.fav||[]).forEach(f=>{const k=(f.n||f.c||'').toLowerCase();if(by[k])by[k].sc+=4;else by[k]={n:f.n||f.c,b:f.b,c:f.c,a:f.a,cnt:0,sc:4}});
   const last=L[0]?{n:L[0].n.trim(),b:L[0].b,c:L[0].c,a:L[0].a,last:true}:null,rest=Object.values(by).filter(o=>!last||o.n.toLowerCase()!=last.n.toLowerCase()).sort((a,b)=>b.sc-a.sc).slice(0,3);return(last?[last]:[]).concat(rest)}
