@@ -35,7 +35,7 @@
 </head><body>
 
 
-<link rel="stylesheet" href="css/app.css?v=615">
+<link rel="stylesheet" href="css/app.css?v=616">
 
 <div class="bgfx" aria-hidden="true"></div>
 <div id="app"></div>
@@ -47,18 +47,18 @@
 <div id="lockRoot"></div>
 
 <script>/* v611: Startwächter – startet die App nicht, erscheint nach 6 s eine Seite mit „Neu laden“ (leert nur den Zwischenspeicher, nie die Daten) */(function(){var m='';window.addEventListener('error',function(e){m=m||((e.message||'')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'')+')')});setTimeout(function(){if(window.CF_OK)return;var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#f2f4f2;color:#1d2420;padding:32px 24px;font:16px/1.5 -apple-system,sans-serif';d.innerHTML='<h2 style="margin:0 0 8px">Die App startet nicht</h2><p>Wahrscheinlich ist der Zwischenspeicher veraltet. „Neu laden“ leert nur diesen Speicher, deine Daten bleiben erhalten.</p><p id="cfEm" style="font-size:12px;color:#778;word-break:break-all"></p><button id="cfRl" style="font:inherit;font-weight:600;padding:12px 22px;border:0;border-radius:12px;background:#3a7a5a;color:#fff">Neu laden</button>';document.body.appendChild(d);document.getElementById('cfEm').textContent=m;document.getElementById('cfRl').onclick=function(){var go=function(){location.reload()};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('cashflow-v')==0}).map(function(x){return caches.delete(x)}))}):0]).then(go,go)}catch(e){go()}}},6000)})()</script>
-<script src="js/01-core-icons.js?v=615"></script>
-<script src="js/02-core-state.js?v=615"></script>
-<script src="js/03-core-ui.js?v=615"></script>
-<script src="js/04-penny.js?v=615"></script>
-<script src="js/05-views.js?v=615"></script>
-<script src="js/06-tools.js?v=615"></script>
-<script src="js/07-more.js?v=615"></script>
-<script src="js/08-render.js?v=615"></script>
-<script src="js/09-sync.js?v=615"></script>
-<script src="js/10-vermoegen.js?v=615"></script>
-<script src="js/11-voice.js?v=615"></script>
-<script src="js/12-boot.js?v=615"></script>
+<script src="js/01-core-icons.js?v=616"></script>
+<script src="js/02-core-state.js?v=616"></script>
+<script src="js/03-core-ui.js?v=616"></script>
+<script src="js/04-penny.js?v=616"></script>
+<script src="js/05-views.js?v=616"></script>
+<script src="js/06-tools.js?v=616"></script>
+<script src="js/07-more.js?v=616"></script>
+<script src="js/08-render.js?v=616"></script>
+<script src="js/09-sync.js?v=616"></script>
+<script src="js/10-vermoegen.js?v=616"></script>
+<script src="js/11-voice.js?v=616"></script>
+<script src="js/12-boot.js?v=616"></script>
 
 <script>if('serviceWorker' in navigator){let rl=false;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!had)return;rl=true;const sr=document.getElementById('sheetRoot');if(sr&&sr.innerHTML){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')location.reload()});return}location.reload()});
 window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,30*60*1000)}).catch(()=>{}))}</script>
