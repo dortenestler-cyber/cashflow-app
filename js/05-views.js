@@ -255,6 +255,14 @@ const DOTC=['#3b8fd9','#f25c54','#a06bf2','#2fc4a3','#f0a12d','#e56bb0','#5fb35a
     
     ${sel?`<button class="btn soft" id="calAdd" data-dt="${calDay}">+ Buchung am ${new Date(calDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</button>`+(()=>{const jd=(S.journal||[]).filter(j=>new Date(j.t).toDateString()==calDay).sort((a,b)=>a.t-b.t);return jd.length?`<div class="sec"><div class="sh">Journal</div><div class="mmcard">${jd.map(jRow).join('')}</div></div>`:''})()+dayBlocks(sel):''}`}
 document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-qclr]')){q='';render();return}const c=e.target.closest('[data-qcat]');if(c){q=q==c.dataset.qcat?'':c.dataset.qcat;render()}});
+/* v627: Buchungskopf rechnet wie Heute: Budgets übrig − Geplantes + offene Rückzahlungen (todayFree/calc), Geldfluss nur als Info */
+function bkFree(LA,off){const r2=v=>Math.round(v*100)/100,tot=r2(TOTM.reduce((s,b)=>s+calc(b,off).rest,0));let plan=0,rf=0,hz=0;if(off==0){const T=todayFree();plan=r2(T.plan);rf=r2(T.rf);hz=T.hz}
+  const FS=flowSum(LA),sale=r2(LA.filter(e=>isSparIn(e)).reduce((s,e)=>s+e.a,0));
+  return{off,tot,plan,rf,hz,free:r2(tot-plan+rf),inc:r2(FS.inc-sale),out:FS.out,sv:r2(FS.sv-sale),sale}}
+function heroFree(N){const b=N.free,[w,c]=eur(Math.abs(b)).split(','),sg=x=>(x<0?'−':'+')+eur(Math.abs(x));
+  return `<div class="lhero"><div class="lh-big ${b<0?'out':''}">${b<0?'−':''}${w}<span>,${c}</span></div><div class="lh-lb">${N.off<0?'übrig am Monatsende':N.hz?'frei bis Zuteilung':'frei bis Monatsende'}</div>
+  <div class="lh-eq"><div><span>Budgets noch übrig</span><b>${eur(N.tot)}</b></div>${N.plan?`<div><span>Geplant</span><b>${sg(-N.plan)}</b></div>`:''}${N.rf?`<div><span>Offene Rückzahlungen</span><b>${sg(N.rf)}</b></div>`:''}</div>
+  <div class="lh-sh">Geld im Zeitraum</div><div class="lh-ro"><span>Einnahmen <b>${eur0(N.inc)}</b></span><span>Ausgaben <b>${eur0(N.out)}</b></span>${N.sv?`<span>Gespart <b class="sv">${eur0(N.sv)}</b></span>`:''}</div>${N.sale?`<div class="lh-ro"><span>Verkäufe aus Vermögen <b>${eur0(N.sale)}</b> · nicht in Einnahmen</span></div>`:''}</div>`}
 function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).filter(e=>inP(e,p));
   const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v626: Sinking Funds (Bestand) steht nicht in der Buchungsliste und nicht im Kopf */;
   if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);else L=L.filter(e=>!skE(e));
@@ -264,13 +272,13 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
   const LA=(off>0?LW:LW.filter(e=>!isPlan(e))).filter(e=>!skE(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!isCorrE(e)&&!skE(e))).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
   const fAct=flt!='Alle'||tflt!='Alle'||!!q||!!wk;
-  const bal=inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
+  const NF=!fAct&&off<=0&&flt=='Alle'?bkFree(LA,off):null;const bal=NF?NF.free:inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
   const qc=q?(Object.values(S.cats||{}).flat().map(x=>x&&x[0]).find(c=>c&&c.toLowerCase()==q.toLowerCase())||null):null;
   const tc=(()=>{const by={};LA.filter(e=>e.type=='out'&&e.c&&!isCorrE(e)).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);return Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])})();if(qc&&!tc.includes(qc))tc.unshift(qc);
   const scn=S.scnOff||!qc?'':`<div class="lscene" style="--sky:${scnSky(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}">${scene(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}<span class="lscene-l">${qc?I(scnIco(qc)||'dot',14)+esc(qc):'Alle Kategorien'}</span></div>`;
   const qch=tc.length?`<div class="qcats"><button class="chip ${qc?'':'on'}" data-qclr="1">Alle</button>${tc.map(c=>`<button class="chip ${qc==c?'on':''}" data-qcat="${esc(c)}" style="--cc:${catCol(c)}">${I(scnIco(c)||'dot',15)}${esc(c)}</button>`).join('')}</div>`:'';
   const head=scn+head0;
-  const hero=(i,o)=>heroH(i,o,off>0?'geplant im Zeitraum':null,'',null,sv,pl);
+  const hero=(i,o)=>NF?heroFree(NF):heroH(i,o,off>0?'geplant im Zeitraum':null,'',null,sv,pl);
   const sum=(i,o)=>`<div class="mmsum1" aria-label="Einnahmen, Ausgaben, Saldo">${off>0?'<span class="pl1">geplant</span>':''}<span class="in">+${eur(i)}</span><span class="out">−${eur(o)}</span><b class="${i-o<0?'out':''}">= ${eur(i-o)}</b></div>`;
   const filt=!(showF||fAct)?'':`<div class="fpanel"><label class="search" for="q">${I('search',17)}<input id="q" type="search" placeholder="Suchen: Notiz, Kategorie, Person, Betrag" value="${esc(q)}"></label>
   ${fltSeg()}
