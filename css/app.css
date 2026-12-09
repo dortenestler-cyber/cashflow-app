@@ -1603,3 +1603,5 @@ body.mm .group .cell.sel{background:color-mix(in srgb,var(--accent) 16%,transpar
 .dgrp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--sep);border-radius:10px;overflow:hidden}
 .dgrid .dt{background:var(--card);padding:9px 10px;font-size:11px;color:var(--muted)}.dgrid .dt b{display:block;font-size:16px;color:var(--fg);margin-top:2px}
+
+.lh-eq{border-top:1px solid var(--line,#ddd);margin-top:12px;padding-top:6px;font-size:14px}.lh-eq>div{display:flex;justify-content:space-between;padding:3px 0;font-variant-numeric:tabular-nums}.lh-eq span{color:var(--muted)}.lh-eq b{font-weight:600}.lh-sh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:14px}
