@@ -43,7 +43,7 @@ const WCHK=`(()=>{const R=[],B='Monatswechsel',ok=(regel,c,msg)=>R.push({bereich
   const TF=todayFree();ok('Heute: Tage = Tage bis Zuteilung',TF.left===1,'Tage '+TF.left);
   bud.forEach(b=>{curB=b;render();const t=document.querySelector('#app .view').innerText,c=calc(b);ok('Detail '+b+': übrig von = Vormonatsrest',t.includes('übrig von '+eur0(c.total)),'Detail zeigt anderes Budget')});curB=null;
   tab='list';render();const l=document.querySelector('#app .view').innerText;const inn=A.filter(e=>e.type=='in'&&inP(e,P)).reduce((s,e)=>s+e.a,0);
-  ok('Buchungen: Rein ohne Geplantes',l.includes('Rein '+eur0(inn)),'Rein weicht ab');
+  ok('Buchungen: Einnahmen ohne Geplantes (v627: Verkäufe getrennt)',l.includes('Einnahmen '+eur0(inn)),'Rein weicht ab');
   const kb=calc(k.n);ok('Konto: Stand heute ohne Buchungen von morgen',Math.abs(kb.rest-(kb.total))<.01&&kb.rest<=kb.total,'Konto '+kb.rest);
   return R})()`;
 /* Stufe 2: dieselbe Zahl an jedem Ort – Heute gegen calc() */
@@ -211,6 +211,12 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     r.skip=[k];if(recOpen(P).some(x=>x.r.id=='fr1'))o.push('übersprungene offen');if(recVirt(0,9e15).some(x=>x.rid=='fr1'&&x.pk==k))o.push('virtuelle Zeile trotz Überspringen');if(planned(F.an,0,true).some(x=>x.rid=='fr1'))o.push('planned trotz Überspringen');
     r.skip=[];r.paused=true;if(recOpen(P).some(x=>x.r.id=='fr1')||recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('pausierte offen');r.paused=false;
     S.exp.push({id:'bk',type:'out',b:F.an,a:100,t:Date.now()-1e3,rid:'fr1',pk:k,n:'Miete'});if(recOpen(P).some(x=>x.r.id=='fr1'))o.push('gebuchte offen');if(!recOpen(P,true).some(x=>x.r.id=='fr1'))o.push('all=true muss gebuchte zeigen');
+    return o.join('; ')})()`);
+  /* v627: Buchungskopf = Heute (bis Monatsende); Verkäufe aus Vermögen zählen nicht als Einnahmen */
+  await REG('Buchungskopf rechnet wie Heute (v627)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')},r2=v=>Math.round(v*100)/100;
+    S.exp.push({id:'vk',type:'in',b:'Vermögen',a:500,t:Date.now()-1e3,n:'Verkauf',c:'Verkauf'});
+    const P=period(0),T=todayFree(),tot=TOTM.reduce((s,b)=>s+calc(b).rest,0),want=r2(tot-T.plan+T.rf),LA=expV(P.s.getTime(),P.e.getTime()).filter(e=>inP(e,P)&&!isPlan(e)),N=bkFree(LA,0);
+    if(N.free!==want)o.push('Kopf '+N.free+' ≠ Heute '+want);if(N.inc!==r2(flowSum(LA).inc-N.sale))o.push('Einnahmen enthalten Verkäufe');if(!(N.sale>=0))o.push('Verkäufe fehlen');
     return o.join('; ')})()`);
   /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
   for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
