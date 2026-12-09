@@ -256,12 +256,13 @@ const DOTC=['#3b8fd9','#f25c54','#a06bf2','#2fc4a3','#f0a12d','#e56bb0','#5fb35a
     ${sel?`<button class="btn soft" id="calAdd" data-dt="${calDay}">+ Buchung am ${new Date(calDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</button>`+(()=>{const jd=(S.journal||[]).filter(j=>new Date(j.t).toDateString()==calDay).sort((a,b)=>a.t-b.t);return jd.length?`<div class="sec"><div class="sh">Journal</div><div class="mmcard">${jd.map(jRow).join('')}</div></div>`:''})()+dayBlocks(sel):''}`}
 document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-qclr]')){q='';render();return}const c=e.target.closest('[data-qcat]');if(c){q=q==c.dataset.qcat?'':c.dataset.qcat;render()}});
 function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).filter(e=>inP(e,p));
-  if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);
+  const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v626: Sinking Funds (Bestand) steht nicht in der Buchungsliste und nicht im Kopf */;
+  if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);else L=L.filter(e=>!skE(e));
   if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
-  const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v623: Sinking Funds (Bestand) geht nicht in die Kopfrechnung */,LA=(off>0?LW:LW.filter(e=>!isPlan(e))).filter(e=>!skE(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!isCorrE(e)&&!skE(e))).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
+  const LA=(off>0?LW:LW.filter(e=>!isPlan(e))).filter(e=>!skE(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!isCorrE(e)&&!skE(e))).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
   const fAct=flt!='Alle'||tflt!='Alle'||!!q||!!wk;
   const bal=inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
   const qc=q?(Object.values(S.cats||{}).flat().map(x=>x&&x[0]).find(c=>c&&c.toLowerCase()==q.toLowerCase())||null):null;
