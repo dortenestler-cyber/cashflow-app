@@ -417,6 +417,8 @@ function pmRows(){const VA=vaultAccs().concat(depAccs()),sk=sinkAcc();return S.a
 function pmBal(n,T){const a=acc(n),an=ancD(a)&&T>a.baseD;let v=(typeof zinsAt=='function'?zinsAt(n,T):0)+(an?+a.baseVal:(a.start||0));S.exp.forEach(e=>{if(e.t<T&&!isPlan(e)&&(!an||e.t>=a.baseD))v+=pmF(e,n)});return v}
 function pmModel(o){const P=period(o),n=P.len,D=864e5,now=Date.now(),s=P.s.getTime(),de=i=>s+(i+1)*D,ti=o==0?P.idx-1:-1;
   const fut=S.exp.filter(e=>isPlan(e)&&!e.tpl&&e.t<P.e.getTime()).concat(recVirt(now,P.e.getTime())),rows=[];
+  /* v629: offene Rückzahlungen (wie planned()) als Zugänge, sonst fehlen sie im Chart */
+  pmRows().filter(a=>isK(a.n)).forEach(a=>refundList(a.n,P,o).forEach(e=>{const du=e.rf.due?new Date(e.rf.due+'T12:00').getTime():0;fut.push({id:'rf_'+e.id,type:'in',b:a.n,c:'',a:+(e.rf.a||e.a)||0,n:'Rückzahlung '+(e.n||e.c||''),t:o==0?Math.max(du,now+1):Math.max(du,P.s.getTime()),rfv:true})}));
   pmRows().forEach((a,k)=>{const nm=a.n,vals=Array(n).fill(0),col=a.col||COL[nm]||PCOL[k%PCOL.length];
     if(isK(nm)){const B=calc(nm).rest,F=fut.filter(e=>pmF(e,nm));for(let i=0;i<n;i++){if(i<ti)vals[i]=pmBal(nm,de(i));else if(i==ti)vals[i]=B;else{const T=de(i);vals[i]=B+F.reduce((x,e)=>x+(e.t<T?pmF(e,nm):0),0)}}}
     else{const c=calc(nm),R=c.rest;if(o==0){const L=S.exp.filter(e=>inP(e,P)&&!isPlan(e)&&pmU(e,nm));for(let i=0;i<n;i++)vals[i]=i<ti?R+L.reduce((x,e)=>x+(e.t>=de(i)?pmU(e,nm):0),0):R>0&&n-1>ti?R*(n-1-i)/(n-1-ti):R}
