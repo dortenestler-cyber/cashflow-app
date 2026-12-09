@@ -245,6 +245,10 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const U=ladeUnits(0,9e15).filter(u=>u.bad);if(U.length!==2||U.some(u=>!u.ref))o.push('bad/ref '+U.length);
     U.forEach(u=>badFix(u.ref,109.683));if(S.sam[0].hist[0].kwh!==109.683||S.exp[0].kwh!==109.683)o.push('badFix');
     S.exp=O;S.sam=OS;return o.join('; ')})()`);
+  await REG('Penny erinnert einmal im Monat an den Kilometerstand, ohne Ladung nötig (v632)','2026-12-09T12:00',`(()=>{const o=[],OC=S.cars,OD=S.exp;S.exp=[];const tp=()=>{const t=[];ideaTips(t);return t.filter(x=>/Kilometerstand/.test(x.ttl))};
+    S.cars=[{id:'z',n:'Auto',from:'2026-01-01',kd:'2026-01-01',km0:1000,rd:[{d:'2026-10-20',km:9000}]}];if(tp().length!==1)o.push('keine Erinnerung nach 50 Tagen');
+    S.cars[0].rd.push({d:'2026-12-01',km:9500});if(tp().length)o.push('Erinnerung trotz frischem Stand');
+    S.cars=OC;S.exp=OD;return o.join('; ')})()`);
   /* Konsistenz (v621, Etappe 1): dieselbe Zahl in allen Ansichten für dasselbe Konto und denselben Monat. Fehlt irgendwo eine Buchungsart, schlägt das hier fehl. */
   for(const d of ['2026-12-09T12:00','2026-12-02T09:00'])await REG('Konsistenz Geplant/Puffer/Prognose '+d,d,`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};const an=F.an,P=period(0),r2=v=>Math.round(v*100)/100;
     const f=fcRec(an,0,true),net=r2(f.out-f.inn),po=r2(pufOpen().sum);
