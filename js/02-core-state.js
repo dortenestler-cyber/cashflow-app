@@ -137,8 +137,12 @@ const pufAcc=()=>S.accts.find(a=>a.rolle=='eingang');
 function pufOpen(){const a=pufAcc();if(!a)return{list:[],sum:0};const P=period(0),k=pkey(P),L=[];
   (S.rec||[]).forEach(r=>{if(r.paused||r.b!=a.n||r.type=='in')return;const d=recDue(r,P);if(!d||(r.skip||[]).includes(k))return;if(S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({n:r.n,a:r.a,d})});
   S.exp.forEach(e=>{if(e.b==a.n&&isPlan(e)&&inP(e,P)&&(e.type=='out'||e.type=='tr')&&!L.some(x=>x.n==e.n&&Math.abs(x.a-e.a)<.01))L.push({n:e.n||e.c,a:e.a,d:new Date(e.t)})});
+  /* Eingänge (v620): geplante Zahlungseingänge und Umbuchungen auf das Konto, offene Rückzahlungen, nicht gebuchte wiederkehrende Eingänge */
+  (S.rec||[]).forEach(r=>{if(r.paused||r.b!=a.n||r.type!='in')return;const d=recDue(r,P);if(!d||(r.skip||[]).includes(k))return;if(S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({n:r.n,a:r.a,d,in:true})});
+  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,P)||e.rf)return;if((e.type=='in'&&e.b==a.n)||(e.type=='tr'&&e.to==a.n&&e.b!=a.n))L.push({n:e.n||e.c||'Eingang',a:e.a,d:new Date(e.t),in:true})});
+  try{rfForAcc(a.n,P).forEach(e=>L.push({n:'Rückzahlung '+(e.n||e.c||''),a:+(e.rf.a||e.a)||0,d:new Date(e.rf.due+'T12:00'),in:true}))}catch(x){}
   const t0=new Date();t0.setHours(0,0,0,0);const F=L.filter(x=>x.d>=t0);
-  F.sort((x,y)=>x.d-y.d);return{list:F,sum:F.reduce((s,x)=>s+x.a,0)}}
+  F.sort((x,y)=>x.d-y.d);return{list:F,sum:F.reduce((s,x)=>s+(x.in?-x.a:x.a),0)}}
 const pufBal=()=>{const a=pufAcc();return a?calc(a.n).rest:0};
 const pufZiel=()=>(+S.pufZiel>0?+S.pufZiel:1000);
 const pufVal=()=>pufAcc()?pufBal()-pufOpen().sum:0;
