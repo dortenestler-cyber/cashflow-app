@@ -192,6 +192,11 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     if(!v.some(x=>x.warn&&/Unbekanntes/.test(x.regel))||v.some(x=>!x.warn&&/Unbekanntes/.test(x.regel)))o.push('Unbekanntes Konto muss Warnung bleiben');
     S.exp=E0;S.rec=R0;localStorage.removeItem(ERRLOG_K);cfWarn('Test','Meldung');if(errLogGet().length!==1||errLogGet()[0].o!=='Test')o.push('Fehlerlog sammelt nicht');for(let i=0;i<40;i++)cfWarn('x',i);if(errLogGet().length!==30)o.push('Fehlerlog nicht auf 30 begrenzt');localStorage.removeItem(ERRLOG_K);
     tab='more';setView='usage';render();const h=document.querySelector('#app .view').innerText;if(!/Nutzung/.test(h))o.push('Nutzung nicht lesbar');setView=null;return o.join('; ')})()`);
+  /* v630: Rückzahlung ohne rf.a (ältere Buchungen) ist gültig; Korrektur ohne corr-Flag (Kategorie/Name) bricht den Gesamt-Auszug nicht */
+  await REG('Selbsttest: Rückzahlung ohne Betrag, Korrektur ohne corr-Flag (v630)','2026-12-09T12:00',`(()=>{const o=[],F=${FIXTURE.replace(/`/g,'\\`')};
+    const T=Date.now();S.exp.push({id:'rz1',type:'out',b:F.an,a:5,t:T-864e5,n:'Parken',rf:{who:'X',due:'2026-12-20'}});S.exp.push({id:'ko1',type:'out',b:F.an,a:7,t:T-864e5,n:'Korrektur alt',c:'Korrektur'});
+    const v=invChecks().filter(x=>!x.warn);if(v.length)o.push('Fehlalarm: '+JSON.stringify(v));
+    [-2,-1,0].forEach(k=>{const G=stmtData('Gesamt',k);if(Math.abs(G.open+G.inc-G.out-G.sv+G.oth-G.end)>0.01)o.push('Auszug Gesamt '+k+' stimmt nicht')});return o.join('; ')})()`);
   /* v621 (Etappe 5): Snapshot der Kennzahlen – festgehalten in tools/snapshot.json. Weicht eine Zahl ab, zeigt der Test den Unterschied; bewusste Änderung: node tools/plausi.js --update-snapshot */
   {runs++;const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage();await pg.clock.setFixedTime(new Date('2026-12-09T12:00'));await pg.route(/^https?:/,r=>r.abort());
    await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');

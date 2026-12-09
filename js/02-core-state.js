@@ -182,7 +182,7 @@ function invChecks(){const R=[],names=new Set((S.accts||[]).map(a=>a.n)),fin=v=>
     if(!TYPES.includes(e.type))typ.push(lab+' ('+e.type+')');
     if(!fin(e.a))bad.push(lab+' Betrag');if(kind=='exp'&&!fin(e.t))bad.push(lab+' Datum');if(kind=='rec'&&!(e.day>=1&&e.day<=31))bad.push(lab+' Tag');
     if(e.type=='tr'&&!e.to)bad.push(lab+' ohne Ziel');
-    if(e.rf&&(!fin(+e.rf.a)||(e.rf.due&&!/^\d{4}-\d\d-\d\d$/.test(e.rf.due))))bad.push(lab+' Rückzahlung');
+    if(e.rf&&((e.rf.a!=null&&e.rf.a!==''&&!fin(+e.rf.a))||(e.rf.due&&!/^\d{4}-\d\d-\d\d$/.test(e.rf.due))))bad.push(lab+' Rückzahlung');
     if(e.b&&!names.has(e.b))unk.push(lab+' → '+e.b);
     Object.keys(sch).forEach(k=>{if(sch[k].slice(-1)!='?'&&e[k]==null&&!(k=='b'&&e.proj))bad.push(lab+' ohne '+k)})});
     add('Doppelte Kennung ('+kind+')',dup);add('Ungültiger Typ ('+kind+')',typ);add('Fehlende oder ungültige Werte ('+kind+')',bad);add('Unbekanntes Konto ('+kind+')',unk,true)};
