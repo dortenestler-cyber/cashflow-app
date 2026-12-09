@@ -170,7 +170,7 @@ const inP=(e,p)=>e.t>=p.s.getTime()&&e.t<p.e.getTime();
 let NOWT=Date.now();const isPlan=e=>e.t>Date.now();
 const isSpar=e=>!!e&&e.type=='tr'&&!e.alloc&&!!e.to&&e.b!=e.to&&!e.corr&&(isVerm(acc(e.to))||isStock(e.to))&&!(isVerm(acc(e.b))||isStock(e.b));
 const isSparIn=e=>!!e&&e.type=='in'&&!e.corr&&isVerm(acc(e.b));
-function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr)return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
+function flowSum(L){let inc=0,out=0,sv=0;(L||[]).forEach(e=>{if(!e||e.corr||isCorrE(e))return;if(e.type=='in')inc+=e.a;else if(e.type=='out')out+=e.a;if(isSpar(e)||isSparIn(e))sv+=e.a});const r2=v=>Math.round(v*100)/100;inc=r2(inc);out=r2(out);sv=r2(sv);return{inc,out,sv,rest:r2(inc-out-sv)}}
 function dayAt(t,i){const d=new Date(t);d.setDate(d.getDate()+i);return d}
 const dayStart0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)return 0;const k=pkey(p),lim=p.s.getTime()+5*864e5;if(T>lim)return 0;
