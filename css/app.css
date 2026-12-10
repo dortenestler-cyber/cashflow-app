@@ -1636,8 +1636,20 @@ body.mm .stickhead .hc-month{padding-block:2px}
 body.mm .stickhead{padding-bottom:6px}
 /* v636: Kennzahl-Kacheln überall gleich hoch (eine Zeile Beschriftung), Detailkopf ohne Luft nach oben */
 body.mm .kpis .kpi{min-height:40px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mm .view.detail{padding-top:0!important}
+body.mm .view.detail{padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important}
 /* v637: Detailkopf – Titelzeile nicht an der Statusleiste abschneiden */
-body.mm .view.detail .dhero{margin-top:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 22px)!important}
+body.mm .view.detail .dhero{margin-top:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 10px)!important}
 body.mm .view.detail .dhero .lbl{flex-wrap:nowrap;gap:8px}
 body.mm .view.detail .dhero .lbl .badge,body.mm .view.detail .dhero .lbl>span{font-size:12px;white-space:nowrap}
+/* v638: einheitlicher Kopf – Kachelfarbe reicht bis zum oberen Bildschirmrand, Titelzeile überall gleich hoch */
+body.mm{--tile:color-mix(in srgb,var(--fg) 5%,var(--bg))}
+body.mm::before{background:var(--tile)}
+body.mm .stickhead{background:var(--tile)}
+body.mm .view>.hb-head{background:var(--tile);margin:-10px -16px 12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px 10px;box-shadow:0 -80vh 0 0 var(--tile);position:relative}
+body.mm[data-tab="dash"]:has(.view.detail) .view>.hb-head{display:none}
+body.mm .view.detail .dhero{background:var(--tile)!important;box-shadow:0 -80vh 0 0 var(--tile)!important;margin-inline:0!important;padding-inline:2px!important;border-radius:0!important}
+body.mm .view>.hb-head{padding-top:calc(env(safe-area-inset-top,0px) + 15px)}
+/* v638: Seite reicht unter die Statusleiste (black-translucent) – Inhalt beginnt unter der Sicherheitszone */
+body.mm .view{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+body.mm .view>.hb-head{margin-top:calc(-10px - env(safe-area-inset-top,0px))}
+body.mm .view.detail .acc-panel{margin-top:calc(-10px - env(safe-area-inset-top,0px))}
