@@ -1623,3 +1623,17 @@ body.mm .view.detail .kpi{padding:4px 2px}
 body.mm .view.detail .note{font-size:12px;padding:0 16px 4px}
 body.mm .view.detail .kbtns{display:flex;gap:8px}.kbtns .btn{flex:1;padding-inline:8px}
 body.mm .view.detail .dhero .gsub{margin-left:4px!important}
+/* v636: Heute, Buchungen, Rückblick kompakter (Konzept kontodetail, Schritt 2) */
+body.mm .hb-chips{padding:8px 0 4px}
+body.mm .hb-col1 .pnline{padding:8px 12px;margin:2px 0}
+body.mm .hb-panel{padding-bottom:6px}
+body.mm .lhero{padding:8px 2px 2px}
+body.mm .lh-big{font-size:40px}
+body.mm .lhero .pnline{padding:6px 0 0}
+body.mm .mmsum1{padding:6px 0 8px}
+body.mm .view>.note{font-size:12px;padding-block:2px}
+body.mm .stickhead .hc-month{padding-block:2px}
+body.mm .stickhead{padding-bottom:6px}
+/* v636: Kennzahl-Kacheln überall gleich hoch (eine Zeile Beschriftung), Detailkopf ohne Luft nach oben */
+body.mm .kpis .kpi{min-height:40px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mm .view.detail{padding-top:0!important}
