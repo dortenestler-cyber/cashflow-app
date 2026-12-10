@@ -10,10 +10,10 @@ function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
   const HZ=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>fundAt(P,b)).filter(Boolean).sort((x,y)=>x-y)[0]||0,left=HZ?Math.max(1,Math.round((HZ-T)/864e5)):Math.max(P.left||1,1),PE=HZ||P.e.getTime();
   const FUT=typeof expV=='function'?expV(Date.now(),PE).filter(e=>isPlan(e)&&inP(e,P)&&e.t<PE&&!isCorrE(e)):[];
   const RF=typeof rfWin=='function'?rfWin(P.s.getTime(),PE):[];
-  const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!isCorrE(e)&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0)-(e.type=='tr'&&e.to==b&&(e.rlc||e.rlp)&&e.b==rlAccN()?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf+today)/left;return{b,c,day,today,plan,rf,free:Math.max(0,day-today)}});
+  const B=BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{const c=calc(b),today=S.exp.reduce((s,e)=>s+(e.type=='out'&&e.b==b&&!isPlan(e)&&!isCorrE(e)&&e.t>=T&&inP(e,P)?e.a:0),0),plan=FUT.reduce((s,e)=>s+(e.b==b&&(e.type=='out'||(e.type=='tr'&&!e.alloc&&!BUDG.includes(e.to)))?(+e.a||0):0)-(e.type=='tr'&&e.to==b&&(e.rlc||e.rlp)&&e.b==rlAccN()?(+e.a||0):0),0),rf=RF.reduce((s,e)=>s+(e.b==b?(+(e.rf.a||e.a)||0):0),0),day=Math.max(0,c.rest-plan+rf)/left;/* v634: Rest (schon ohne heute Ausgegebenes) ÷ Tage inkl. heute */return{b,c,day,today,plan,rf,free:day}});
   const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
   const plan=B.reduce((s,x)=>s+x.plan,0)+svp,rf=B.reduce((s,x)=>s+x.rf,0),rest=B.reduce((s,x)=>s+x.c.rest,0)-plan+rf,next=Math.max(0,rest)/left;
-  return{tot:B.reduce((s,x)=>s+x.day-x.today,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
+  return{tot:B.reduce((s,x)=>s+x.day,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
 function openBg(k){const draw=()=>{const x=S.bg[k]||{g:0};$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Hintergrund">
   <div class="sheet-h"><span style="width:70px"></span><b>Hintergrund</b><button id="bgDone" style="font-weight:600">Fertig</button></div>
   <div class="sheet-b"><div class="bgprev" style="${bgStyle(k)}">${k=='Gesamt'?'Alle Budgets':k}</div>
