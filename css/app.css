@@ -1637,3 +1637,7 @@ body.mm .stickhead{padding-bottom:6px}
 /* v636: Kennzahl-Kacheln überall gleich hoch (eine Zeile Beschriftung), Detailkopf ohne Luft nach oben */
 body.mm .kpis .kpi{min-height:40px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mm .view.detail{padding-top:0!important}
+/* v637: Detailkopf – Titelzeile nicht an der Statusleiste abschneiden */
+body.mm .view.detail .dhero{margin-top:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 22px)!important}
+body.mm .view.detail .dhero .lbl{flex-wrap:nowrap;gap:8px}
+body.mm .view.detail .dhero .lbl .badge,body.mm .view.detail .dhero .lbl>span{font-size:12px;white-space:nowrap}
