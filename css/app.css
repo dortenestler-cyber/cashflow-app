@@ -1656,3 +1656,10 @@ body.mm .view.detail .acc-panel{margin-top:calc(-10px - env(safe-area-inset-top,
 /* v639: Heute ohne Kopf-Kachel (Wunsch Nutzerin) – Titel direkt auf dem Seitenhintergrund */
 body.mm[data-tab="dash"]:not(:has(.view.detail))::before{background:var(--bg)}
 body.mm[data-tab="dash"] .view>.hb-head{background:none;box-shadow:none}
+/* v640: Konto-Seiten einheitlich – gleiche Kopfhöhe, Titelzeile fix, Zinszeile unter dem Betrag, Zinsen-Kachel einzeilig */
+body.mm .view.detail .dhero{min-height:calc(env(safe-area-inset-top,0px) + 190px)!important}
+body.mm .view.detail .dhero .lbl{height:40px;min-height:40px;flex-wrap:nowrap;overflow:hidden}
+body.mm .view.detail .dhero .zl{order:5;flex:0 0 100%;font-size:12px;color:var(--muted);margin:2px 0 0}
+body.mm .view.detail .dhero .hback,body.mm .view.detail .dhero .lbl,body.mm .view.detail .dhero .hc-pn{align-self:flex-start!important;margin-top:0!important}
+body.mm .view.detail .dhero .lbl{align-items:center;height:44px;min-height:44px}
+body.mm .view.detail .dhero .hback{height:44px}
