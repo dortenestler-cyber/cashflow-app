@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-09
+Zuletzt aktualisiert: 2026-12-10
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.44 (Build 635, 10.12.): Kontodetail kompakter (Konzept `cashflow/kontodetail/konzept.md`, Schritt 1 von 3): Kopfzeile Zurück · Titel · Penny, Betrag + „übrig von“ nebeneinander, Wischhinweis weg, flacherer Chart, engere Kennzahlen/Reiter, Hinweis „Übertrag“ kurz, Knopfpaar Abgleichen · Umbuchen (CSS-Block `v635` am Ende von `css/app.css`, `.kbtns`). „Nach Kategorie“ jetzt ab ca. 330–365 px statt 583–616. Offen: Schritt 2 (Heute, Buchungen, Rückblick), Schritt 3 (Planen, Vermögen). Regressionstest statisch in plausi.
 Patch 1.42.2 (Build 633, 09.12.): Mitteilung aufs iPhone „Kilometerstand eintragen“ (`pushItems` in `js/09-sync.js`, Tag `km-JJJJ-MM`, einmal im Monat um 18 Uhr, wenn der letzte Stand älter als 27 Tage ist; Schalter „Kilometerstand“ in Einstellungen › Mitteilungen, zählt auch bei „Nur Dringendes“). Läuft über die vorhandene Plan-Übertragung, Server-Funktion unverändert. Regressionstest.
 Patch 1.42.1 (Build 632, 09.12.): Penny-Erinnerung „Kilometerstand eintragen“ jetzt nach 27 Tagen ohne neuen Stand (vorher: 30 Tage und eine Ladung seitdem nötig), mit Knopf zu Einstellungen › Auto; Hinweis: einmal im Monat genügt, keine volle Ladung nötig. Regressionstest. Offen: echte Mitteilung (Push) aufs Gerät nicht gebaut.
 Release 1.42 (Build 631, 09.12.): Ladeübersicht – €/100 km und kWh/100 km als Verlauf auch mit nur zwei Ständen: km je Monat aus den Ständen (`kmMon`), ohne Monatsstand gleichmäßig auf die Tage verteilt, Hinweis „Geschätzt: …“ und „geschätzt“ im Tooltip (nicht nach kWh verteilt, sonst wäre kWh/100 km flach). Bug dabei: „109.683“ im kWh-Feld wurde als 109683 gelesen; `kwNum` (Punkt = Dezimal) in Maske/Sammelabrechnung, Migration `kwhfix2`, unplausible kWh direkt in der Ladeübersicht korrigierbar (`badFix`, auch historisch). Regressionstests.

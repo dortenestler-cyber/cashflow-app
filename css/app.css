@@ -1605,3 +1605,21 @@ body.mm .group .cell.sel{background:color-mix(in srgb,var(--accent) 16%,transpar
 .dgrid .dt{background:var(--card);padding:9px 10px;font-size:11px;color:var(--muted)}.dgrid .dt b{display:block;font-size:16px;color:var(--fg);margin-top:2px}
 
 .lh-eq{border-top:1px solid var(--line,#ddd);margin-top:12px;padding-top:6px;font-size:14px}.lh-eq>div{display:flex;justify-content:space-between;padding:3px 0;font-variant-numeric:tabular-nums}.lh-eq span{color:var(--muted)}.lh-eq b{font-weight:600}.lh-sh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:14px}
+/* v635: Kontodetail kompakter – Kopfzeile (Zurück · Titel · Penny), Betrag + „übrig von“ nebeneinander, flacher Chart, engere Kacheln */
+body.mm .view.detail .dhero{flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;column-gap:10px;row-gap:0!important;padding:calc(env(safe-area-inset-top,0px) + 2px) 2px 10px!important}
+body.mm .view.detail .dhero .hback{order:0;align-self:center;margin:0 -4px 0 -10px!important;height:40px}
+body.mm .view.detail .dhero .lbl{order:1;flex:1 1 calc(100% - 110px);align-self:center;font-size:24px!important;margin:0!important}
+body.mm .view.detail .dhero .hc-pn{order:2;align-self:center;margin:0!important}
+body.mm .view.detail .dhero .grest,body.mm .view.detail .dhero .bal{order:3;font-size:40px!important;margin-top:2px!important}
+body.mm .view.detail .dhero .gsub{order:4;font-size:14px!important;white-space:nowrap}
+body.mm .view.detail .dhero>div:not([class]):not(.hbgi){display:none!important}
+body.mm .view.detail .dhero:has(.hbg){padding-bottom:84px!important}
+body.mm .view.detail .dhero>.hbg{height:62px;bottom:20px}
+body.mm .view.detail .dhero>.hbgm{bottom:2px;font-size:10.5px}
+body.mm .view.detail .dhero>.hbgi{bottom:84px}
+body.mm .view.detail .seg button{min-height:34px}
+body.mm .view.detail .kpis{padding:6px 0!important;margin:4px 0 6px!important}
+body.mm .view.detail .kpi{padding:4px 2px}
+body.mm .view.detail .note{font-size:12px;padding:0 16px 4px}
+body.mm .view.detail .kbtns{display:flex;gap:8px}.kbtns .btn{flex:1;padding-inline:8px}
+body.mm .view.detail .dhero .gsub{margin-left:4px!important}
