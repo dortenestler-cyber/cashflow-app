@@ -1648,3 +1648,5 @@ body.mm .view.detail .dhero .zl{order:5;flex:0 0 100%;font-size:12px;color:var(-
 body.mm .view.detail .dhero .hback,body.mm .view.detail .dhero .lbl,body.mm .view.detail .dhero .hc-pn{align-self:flex-start!important;margin-top:0!important}
 body.mm .view.detail .dhero .lbl{align-items:center;height:44px;min-height:44px}
 body.mm .view.detail .dhero .hback{height:44px}
+/* v645: Statusleisten-Bereich oben hat dieselbe Farbe wie die Kopf-Kachel (kein Rand); Heute bleibt schlicht */
+body.mm:not([data-tab="dash"])::before{background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
