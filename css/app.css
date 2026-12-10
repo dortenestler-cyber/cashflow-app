@@ -1653,3 +1653,6 @@ body.mm .view>.hb-head{padding-top:calc(env(safe-area-inset-top,0px) + 15px)}
 body.mm .view{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
 body.mm .view>.hb-head{margin-top:calc(-10px - env(safe-area-inset-top,0px))}
 body.mm .view.detail .acc-panel{margin-top:calc(-10px - env(safe-area-inset-top,0px))}
+/* v639: Heute ohne Kopf-Kachel (Wunsch Nutzerin) – Titel direkt auf dem Seitenhintergrund */
+body.mm[data-tab="dash"]:not(:has(.view.detail))::before{background:var(--bg)}
+body.mm[data-tab="dash"] .view>.hb-head{background:none;box-shadow:none}
