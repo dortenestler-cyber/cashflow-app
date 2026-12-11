@@ -21,8 +21,11 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 12 | Änderungen oft sofort nach Freigabe (Mockup vorher bei größeren UI-Änderungen), ohne Änderungsfenster abzuwarten. | 01.12.2026 | – |
 | 13 | Eins rein, eins raus: jede neue Funktion ersetzt oder streicht eine bestehende. | 20.11.2026 | – |
 | 14 | Geplantes nur über `planned()`, Klassifizierung nur über `cls(e)`/`isCorrE`; keine eigenen `!x.corr`-Filter. | 09.12.2026 | S |
-| 15 | Vermögen/Depot höchstens 3–5× pro Tag einblenden (Limit einstellbar), kein automatisches Wiedereinblenden. | 09.12.2026 | R |
+| 15 | Vermögen/Depot höchstens 5× pro Tag einblenden (Standard 5, Limit 1–5 einstellbar, Änderung ab morgen). Anhebung von 3 auf 5 war gewollt (11.12.). | 11.12.2026 | R |
 | 16 | KI schlägt nur vor und führt nie selbst aus; nur Aggregate werden gesendet, keine Einzelbuchungen. Schlüssel nur als Supabase-Secret. | 2026 | – |
 | 17 | Keine personenbezogenen Daten ins Repo; Claude-Konten nur als „Konto A“/„Konto B“, nie mit E-Mail. | 24.11.2026 | – |
 | 18 | Penny nie kindisch: Accessoires, Reaktionen und Animationen reduzieren. | 2026 | – |
-| 12 | Flow und Gönnjamin sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
+| 19 | Vermögen blendet sich nur auf Wunsch automatisch aus: Option „Automatisch ausblenden“ (Einstellungen › Vermögen einblenden), Standard aus. | 11.12.2026 | R, S |
+| 20 | Das Sinking-Funds-Konto bleibt so eingestellt, wie es ist. Keine Migration (`sinkFix*`) fasst Art, Stufe oder Konsum erneut an. | 11.12.2026 | – |
+| 21 | Sinking-Buchungen stehen in der Buchungsliste (als Bestandsbuchung), zählen aber nicht in Kopfrechnung und Kategorien. | 11.12.2026 | R |
+| 22 | Flow und Gönnjamin sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
