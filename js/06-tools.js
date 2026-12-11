@@ -1183,10 +1183,12 @@ function vmTips(t){const n=Date.now();
     if(v<0){seen[x.b]=1;t.push({sev:'warn',btns:[{l:'Ansehen',fn:'vmOpen',arg:x.id}],ttl:`${SHORT[x.b]||x.b}: ${eur(-v)} fehlen bis ${samDM(x.t)}`,txt:`${esc(x.n||x.c||'Buchung')} ${eur(x.a)} am ${samDM(x.t)}. Mit allen Buchungen bis dahin fehlen auf ${esc(SHORT[x.b]||x.b)} ${eur(-v)}. Plane eine Umbuchung.`})}}catch(e){}})}
 function rlAccN(){const a=(S.accts||[]).find(x=>x.rolle=='ruecklage');return a?a.n:null}
 function rlAcc(){let n=rlAccN();if(n)return n;n='Rücklagen';let k=2;while(S.accts.some(x=>x.n==n))n='Rücklagen '+k++;S.accts.push({n,kind:'konto',col:'#3FA7A0',vis:false,tot:false,start:0,rolle:'ruecklage'});S.cats[n]=[["Sparen","target"],["Sonstiges","dot"]];S.bg=S.bg||{};S.bg[n]={g:7};refreshA();return n}
+/* v654: Eigenanteil – Rücklagen sparen nur den Teil, den nicht ein anderer mitbezahlt (rec.rf.a) */
+function rlOwn(r,a){const x=r&&r.rf&&+r.rf.a>0?+r.rf.a:0;return x>0?Math.max(0,rl2(a-x)):a}
 function rlOn(r){return !!(r&&r.spread!==false&&r.type=='out'&&!r.paused&&(r.every||1)>=3&&rlAccN()&&r.b!=rlAccN())}
 function rlRecs(){return (S.rec||[]).filter(rlOn)}
 function rl2(v){return Math.round(v*100)/100}
-function rlNext(r){for(let o=0;o<=24;o++){const P=period(o),d=recDue(r,P);if(!d)continue;const k=pkey(P);if((r.skip||[]).includes(k)||S.exp.some(e=>(e.rid==r.id||e.rlp==r.id)&&e.pk==k))continue;return{o,d,k,a:recA(r,P)}}return null}
+function rlNext(r){for(let o=0;o<=24;o++){const P=period(o),d=recDue(r,P);if(!d)continue;const k=pkey(P);if((r.skip||[]).includes(k)||S.exp.some(e=>(e.rid==r.id||e.rlp==r.id)&&e.pk==k))continue;return{o,d,k,a:rlOwn(r,recA(r,P))}}return null}
 function rlMove(){const sa=sinkAcc(),ra=rlAcc();let inn=0;S.exp.forEach(e=>{if(e.rlm||e.rlf){if(e.to==sa){e.to=ra;delete e.alloc}inn+=e.a}else if(e.rlp&&e.b==sa){e.b=ra;inn-=e.a}});
   const got=(S.rec||[]).reduce((s,r)=>s+(r.spread&&r.fund?Math.max(0,r.fund.got||0):0),0),d=rl2(got-inn);if(sa&&d>=0.5)S.exp.push({id:uid(),type:'tr',b:sa,to:ra,a:d,n:'Rücklagen: Übertrag aus '+(SHORT[sa]||sa),c:'',t:Date.now(),rlf:1})}
 function rlTick(){let ch=0;
@@ -1196,9 +1198,9 @@ function rlTick(){let ch=0;
   if(S.rlPlan){delete S.rlPlan;ch=1}const P=period(0),k=pkey(P),D=rlDAk(k)||0;S.rlMk=S.rlMk||[];const dup=S.exp.filter(e=>e.rlm==k);if(dup.length>1){S.exp=S.exp.filter(e=>e.rlm!=k||e===dup[0]);ch=1}
   const pa=pufAcc();if(D>0&&pa&&pa.n!=ra&&!(S.rlSkip||[]).includes(k)&&!S.rlMk.includes(k)&&!dup.length){S.exp.push({id:uid(),type:'tr',b:pa.n,to:ra,a:D,n:'Rücklagen',c:'',t:Math.min(Date.now(),P.s.getTime()+12*36e5),rlm:k});ch=1}if(S.exp.some(e=>e.rlm==k)&&!S.rlMk.includes(k)){S.rlMk.push(k);ch=1}
   if(ch)save();rlSync()}
-let RLW={};const rlA=(r,P)=>RLW[r.id]!=null?RLW[r.id]:recA(r,P);
+let RLW={};const rlA=(r,P)=>RLW[r.id]!=null?RLW[r.id]:rlOwn(r,recA(r,P));
 function rlDues(H){const D=[];rlRecs().forEach(r=>{for(let o=0;o<H;o++){const P=period(o),k=pkey(P);if(!recDue(r,P)||(r.skip||[]).includes(k))continue;if(o==0&&S.exp.some(e=>(e.rid==r.id||e.rlp==r.id)&&e.pk==k))continue;D.push({o,a:rlA(r,P),r})}});return D}
-function rlMonthly(){return Math.ceil(rlRecs().reduce((s,r)=>s+(RLW[r.id]!=null?RLW[r.id]:r.a)/(r.every||1),0)-0.001)}
+function rlMonthly(){return Math.ceil(rlRecs().reduce((s,r)=>s+(RLW[r.id]!=null?RLW[r.id]:rlOwn(r,r.a))/(r.every||1),0)-0.001)}
 function rlMonths(){const L=rlRecs(),M=[];for(let o=0;o<12;o++){const P=period(o),k=pkey(P);let v=0;const N=[];L.forEach(r=>{if(recDue(r,P)&&!(r.skip||[]).includes(k)){const a=rlA(r,P);v+=a;N.push((r.n||r.c)+' '+eur0(a))}});M.push({P,v,N})}return M}
 const rlMonL=o=>esc(period(o).m.toLocaleDateString('de-DE',o>11?{month:'long',year:'numeric'}:{month:'long'}));
 function rlDAh(){return S.rlDAh=S.rlDAh||[]}
@@ -1217,7 +1219,7 @@ function rlStatH(s,da){if(da==null)return '';const t=rlSim(undefined,undefined,1
 function rlGot(){return rlRecs().reduce((s,r)=>s+Math.max(0,(r.fund&&r.fund.got)||0),0)}
 function rlPay(r,from,pk,t){if(!(from>=0.01))return;r.fund.got=rl2(r.fund.got-from);S.exp.push({id:uid(),type:'tr',b:rlAccN(),to:r.b,a:from,n:'Rücklagen: '+(r.n||r.c||''),c:'',t,rlp:r.id,pk})}
 /* offene Rücküberweisungen: 7 Tage vor bis 14 Tage nach Fälligkeit, solange nicht als erledigt gebucht */
-function rlPend(){const L=[],nT=Date.now();rlRecs().forEach(r=>{for(let o=-1;o<=1;o++){const P=period(o),d=recDue(r,P);if(!d)continue;const k=pkey(P),dt=d.getTime();if((r.skip||[]).includes(k)||dt-nT>7*864e5||nT-dt>14*864e5||S.exp.some(e=>e.rlp==r.id&&e.pk==k))continue;const bk=S.exp.find(e=>e.rid==r.id&&e.pk==k),a=bk?bk.a:recA(r,P),from=rl2(Math.min(a,Math.max(0,(r.fund&&r.fund.got)||0)));if(from>=1)L.push({r,k,d,a,from})}});return L}
+function rlPend(){const L=[],nT=Date.now();rlRecs().forEach(r=>{for(let o=-1;o<=1;o++){const P=period(o),d=recDue(r,P);if(!d)continue;const k=pkey(P),dt=d.getTime();if((r.skip||[]).includes(k)||dt-nT>7*864e5||nT-dt>14*864e5||S.exp.some(e=>e.rlp==r.id&&e.pk==k))continue;const bk=S.exp.find(e=>e.rid==r.id&&e.pk==k),a=rlOwn(r,bk?bk.a:recA(r,P)),from=rl2(Math.min(a,Math.max(0,(r.fund&&r.fund.got)||0)));if(from>=1)L.push({r,k,d,a,from})}});return L}
 TIPFN.rlDone=arg=>{const[rid,k]=String(arg).split('|'),x=rlPend().find(p=>p.r.id==rid&&p.k==k);if(!x)return;const sn=JSON.stringify({exp:S.exp,rec:S.rec});rlPay(x.r,x.from,k,Math.min(Date.now(),x.d.getTime()));save();render();renderAsst();tell(`${eur0(x.from)} von ${SHORT[rlAccN()]||rlAccN()} gebucht.`,()=>{const o=JSON.parse(sn);S.exp=o.exp;S.rec=o.rec;save();render()})};
 TIPFN.rlGo=()=>{asstOpen=false;renderAsst();tab='wish';wishV='Zukunft';zukV='Rl';render();scrollTo(0,0)};
 function rlOnce(x){const pa=pufAcc(),ra=rlAccN();if(!pa||!(x>=1))return false;S.exp.push({id:uid(),type:'tr',b:pa.n,to:ra,a:x,n:'Rücklagen: Lücke',c:'',t:Date.now(),rlf:1});return true}
@@ -1249,7 +1251,7 @@ function rlDAprev(){const p=$('rlDAp'),a=pNum(($('rlDAv')||{}).value),o=+(($('rl
 document.addEventListener('input',e=>{if(e.target&&(e.target.id=='rlDAv'||e.target.id=='rlDAo'))rlDAprev()});document.addEventListener('change',e=>{if(e.target&&e.target.id=='rlDAo')rlDAprev()});
 function rlSync(){const ra=rlAccN(),L=rlRecs();if(!ra||!L.length)return;const bal=Math.max(0,calc(ra).rest);let d=rl2(bal-rlGot());if(Math.abs(d)<1)return;
   const it=L.map(r=>({r,n:rlNext(r),f:r.fund||(r.fund={got:0})})).sort((a,b)=>(a.n?a.n.d:9e15)-(b.n?b.n.d:9e15));
-  if(d>0)it.forEach(x=>{if(d<0.01)return;const cap=Math.max(0,(x.n?x.n.a:x.r.a)-x.f.got),a=Math.min(cap,d);x.f.got=rl2(x.f.got+a);d-=a});
+  if(d>0)it.forEach(x=>{if(d<0.01)return;const cap=Math.max(0,(x.n?x.n.a:rlOwn(x.r,x.r.a))-x.f.got),a=Math.min(cap,d);x.f.got=rl2(x.f.got+a);d-=a});
   else it.reverse().forEach(x=>{if(d>-0.01)return;const a=Math.min(x.f.got,-d);x.f.got=rl2(x.f.got-a);d+=a});save()}
 const rlMon=o=>esc(period(o).m.toLocaleDateString('de-DE',{month:'short'}).replace('.',''));
 /* Zeitleiste ab nächstem Monat als Abschnitte gleicher Rate */
@@ -1279,12 +1281,12 @@ function rlCardH(){const ra=rlAccN(),L=rlRecs();if(!ra||!L.length)return '';rlSy
     :sk0?`<span>${rlMonL(0)} <span ${sm}>· ausgesetzt</span></span><span><button ${lk} data-rla="unskip">Wieder aufnehmen</button></span>`
     :`<span>${rlMonL(0)} <span ${sm}>· keine Überweisung</span></span><span></span>`;
   const segs=rlSegs(24),tl=`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:15px">${r0}</div>`+segs.map((x,i)=>{const last=i==segs.length-1,lab=last?`ab ${rlMon(x.from)}`:(x.from==x.to?rlMon(x.from):`${rlMon(x.from)} – ${rlMon(x.to)}`);return `<div class="srow-h" style="padding:5px 0;font-size:15px"><span>${lab}<span ${sm}> · ${x.v>0?'Dauerauftrag':'nichts eingetragen'}</span></span><span></span><b>${x.v>0?eur0(x.v)+'/Monat':'–'}</b></div>`}).join('');
-  const rows=it.map(x=>{const a=x.n?x.n.a:x.r.a;return `<div class="srow"><div class="srow-h"><span><b>${esc(x.r.n||x.r.c)}</b> <span ${sm}>${VM_R[x.r.every]||''}${x.n?' · fällig '+rlDL(x.n.d.getTime()):''} · ≙ ${eur0(x.r.a/(x.r.every||1))}/Monat</span></span><span></span><b>${eur0(a)}</b></div><div class="srow-h" style="font-size:12px;color:var(--muted)"><span>${x.got>=a-0.5?'<b class="in">voll angespart</b>':`${eur0(x.got)} angespart`}</span><span></span></div></div>`}).join('');
+  const rows=it.map(x=>{const a=x.n?x.n.a:rlOwn(x.r,x.r.a);return `<div class="srow"><div class="srow-h"><span><b>${esc(x.r.n||x.r.c)}</b> <span ${sm}>${VM_R[x.r.every]||''}${x.n?' · fällig '+rlDL(x.n.d.getTime()):''} · ≙ ${eur0(rlOwn(x.r,x.r.a)/(x.r.every||1))}/Monat</span></span><span></span><b>${eur0(a)}</b></div><div class="srow-h" style="font-size:12px;color:var(--muted)"><span>${x.got>=a-0.5?'<b class="in">voll angespart</b>':`${eur0(x.got)} angespart`}</span><span></span></div></div>`}).join('');
   return `<div class="sec"><div class="sh"><span>Rücklagen</span><button id="rlBalE" style="text-transform:none;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer">Kontostand ${eur0(bal)} ${I('pen',12)}</button></div><div id="rlBalF" class="mmcard" style="display:none;padding:12px 16px"><div ${sm} style="font-size:12px;color:var(--muted);margin-bottom:6px">Tatsächlicher Kontostand laut Bank (Differenz wird als Korrektur gebucht)</div><div style="display:flex;gap:8px"><input id="rlBalV" inputmode="decimal" value="${String(rl2(bal)).replace('.',',')}" style="flex:1"><button class="btn" id="rlBalS" style="margin:0;width:auto;padding:0 16px">Übernehmen</button></div></div>
    ${hero}<div class="mmcard" style="padding:12px 16px">${head}</div>
    <div class="mmcard" style="padding:12px 16px"><div ${sm} style="font-size:12px;color:var(--muted);margin-bottom:4px">Monate</div>${tl}</div>
    <div class="mmcard" style="padding:12px 16px"><div id="rlChW">${bars}</div><div class="rlww" style="border-top:1px solid var(--sep);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:10px"><div ${sm}>Was wäre wenn</div>
-<div class="rlwrow"><label style="flex:1.4">Zahlung<select id="rlwS" class="rlin">${it.map(x=>`<option value="${esc(x.r.id)}" data-a="${rl2(x.r.a)}">${esc(x.r.n||x.r.c)}${x.n?' · '+rlDL(x.n.d.getTime()):''}</option>`).join('')}<option value="__new" data-a="0">+ Neue Zahlung</option></select></label><label style="flex:1">Betrag<input id="rlwV" class="rlin" inputmode="decimal" value="${String(rl2(it[0].r.a)).replace('.',',')}"></label></div>
+<div class="rlwrow"><label style="flex:1.4">Zahlung<select id="rlwS" class="rlin">${it.map(x=>`<option value="${esc(x.r.id)}" data-a="${rl2(rlOwn(x.r,x.r.a))}">${esc(x.r.n||x.r.c)}${x.n?' · '+rlDL(x.n.d.getTime()):''}</option>`).join('')}<option value="__new" data-a="0">+ Neue Zahlung</option></select></label><label style="flex:1">Betrag<input id="rlwV" class="rlin" inputmode="decimal" value="${String(rl2(it[0].r.a)).replace('.',',')}"></label></div>
 <div id="rlwN" class="rlwrow" style="display:none"><label style="flex:1.4">Name<input id="rlwNn" class="rlin" placeholder="z. B. Versicherung"></label></div>
 <div id="rlwN2" class="rlwrow" style="display:none"><label>Rhythmus<select id="rlwE" class="rlin"><option value="3">vierteljährlich</option><option value="6" selected>halbjährlich</option><option value="12">jährlich</option></select></label><label>Erstmals<select id="rlwO" class="rlin">${[1,2,3,4,5,6,7,8,9,10,11,12].map(o=>`<option value="${o}">${rlMonL(o)}</option>`).join('')}</select></label></div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="rlwk" id="rlwK1"></div><div class="rlwk" id="rlwK2"></div></div>
