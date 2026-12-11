@@ -11,7 +11,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 2 | Sparkonto-Zinsen bleiben immer anpassbar (Konto › Zinsen, `aZins`). | 06.12.2026 | S |
 | 3 | Sinking Funds ist ein Bestand (`isStock`), zählt nur echte Buchungen, keine automatische Zuweisung, steht nicht in `BUDG`. | 01.12.2026 | R |
 | 4 | Rücklagen sammeln kein Zusatzgeld an. Lücke: einmalige Zahlung, danach Regelrate = Jahressumme ÷ 12. | 01.12.2026 | R |
-| 5 | Alle Budgets/Töpfe haben „Rest bleibt“ (Migration `carryAll2`, v646). Einstellung je Konto bleibt änderbar, wird nicht erneut überschrieben. Monat im Minus wird nicht übertragen. | 11.12.2026 | R |
+| 5 | Alle Budgets/Töpfe haben „Rest bleibt“ (Migration `carryAll2`, v646). Einstellung je Konto bleibt änderbar, wird nicht erneut überschrieben. Ein Minus aus dem Vormonat wird mit übertragen (v647). | 11.12.2026 | R |
 | 6 | In den Robo/ETF geht nur Wechselgeld. Den Monatsrest verteilt Dodo selbst. | 11.12.2026 | – |
 | 7 | Kopf-Kacheln überall gleich hoch und bis zum oberen Rand; Ausnahme Heute ohne Kopf-Banner. | 10.12.2026 | S |
 | 8 | Statusleiste/Safe-Area/Tabbar nur mit Test auf echtem iPhone ändern. `black-translucent` nie ohne Gerätetest. | 10.12.2026 | S |
@@ -25,3 +25,4 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 16 | KI schlägt nur vor und führt nie selbst aus; nur Aggregate werden gesendet, keine Einzelbuchungen. Schlüssel nur als Supabase-Secret. | 2026 | – |
 | 17 | Keine personenbezogenen Daten ins Repo; Claude-Konten nur als „Konto A“/„Konto B“, nie mit E-Mail. | 24.11.2026 | – |
 | 18 | Penny nie kindisch: Accessoires, Reaktionen und Animationen reduzieren. | 2026 | – |
+| 12 | Flow und Gönnjamin sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
