@@ -125,7 +125,7 @@ function applyRec(){try{rlTick()}catch(e){}try{if(ctrSyncEnd())save()}catch(e){}
   for(let o=-3;o<=0;o++){const p=period(o),k=pkey(p);if(o<0&&(!run||k<=run.pk||p.e.getTime()<=S.since))continue;
     R.forEach(r=>{if(r.paused||(o<0&&!ids.includes(r.id)))return;const d=recDue(r,p);
       if(!d||d>now||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k)||S.recHold.some(h=>h.rid==r.id&&h.pk==k))return;
-      const v=recView(r,p),x={id:uid(),type:r.type,b:r.b,to:r.to,alloc:r.alloc,c:r.c,a:v.a,n:r.n,t:d.getTime()>=dayStart0(Date.now())?Date.now():d.getTime(),rid:r.id,pk:k};if(v.kind)x.adj=v;if(d.mv)x.mv=d.mv;
+      const v=recView(r,p),x={id:uid(),type:r.type,b:r.b,to:r.to,alloc:r.alloc,c:r.c,a:v.a,n:r.n,t:d.getTime()>=dayStart0(Date.now())?Date.now():d.getTime(),rid:r.id,pk:k};if(r.type=='out'&&r.rf&&+r.rf.a>0)x.rf={who:r.rf.who||'',due:'',got:'',a:+r.rf.a};if(v.kind)x.adj=v;if(d.mv)x.mv=d.mv;
       const rf=typeof rlOn=='function'&&rlOn(r)&&S.exp.some(e=>e.rlp==r.id&&e.pk==k)?1:0;
       if(r.type!='in'&&!r.neg&&!rf&&ALL.includes(r.b)&&calc(r.b).rest-v.a<-0.005){S.recHold.push({rid:r.id,pk:k,x,d:d.getTime()});return}
       S.exp.push(x)})}
@@ -177,7 +177,7 @@ const isCorrE=e=>{if(e.corr||e.c=='Korrektur')return true;const n=e.n;return !!n
 /* v621 (Etappe 4): Felder (FELDER; Versionszähler der Migrationen ist SCHEMA oben) – eine Stelle, die sagt, welche Felder eine Buchung (exp) und eine Wiederkehrende (rec) haben dürfen.
    Neues Feld: hier eintragen (Typ s=Text, n=Zahl, b=Wahr/Falsch, o=Objekt, a=Liste; ?=optional) und bei Bedarf Migration in ensureFlags(). invChecks() prüft damit die Daten beim Start und im Selbsttest. */
 const FELDER={exp:{id:'s',type:'s',b:'s',to:'s?',a:'n',t:'n',c:'s?',n:'s?',corr:'b?',rid:'s?',pk:'s?',rf:'o?',rfOf:'s?',proj:'s?',alloc:'b?',adj:'o?',mv:'b?',rlp:'s?',rlc:'s?',kwh:'n?',km:'n?',img:'s?',doc:'s?',ctr:'o?',art:'s?',zp:'o?'},
- rec:{id:'s',type:'s',b:'s',to:'s?',a:'n',day:'n',every:'n?',start:'s?',end:'s?',endC:'n?',paused:'b?',skip:'a?',n:'s?',c:'s?',hist:'a?',anc:'s?'}};
+ rec:{id:'s',type:'s',b:'s',to:'s?',a:'n',day:'n',every:'n?',start:'s?',end:'s?',endC:'n?',paused:'b?',skip:'a?',n:'s?',c:'s?',hist:'a?',anc:'s?',rf:'o?'}};
 const TYPES=['in','out','tr'];
 function invChecks(){const R=[],names=new Set((S.accts||[]).map(a=>a.n)),fin=v=>typeof v=='number'&&isFinite(v),add=(regel,list,warn)=>{if(list.length)R.push({regel,msg:list.length+'× · z. B. '+list.slice(0,3).join(', '),warn:!!warn})};
   const chk=(L,kind,sch)=>{const ids=new Set(),dup=[],bad=[],unk=[],typ=[];(L||[]).forEach(e=>{if(!e||typeof e!='object'){bad.push('leerer Eintrag');return}const lab=(e.n||e.c||e.id||'?')+'';
