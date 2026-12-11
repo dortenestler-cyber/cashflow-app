@@ -195,6 +195,13 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const L=ctrSoon(60),k=n=>(L.find(x=>x.n==n)||{}).k;
     if(k('Bald')!='cancel')o.push('gekündigt fehlt: '+k('Bald'));if(k('Frist')!='frist')o.push('Frist fehlt: '+k('Frist'));if(k('Ende')!='end')o.push('Ende fehlt: '+k('Ende'));if(k('Bis')!='end')o.push('bis-Datum fehlt: '+k('Bis'));if(k('Alt'))o.push('Archivierter im Hinweis');
     S.rec=OR;S.contracts=OC;return o.join('; ')})()`);
+  await REG('Gekündigter Vertrag: Buchung endet zum Vertragsende, nirgends mehr geplant danach; Aufheben der Kündigung nimmt das Ende zurück (v652)','2026-12-11T12:00',`(()=>{const o=[],OR=S.rec,OC=S.contracts,b=BUDG[0];
+    S.rec=[{id:'mf',n:'Mobilfunk',a:41.95,b,c:'Telekom',day:25,type:'out',every:1}];S.contracts=[{id:'cm',rid:'mf',n:'Mobilfunk',state:'cancelled',start:'2025-01-01',next:'2027-02-08'}];
+    ctrSyncEnd();if(S.rec[0].end!='2027-02-08')o.push('Ende nicht gesetzt: '+S.rec[0].end);
+    const mar=new Date(2027,2,10),pm=periodAt(mar);if(recDue(S.rec[0],pm))o.push('März noch fällig');if(recOpen(pm).some(x=>x.r.id=='mf'))o.push('recOpen März');
+    S.contracts[0].state='active';ctrSyncEnd();if(S.rec[0].end)o.push('Ende nach Aufheben noch da');
+    S.rec[0].end='2027-06-30';S.contracts[0].state='cancelled';S.contracts[0].next='2027-02-08';ctrSyncEnd();if(S.rec[0].end!='2027-02-08')o.push('früheres Vertragsende gewinnt nicht');
+    S.rec=OR;S.contracts=OC;return o.join('; ')})()`);
   /* v621 (Etappe 2): Klassifizierung nur über cls()/isCorrE – keine eigenen Korrektur-Filter in den Skripten (statische Prüfung) */
   {runs++;const bad=[];fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).forEach(f=>{fs.readFileSync(path.join(ROOT,'js',f),'utf8').split('\n').forEach((l,i)=>{if(/(^|[^!\w])!\w+\.corr\b/.test(l))bad.push(f+':'+(i+1))})});
    if(bad.length){fail++;console.log('FEHLER  [Klassifizierung] eigener !x.corr-Filter statt isCorrE(): '+bad.slice(0,6).join(', '))}}
