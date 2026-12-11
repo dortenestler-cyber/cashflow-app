@@ -1650,3 +1650,10 @@ body.mm .view.detail .dhero .lbl{align-items:center;height:44px;min-height:44px}
 body.mm .view.detail .dhero .hback{height:44px}
 /* v645: Statusleisten-Bereich oben hat dieselbe Farbe wie die Kopf-Kachel (kein Rand); Heute bleibt schlicht */
 body.mm:not([data-tab="dash"])::before{background:color-mix(in srgb,var(--fg) 5%,var(--bg))}
+
+/* v649: PIN-Seite entzerrt – Chart unter der Statusleiste, gleichmäßige Tasten, Einkaufswagen gleich groß (Patch 1.45.13) */
+.lock.lk-dep{justify-content:center;padding-top:calc(max(env(safe-area-inset-top,0px),44px) + 18vh);padding-bottom:max(28px,env(safe-area-inset-bottom,0px));gap:clamp(14px,2.6vh,26px)}
+.lock.lk-dep>.lk-lines{top:calc(max(env(safe-area-inset-top,0px),44px) + 8px)!important;height:14%!important}
+.lock.lk-dep .pad{width:min(312px,calc(100% - 32px));gap:clamp(10px,1.8vh,16px)}
+.lock .pad button.lk-shop,.lock.lk-dep .pad button.lk-shop{width:100%;max-width:100%}
+@media (max-height:720px){.lock.lk-dep{padding-top:calc(max(env(safe-area-inset-top,0px),20px) + 10vh);gap:10px}.lock.lk-dep>.lk-lines{top:max(env(safe-area-inset-top,0px),20px)!important;height:10%!important}.lock.lk-dep .pad{width:min(312px,calc(100% - 32px),calc((100vh - 290px) * .72));gap:8px}}
