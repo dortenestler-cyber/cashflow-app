@@ -9,13 +9,14 @@ function wlSetLim(v){wlDay();v=Math.max(1,Math.min(5,+v||5));if(v==S.wl.lim){del
 function wlHist(n){const d=wlDay(),[y,m,dd]=d.split('-').map(Number),o=[];for(let i=n-1;i>=0;i--){const t=new Date(y,m-1,dd-i,12),k=ymd(t.getTime());o.push({k,n:S.wl.log[k]||0,wd:['So','Mo','Di','Mi','Do','Fr','Sa'][t.getDay()]})}return o}
 const wlNote=()=>wlLeft()>0?`Heute noch ${wlLeft()} von ${wlLim()} Einblendungen`:`Heute schon ${wlLim()}× angeschaut. Morgen wieder. Dein Vermögen ist sicher, auch ungesehen.`;
 function wlHide(){clearTimeout(wlT);if(depShow){depShow=false;render()}}
-function wlReveal(){const d=wlDay();if(wlLeft()<=0)return false;S.wl.log[d]=wlUsed()+1;save();depShow=true;render();return true}
+function wlReveal(){const d=wlDay();if(wlLeft()<=0)return false;S.wl.log[d]=wlUsed()+1;save();depShow=true;if(S.wl.auto){clearTimeout(wlT);wlT=setTimeout(()=>{if(depShow){depShow=false;render()}},WL_SEC*1000)}/* v647: Auto-Ausblenden nur als Option (S.wl.auto, Standard aus) */render();return true}
 function wlAsk(){if(depShow)return wlHide();if(wlLeft()<=0){tell(wlNote());render();return}if(wlOpen)return;wlOpen=true;
   const d=document.createElement('div');d.id='wlPause';d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px';
   d.innerHTML=`<div style="background:var(--card,#1c1f21);color:var(--fg,#fff);border-radius:18px;padding:22px;max-width:320px;text-align:center"><div style="font-size:17px;font-weight:600">Einen Moment</div><div style="font-size:14px;color:var(--muted,#98989f);margin:8px 0 16px;line-height:1.4">Atme kurz durch. Brauchst du den Stand gerade wirklich? Das wäre Einblendung ${wlUsed()+1} von ${wlLim()} heute.</div><button class="btn" id="wlGo" disabled>Einblenden (${WL_PAUSE})</button> <button class="btn soft" id="wlNo">Lieber nicht</button></div>`;
   document.body.appendChild(d);let n=WL_PAUSE;const go=d.querySelector('#wlGo'),close=()=>{clearInterval(iv);d.remove();wlOpen=false},iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);go.disabled=false;go.textContent='Einblenden'}else go.textContent='Einblenden ('+n+')'},1000);
   go.onclick=()=>{if(go.disabled)return;close();wlReveal()};d.querySelector('#wlNo').onclick=close}
 
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&depShow&&S.wl&&S.wl.auto){clearTimeout(wlT);depShow=false;try{render()}catch(e){}}});
 const depot=()=>(S.depot=S.depot||[]);
 const KURS_FN=`// Supabase Edge Function "kurse": holt Kurse für ETFs und Aktien (ISIN oder Ticker)
 Deno.serve(async (req) => {

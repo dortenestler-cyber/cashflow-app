@@ -175,6 +175,12 @@
    "60,00 €",
    "Kopie",
    "Löschen",
+   "Umbuchung",
+   "Sinking",
+   "Comdirect → Sinking",
+   "100,00 €",
+   "Kopie",
+   "Löschen",
    "Sonstiges",
    "RF Konto",
    "Comdirect",
@@ -195,13 +201,7 @@
    "−25,00 €",
    "Di 1.12.",
    "2.500,00 €",
-   "Kopie",
-   "Löschen",
-   "Gehalt",
-   "Comdirect",
-   "2.500,00 €",
-   "WEITERE WERKZEUGE",
-   "Belege"
+   "Kopie"
   ]
  }
 }

@@ -265,7 +265,7 @@ function heroFree(N){const b=N.free,[w,c]=eur(Math.abs(b)).split(','),sg=x=>(x<0
   <div class="lh-sh">Geld im Zeitraum</div><div class="lh-ro"><span>Einnahmen <b>${eur0(N.inc)}</b></span><span>Ausgaben <b>${eur0(N.out)}</b></span>${N.sv?`<span>Gespart <b class="sv">${eur0(N.sv)}</b></span>`:''}</div>${N.sale?`<div class="lh-ro"><span>Verkäufe aus Vermögen <b>${eur0(N.sale)}</b> · nicht in Einnahmen</span></div>`:''}</div>`}
 function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).filter(e=>inP(e,p));
   const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v626: Sinking Funds (Bestand) steht nicht in der Buchungsliste und nicht im Kopf */;
-  if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);else L=L.filter(e=>!skE(e));
+  if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);/* v647: Sinking-Buchungen stehen wieder in der Liste (Bestandsbuchung), nur die Kopfrechnung lässt sie weg */
   if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
