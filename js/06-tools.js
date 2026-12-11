@@ -1184,7 +1184,7 @@ function vmTips(t){const n=Date.now();
 function rlAccN(){const a=(S.accts||[]).find(x=>x.rolle=='ruecklage');return a?a.n:null}
 function rlAcc(){let n=rlAccN();if(n)return n;n='Rücklagen';let k=2;while(S.accts.some(x=>x.n==n))n='Rücklagen '+k++;S.accts.push({n,kind:'konto',col:'#3FA7A0',vis:false,tot:false,start:0,rolle:'ruecklage'});S.cats[n]=[["Sparen","target"],["Sonstiges","dot"]];S.bg=S.bg||{};S.bg[n]={g:7};refreshA();return n}
 /* v654: Eigenanteil – Rücklagen sparen nur den Teil, den nicht ein anderer mitbezahlt (rec.rf.a) */
-function rfParts(r){return r&&r.rf?(r.rf.parts&&r.rf.parts.length?r.rf.parts:(r.rf.a>0?[{who:r.rf.who||'',a:r.rf.a}]:[])):[]}
+function rfParts(r){return r&&r.rf?(r.rf.parts&&r.rf.parts.length?r.rf.parts:(r.rf.a>0||r.rf.who?[{who:r.rf.who||'',a:r.rf.a||0}]:[])):[]}
 function rlOwn(r,a){const x=r&&r.rf&&+r.rf.a>0?+r.rf.a:0;return x>0?Math.max(0,rl2(a-x)):a}
 function rlOn(r){return !!(r&&r.spread!==false&&r.type=='out'&&!r.paused&&(r.every||1)>=3&&rlAccN()&&r.b!=rlAccN())}
 function rlRecs(){return (S.rec||[]).filter(rlOn)}
