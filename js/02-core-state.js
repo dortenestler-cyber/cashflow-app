@@ -125,7 +125,7 @@ function applyRec(){try{rlTick()}catch(e){}try{if(ctrSyncEnd())save()}catch(e){}
   for(let o=-3;o<=0;o++){const p=period(o),k=pkey(p);if(o<0&&(!run||k<=run.pk||p.e.getTime()<=S.since))continue;
     R.forEach(r=>{if(r.paused||(o<0&&!ids.includes(r.id)))return;const d=recDue(r,p);
       if(!d||d>now||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k)||S.recHold.some(h=>h.rid==r.id&&h.pk==k))return;
-      const v=recView(r,p),x={id:uid(),type:r.type,b:r.b,to:r.to,alloc:r.alloc,c:r.c,a:v.a,n:r.n,t:d.getTime()>=dayStart0(Date.now())?Date.now():d.getTime(),rid:r.id,pk:k};if(r.type=='out'&&r.rf&&+r.rf.a>0)x.rf={who:r.rf.who||'',due:'',got:'',a:+r.rf.a};if(v.kind)x.adj=v;if(d.mv)x.mv=d.mv;
+      const v=recView(r,p),x={id:uid(),type:r.type,b:r.b,to:r.to,alloc:r.alloc,c:r.c,a:v.a,n:r.n,t:d.getTime()>=dayStart0(Date.now())?Date.now():d.getTime(),rid:r.id,pk:k};if(r.type=='out'&&r.rf&&+r.rf.a>0){x.rf={who:r.rf.who||'',due:'',got:'',a:+r.rf.a};if(r.rf.parts&&r.rf.parts.length>1)x.rf.parts=r.rf.parts.map(q=>({who:q.who,a:q.a}))}if(v.kind)x.adj=v;if(d.mv)x.mv=d.mv;
       const rf=typeof rlOn=='function'&&rlOn(r)&&S.exp.some(e=>e.rlp==r.id&&e.pk==k)?1:0;
       if(r.type!='in'&&!r.neg&&!rf&&ALL.includes(r.b)&&calc(r.b).rest-v.a<-0.005){S.recHold.push({rid:r.id,pk:k,x,d:d.getTime()});return}
       S.exp.push(x)})}
