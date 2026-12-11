@@ -92,7 +92,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   if(S.shop&&S.shop.items.length){const ck=shopCheck();if(ck.k=='bad'||ck.k=='warn')t.push({sev:ck.k=='bad'?'warn':'info',act:'shop',ttl:'Einkaufszettel: '+(ck.k=='bad'?'passt nicht':'wird knapp'),txt:ck.txt})}
   {const R=S.exp.filter(e=>e.due&&isPlan(e)&&hasDoc(e)&&artOf(e)=='rech'&&ymdD(e.due)-Date.now()<=3*864e5);if(R.length)t.push({sev:'info',sv:'docs',ttl:R.length>1?R.length+' Rechnungen bald fällig':'Rechnung bald fällig',txt:R.map(e=>`${esc(e.n||e.c||'Rechnung')} ${eur(e.a)} am ${dTT(e.due)}`).join(', ')})}
   samTips(t);try{vmTips(t)}catch(e){}try{rlTips(t)}catch(e){}
-  (S.contracts||[]).forEach(c=>{if(c.state=='cancelled')return;const x=contractNext(c);if(x.kd){const dl=Math.ceil((x.kd-now)/864e5);if(dl>0&&dl<=30)t.push({sev:'warn',act:'ctr',cid:c.id,ttl:`Kündigungsfrist ${c.n}`,txt:`Noch ${dl} Tage bis ${x.kd.toLocaleDateString('de-DE')}. Willst du verlängern?`})}});
+  ctrSoon(30).forEach(x=>{const dl=x.dl,dd=x.d.toLocaleDateString('de-DE');if(x.k=='frist'&&dl>0)t.push({sev:'warn',act:'ctr',cid:x.c.id,ttl:`Kündigungsfrist ${x.n}`,txt:`Noch ${dl} Tage bis ${dd}. Willst du verlängern?`});else if(x.k!='frist'&&x.c)t.push({sev:'info',act:'ctr',cid:x.c.id,ttl:`${x.n} endet am ${dd}`,txt:x.k=='cancel'?'Gekündigt. Danach wandert er ins Archiv.':'Läuft aus. Verlängern oder auslaufen lassen?'})});
   if(P.idx<=5){const R=reviewData(-1);if(R.bs.some(x=>x.c.used>0))t.push({sev:'info',act:'review',ttl:'Dein Monatsrückblick '+period(-1).label,txt:`${R.good.length} Dinge liefen gut${R.bad.length?', '+R.bad.length+' nicht so gut':''}. Schau ihn dir an.`})}
   if(CANFILE&&S.exp.length&&(!S.lastBak||Date.now()-S.lastBak>7*864e5))t.push({sev:'info',act:'bak',ttl:'Zeit für eine Sicherung',txt:S.lastBak?'Deine letzte Sicherung ist über eine Woche alt.':'Du hast noch nie eine Sicherung gespeichert. Leg sie in iCloud Drive ab.'});
   if(pufAcc()){const P0=period(0),ko=S.exp.filter(e=>inP(e,P0)&&!isPlan(e)&&e.b==pufAcc().n&&e.type=='out'&&!isRecE(e)&&KONSUM.some(k=>(e.c||'').includes(k)));if(ko.length)t.push({sev:'warn',ttl:`Konsum aus ${pufAcc().n}`,txt:`${ko.length} einmalige Konsum-Ausgabe${ko.length>1?'n':''} (${eur(ko.reduce((s,e)=>s+e.a,0))}) liefen übers Eingangskonto statt über Gönn dir. Das schmälert deinen Puffer.`})}
@@ -105,8 +105,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='650 (11.12.)';
-const REL='1.45',REL_B=636;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='651 (11.12.)';
+const REL='1.46',REL_B=651;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -404,7 +404,7 @@ const aiTools={
   upcoming(a){const now0=Date.now(),end=now0+Math.min(90,Math.max(1,+a.tage||14))*864e5,L=[];
     [0,1,2].forEach(o=>{const P=period(o),k=pkey(P);recOpen(P).forEach(({r:x,d})=>{if(d.getTime()<now0-864e5||d.getTime()>end||WH(x.b))return;L.push({datum:ymd(d.getTime()),was:x.n||x.c,betrag:aiR2(x.type=='in'?x.a:-x.a),konto:SHORT[x.b]||x.b,art:x.type=='in'?'Einnahme':x.type=='tr'?'Umbuchung':'Abbuchung'})})});
     S.exp.filter(e=>isPlan(e)&&e.t<=end&&e.t>=now0-864e5&&!WH(e.b)).forEach(e=>L.push({datum:ymd(e.t),was:e.n||e.c||'geplant',betrag:aiR2(e.type=='in'?e.a:-e.a),konto:SHORT[e.b]||e.b,art:'geplant'}));
-    (S.contracts||[]).forEach(c=>{if(c.state=='cancelled')return;const x=contractNext(c);if(x.kd&&x.kd.getTime()<=end&&x.kd.getTime()>=now0-864e5)L.push({datum:ymd(x.kd.getTime()),was:'Kündigungsfrist '+c.n,art:'Frist'})});
+    ctrSoon(Math.max(1,Math.ceil((end-now0)/864e5))).forEach(x=>L.push({datum:ymd(x.d.getTime()),was:(x.k=='frist'?'Kündigungsfrist ':x.k=='cancel'?'Gekündigt, endet ':'Vertrag endet ')+x.n,art:x.k=='frist'?'Frist':'Ende'}));
     (S.wish||[]).filter(w=>w.s=='offen').forEach(w=>{const t=w.t+wait(w.p);if(t<=end)L.push({datum:ymd(Math.max(t,now0)),was:'Wartezeit vorbei: '+w.n,betrag:aiR2(-w.p),art:'Wunsch'})});
     return{bis:ymd(end),eintraege:L.sort((x,y)=>x.datum<y.datum?-1:1).slice(0,40)}},
   subscriptions(){const L=aboList();return{jahr:aiR2(L.reduce((s,x)=>s+x.year,0)),abos:L.slice(0,40).map(x=>({name:x.r.n||x.r.c,monatlich:aiR2(x.mon),jaehrlich:aiR2(x.year),art:aboKind(x.r)=='vertrag'?'Vertrag':'Abo',konto:SHORT[x.r.b]||x.r.b}))}},
