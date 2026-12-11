@@ -276,6 +276,13 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     /* Heute: erwartete Rückzahlungen je Budget = planned(rf) */
     todayFree().B.forEach(x=>{const rf=r2(planned(x.b,0,true).filter(y=>y.src=='rf').reduce((s,y)=>s+y.a,0));if(Math.abs(rf-r2(x.rf))>.005)o.push('Heute „erwartet“ '+x.b+' '+r2(x.rf)+' ≠ planned '+rf)});
     return o.join('; ')})()`);
+  /* 11.12.2026 Feste Entscheidungen (FESTE-ENTSCHEIDUNGEN.md): statische Wächter */
+  {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[];const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n')+rd('index.html');
+   if(/Gehalt verteilen/i.test(all))bad.push('„Gehalt verteilen“ ist wieder da (Entscheidung 1)');
+   if(!/id="aZins"/.test(rd('js/07-more.js'))&&!/aZins/.test(rd('js/07-more.js')))bad.push('Zinsen nicht mehr anpassbar (Entscheidung 2)');
+   if(!/carryAll2/.test(rd('js/02-core-state.js')))bad.push('Migration carryAll2 fehlt (Entscheidung 5)');
+   if(!fs.existsSync(path.join(ROOT,'FESTE-ENTSCHEIDUNGEN.md'))||!/FESTE-ENTSCHEIDUNGEN/.test(rd('CLAUDE.md')))bad.push('Liste oder Verweis in CLAUDE.md fehlt');
+   if(bad.length){fail++;console.log('FEHLER  [Feste Entscheidungen] '+bad.join('; '))}}
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();

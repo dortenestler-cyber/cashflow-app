@@ -107,6 +107,7 @@ Version 1.5.1 (Build 508, 28.11.) – Zahltag-Vorschau in Planen statt toter But
 - 2026-11-28 · Nutzerin: Umbuchungen auf Vermögen im Monatsrest (Kopfzeile + Tagesbudget) sofort umsetzen · Grund: ausdrücklicher Wunsch; `isSpar()` in `02-core-state.js`
 
 ## Vorlieben der Nutzerin (Dodo)
+- **Vor jeder Änderung `FESTE-ENTSCHEIDUNGEN.md` prüfen; bei Berührung erst Dodo fragen, nichts überschreiben.**
 - Sofortige Umsetzung nach Freigabe statt Änderungsfenster abzuwarten; bei größeren UI-Änderungen vorher Mockup.
 - PRs werden direkt gemergt (Threads mergen selbst, Branch `claude/project-thread-…`, Titel `vNNN: …`); Gedächtnis liegt zusätzlich im Projektgedächtnis.
 - Jeder Bugfix bekommt einen Regressionstest in `tools/plausi.js` bzw. `tools/qa.py`; Fixes vor Meldung mit realistischen Daten prüfen. Behobene Fehler dürfen nicht wiederkommen.

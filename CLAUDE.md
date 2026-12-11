@@ -37,6 +37,12 @@
 - Aktueller Stand und Vorlieben der Nutzerin: `UEBERGABE.md` (Abschnitte „Stand in einem Satz“, „Vorlieben“). Sitzungen laufen auch als Projekt-Threads mit PR; PRs werden direkt gemergt.
 - Nutzerin gibt Änderungen oft sofort frei (Mockup vorher); „Gehalt verteilen“ nie wieder einbauen; Sparkonto-Zinsen immer anpassbar.
 
+## Feste Entscheidungen (seit 11.12.2026)
+- Vor jeder Änderung `FESTE-ENTSCHEIDUNGEN.md` lesen und prüfen, ob die Änderung einen Punkt oder eine Nutzereinstellung berührt.
+- Berührt sie einen Punkt: **erst bei Dodo nachfragen**, nichts überschreiben (auch nicht per Migration, z. B. „Rest bleibt“, Zinsen, „umbuchen“).
+- Neue feste Entscheidung von Dodo: am selben Tag in die Liste, mit Test in `tools/plausi.js` (Block „Feste Entscheidungen“), wo möglich.
+- Im PR kurz nennen: „Feste Entscheidungen geprüft“.
+
 ## Sparsam arbeiten
 - Dateien NIE komplett lesen. Erst mit grep die relevante Stelle suchen,
   dann nur diese Zeilen lesen (offset/limit).

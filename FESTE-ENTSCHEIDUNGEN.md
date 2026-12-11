@@ -1,0 +1,27 @@
+# Feste Entscheidungen (Dodo)
+
+Diese Liste gilt vor jeder Änderung. Vor dem Umsetzen prüfen, ob die Änderung einen Punkt berührt.
+Berührt sie einen Punkt oder eine Nutzereinstellung (Konten, Budgets, „Rest bleibt“, Zinsen, Wechselgeld …):
+**erst bei Dodo nachfragen, nichts überschreiben**, auch nicht per Migration. Neue Entscheidungen hier mit Datum eintragen.
+Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste Entscheidungen“), `R` = Rechentest, `–` = nur Regel.
+
+| # | Entscheidung | Seit | Test |
+|---|---|---|---|
+| 1 | „Gehalt verteilen“ bleibt entfernt (Build 544), nie wieder einbauen. | 01.12.2026 | S |
+| 2 | Sparkonto-Zinsen bleiben immer anpassbar (Konto › Zinsen, `aZins`). | 06.12.2026 | S |
+| 3 | Sinking Funds ist ein Bestand (`isStock`), zählt nur echte Buchungen, keine automatische Zuweisung, steht nicht in `BUDG`. | 01.12.2026 | R |
+| 4 | Rücklagen sammeln kein Zusatzgeld an. Lücke: einmalige Zahlung, danach Regelrate = Jahressumme ÷ 12. | 01.12.2026 | R |
+| 5 | Alle Budgets/Töpfe haben „Rest bleibt“ (Migration `carryAll2`, v646). Einstellung je Konto bleibt änderbar, wird nicht erneut überschrieben. Monat im Minus wird nicht übertragen. | 11.12.2026 | R |
+| 6 | In den Robo/ETF geht nur Wechselgeld. Den Monatsrest verteilt Dodo selbst. | 11.12.2026 | – |
+| 7 | Kopf-Kacheln überall gleich hoch und bis zum oberen Rand; Ausnahme Heute ohne Kopf-Banner. | 10.12.2026 | S |
+| 8 | Statusleiste/Safe-Area/Tabbar nur mit Test auf echtem iPhone ändern. `black-translucent` nie ohne Gerätetest. | 10.12.2026 | S |
+| 9 | Nie zum Neu-Hinzufügen der App raten ohne vorherige Sicherung (Daten nur lokal). | 10.12.2026 | – |
+| 10 | Jeder Bugfix bekommt einen Regressionstest (`tools/plausi.js` / `tools/qa.py`). Ohne Test gilt ein Bug nicht als behoben. | 06.12.2026 | – |
+| 11 | PRs werden direkt gemergt (Threads mergen selbst). | 06.12.2026 | – |
+| 12 | Änderungen oft sofort nach Freigabe (Mockup vorher bei größeren UI-Änderungen), ohne Änderungsfenster abzuwarten. | 01.12.2026 | – |
+| 13 | Eins rein, eins raus: jede neue Funktion ersetzt oder streicht eine bestehende. | 20.11.2026 | – |
+| 14 | Geplantes nur über `planned()`, Klassifizierung nur über `cls(e)`/`isCorrE`; keine eigenen `!x.corr`-Filter. | 09.12.2026 | S |
+| 15 | Vermögen/Depot höchstens 3–5× pro Tag einblenden (Limit einstellbar), kein automatisches Wiedereinblenden. | 09.12.2026 | R |
+| 16 | KI schlägt nur vor und führt nie selbst aus; nur Aggregate werden gesendet, keine Einzelbuchungen. Schlüssel nur als Supabase-Secret. | 2026 | – |
+| 17 | Keine personenbezogenen Daten ins Repo; Claude-Konten nur als „Konto A“/„Konto B“, nie mit E-Mail. | 24.11.2026 | – |
+| 18 | Penny nie kindisch: Accessoires, Reaktionen und Animationen reduzieren. | 2026 | – |
