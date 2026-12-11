@@ -297,13 +297,13 @@ function smartSug(){const now0=new Date(),hr=now0.getHours(),wd=now0.getDay(),si
   (S.fav||[]).forEach(f=>{const k=(f.n||f.c||'').toLowerCase();if(by[k])by[k].sc+=4;else by[k]={n:f.n||f.c,b:f.b,c:f.c,a:f.a,cnt:0,sc:4}});
   const last=L[0]?{n:L[0].n.trim(),b:L[0].b,c:L[0].c,a:L[0].a,last:true}:null,rest=Object.values(by).filter(o=>!last||o.n.toLowerCase()!=last.n.toLowerCase()).sort((a,b)=>b.sc-a.sc).slice(0,3);return(last?[last]:[]).concat(rest)}
 function sugList(q){q=(q||'').trim().toLowerCase();if(!q)return smartSug();const out=[],key=new Set();
-  S.fav.forEach((f,i)=>{const k=(f.n||f.c).toLowerCase();if(key.has(k))return;key.add(k);out.push({n:f.n||f.c,b:f.b,c:f.c,a:f.a,fav:i})});
+  S.fav.forEach((f,i)=>{const k=(f.n||f.c).toLowerCase();if(key.has(k))return;key.add(k);out.push({n:f.n||f.c,b:f.b,c:f.c,a:f.a,rf:f.rf,fav:i})});
   const since=Date.now()-180*864e5,by={};S.exp.forEach(e=>{if(e.type!='out'||!e.n||e.t<since||isPlan(e)||isRecE(e))return;const k=e.n.trim().toLowerCase();if(!k||key.has(k))return;const o=by[k]=by[k]||{n:e.n.trim(),b:e.b,c:e.c,cnt:0};o.cnt++});
   Object.values(by).sort((a,b)=>b.cnt-a.cnt).forEach(o=>out.push(o));
   if(!q)return out.slice(0,4);const sc=o=>{const n=o.n.toLowerCase();return n.startsWith(q)?0:n.includes(q)?1:(o.c||'').toLowerCase().startsWith(q)?2:3};return out.filter(o=>sc(o)<3).sort((x,y)=>sc(x)-sc(y)).slice(0,6)}
 function drawSug(){const box=$('sugBox');if(!box)return;if(E.sugHide){box.innerHTML='';return}const q=$('enote').value,L=sugList(q.replace(/\d+([.,]\d+)?/g,''));
   box.innerHTML=L.map((s,i)=>`<button class="chip ${s.last?'last':''}" data-sug="${i}" style="display:inline-flex;align-items:center;gap:5px">${s.last?I('undo',15)+'<span class="s">Wie letztes Mal:</span>':I((cats(s.b).find(x=>x[0]==s.c)||[0,'dot'])[1],15)}${esc(s.n)}${s.a?' '+eur(s.a):''}</button>`).join('')||(q.trim()?`<span class="note" style="padding:4px 2px">Enter drücken übernimmt „${esc(q.trim())}“</span>`:'');
-  box.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const s=L[+b.dataset.sug];keepS();const num=(q.match(/(\d+(?:[.,]\d{1,2})?)/)||[])[1],hadA=!!evalAmt(E.amt);Object.assign(E,{b:s.b,c:s.c,n:s.n,accManual:true,sugHide:true});if(!hadA){if(s.a)E.amt=String(s.a);if(num)E.amt=num.replace(',','.')}drawSheet()})}
+  box.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const s=L[+b.dataset.sug];keepS();const num=(q.match(/(\d+(?:[.,]\d{1,2})?)/)||[])[1],hadA=!!evalAmt(E.amt);Object.assign(E,{b:s.b,c:s.c,n:s.n,accManual:true,sugHide:true});if(s.rf&&s.rf.a>0&&!E.rf)E.rf={who:s.rf.who||'',a:s.rf.a,due:'',got:''};if(!hadA){if(s.a)E.amt=String(s.a);if(num)E.amt=num.replace(',','.')}drawSheet()})}
 let keepS=()=>{};
 function catGrp(ico){const g=ICGROUPS.find(g=>g[0]!='Einnahmen'&&g[1].includes(ico))||ICGROUPS.find(g=>g[1].includes(ico));return g?g[0]:'Sonstiges'}
 const isFavC=c=>(S.favCats||[]).includes(c);
@@ -481,7 +481,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
     if(E.rep&&!rec.rid){const r={id:uid(),type:E.type,b:E.b,c:rec.c,a,n:E.n||E.c||'Umbuchung',day:dd,every:E.repE||1,start:E.dt};if(E.type=='tr')r.to=E.to;S.rec.push(r);rec.rid=r.id;rec.pk=pkey(periodAt(t))}
     if(zp){rec.a=zp.plan[0].a;rec.zp={id:uid(),i:1,n:zp.plan.length,tot:a}}
     if(E.type=='out'&&!E.id)S.lastAcc=E.b;
-    if(E.fav&&!E.id&&E.type=='out')S.fav.push({b:E.b,c:E.c,n:E.n,a});
+    if(E.fav&&!E.id&&E.type=='out')S.fav.push(Object.assign({b:E.b,c:E.c,n:E.n,a},E.rf&&E.rf.a>0?{rf:{who:E.rf.who||'',a:E.rf.a}}:{}));
     if(rec.ovr&&!E.id){S.ovrLog=S.ovrLog||[];S.ovrLog.push({id:rec.id,t:rec.t,from:rec.b,to:rec.to,a,reason:rec.ovr.reason,ans:rec.ovr.ans})}
     if(E.id&&S.qk&&(S.qk.ids||[]).includes(E.id)){S.qk.ed=[...new Set([...(S.qk.ed||[]),E.id])]}
     const sn=snap();{const old=E.id&&S.exp.find(e=>e.id==E.id);if(old){if(old.sam){rec.sam=old.sam;delete rec.kwh;delete rec.km;if(old.art)rec.art=old.art;if(old.due)rec.due=old.due;if(Math.abs(a-old.a)>.004){rec.sam.inv={a,kwh:(old.sam.inv&&old.sam.inv.kwh)||0,at:Date.now()};rec.art='rech'}}if(old.ru)rec.ru=old.ru;if(old.zp)rec.zp=old.zp;if(old.shop)rec.shop=old.shop;if(old.ruOf)rec.ruOf=old.ruOf;if((old.tg||[]).includes('wechselgeld'))rec.tg=[...new Set([...(rec.tg||[]),'wechselgeld'])]}}if(E.src&&!E.id)rec.tg=[...new Set([...(rec.tg||[]),E.src])];if(E.card&&!E.id)rec.card=E.card;{const old=E.id&&S.exp.find(e=>e.id==E.id);if(old&&old.card)rec.card=old.card}if(E.id)S.exp=S.exp.map(e=>e.id==E.id?rec:e);else S.exp.push(rec);if(zp)zpAdd(rec,zp.plan);try{if(!rec.ruOf&&(rec.type=='out'||rec.ru))ruSync(rec,Object.assign({on:rec.type=='out'&&ruDef(E)},ruPick(E.ruTo)))}catch(e){}
