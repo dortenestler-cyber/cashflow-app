@@ -1662,3 +1662,7 @@ body.mm:not([data-tab="dash"])::before{background:color-mix(in srgb,var(--fg) 5%
 #accSw button.on{color:var(--ac,var(--fg));box-shadow:inset 0 -2px 0 var(--ac,transparent)}
 .kpis-ac{border-top:3px solid var(--ac)}
 .hb-pot.hb-chip{border-color:color-mix(in srgb,var(--c) 38%,var(--sep));background:color-mix(in srgb,var(--c) 7%,transparent)}
+
+/* v661: Kontobetrag im Detail mit Punkt und Kontofarbe (Variante A) */
+body.mm .view.detail .dhero .bal,body.mm .view.detail .dhero .grest{color:var(--ac)}
+body.mm .view.detail .dhero .lbl::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}
