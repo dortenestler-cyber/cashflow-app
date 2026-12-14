@@ -35,6 +35,11 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.sw
   if(r.dataset.pcz){const[n,f]=r.dataset.pcz.split('|');openPlanChange(null,{z:n,zf:f});return}
   openPlanChange(null,{ids:r.dataset.pced.split(',')})});
 /* ---------- Formular ---------- */
+/* Einträge für S.planChg aus dem Formularstand (Speichern und Vorschau nutzen dasselbe) */
+function pcItems(st,pa){const[t,id]=[st.key[0],st.key.slice(2)],pk=pkey(period(st.mo)),to=st.how=='nur'?pk:st.how=='bis'?pkey(period(st.mo2)):null,lab=period(st.mo).label,lab2=st.how=='bis'?period(st.mo2).label:'',
+  mk=(k,x,a)=>{const c={id:uid(),k,t:x,a,from:pk,to,on:st.on,lab};if(lab2)c.lab2=lab2;return c},L=[mk(t,id,st.v)];if(t=='b'&&st.how=='nur')simAlloc(pa,id).forEach(x=>L.push(mk('r',x.id,st.v)));return L}
+function pcApplyItems(L){S.planChg=(S.planChg||[]).filter(c=>!L.some(n=>n.k==c.k&&n.t==c.t&&n.from==c.from&&(n.to||null)==(c.to||null))).concat(L)}
+
 function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst unter Vermögen › Konten verwalten ein Eingangskonto fest.');return}
   const st={art:'fix',vm:'rate',key:'',v:null,how:'ab',mo:1,mo2:3,on:true,ids:null,neu:{n:'',b:ALL.find(n=>!isTabu(n))||ALL[0],dir:'out'},zf:null};
   const init=key=>{const[a,v]=pcArtOf(key);st.art=a;if(v)st.vm=v;st.key=key};
@@ -53,6 +58,7 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
      if(zins())wirk=`Zins ${String(cur).replace('.',',')} % → <b>${String(v).replace('.',',')} %</b> ab ${esc(period(st.mo).label)}`;
      else{const r=st.key[0]=='r'?pcRec(st.key.slice(2)):null,isIn=r&&r.type=='in',d=v-cur,eff=isIn?d:-d,n=st.how=='nur'?1:st.how=='bis'?st.mo2-st.mo+1:Math.max(1,13-st.mo);
        wirk=Math.abs(d)<.005?'Keine Änderung zum bisherigen Betrag.':`<b>${pcSg(eff)}${st.how=='nur'?' einmalig':' pro Monat'}</b> auf dem Konto${n>1?' · in den nächsten 12 Monaten '+pcSg(eff*n):''}`;
+       const sv=S.planChg;try{S.planChg=(sv||[]).filter(c=>!(st.ids||[]).includes(c.id));const A0=ausModel(true);pcApplyItems(pcItems(Object.assign({},st,{on:true}),pa));const A1=ausModel(true);if(A0&&A1){const e=A1.L[12].E-A0.L[12].E,m0=Math.min(...A0.L.map(x=>x.E)),m1=Math.min(...A1.L.map(x=>x.E));wirk+=`<br>Konto nach 12 Monaten <b>${pcSg(e)}</b> · tiefster Stand ${eur0(m1)}${m1<0?' <b style="color:var(--bad)">im Minus</b>':''}`}}catch(x){}finally{S.planChg=sv}
        if(st.art=='rl'&&r){const ev=r.every||1;wirk+=`<br>Regelrate ${eur(rlOwn(r,cur)/ev)} → <b>${eur(rlOwn(r,v)/ev)}</b> pro Monat. Die Rate folgt dem Posten; eine Lücke zeigt Zukunft › Rücklagen als einmalige Zahlung.`}}}
    else if(v!=null&&single())wirk=`<b>${st.art=='neu'&&st.neu.dir=='in'?'+':'−'}${eur0(v)}</b> einmalig im ${esc(period(st.mo).label)}`;
    $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Änderung planen"><div class="sheet-h"><button id="pcX">Abbrechen</button><b>${st.ids||st.zf?'Änderung bearbeiten':'Änderung planen'}</b><button id="pcOk" style="font-weight:600">Sichern</button></div><div class="sheet-b">
@@ -95,9 +101,43 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
      if(st.ids)S.planChg=(S.planChg||[]).filter(c=>!st.ids.includes(c.id));
      if(st.art=='neu'||(st.art=='vm'&&st.vm=='einm')){const t=period(st.mo).s.getTime()+12*36e5,o=st.art=='neu'?{id:uid(),type:st.neu.dir,b:st.neu.b,c:(cats(st.neu.b)[0]||['Sonstiges'])[0],a:st.v,n:st.neu.n,t,plc:true}:{id:uid(),type:'tr',b:pa.n,to:st.key.slice(2),c:'',a:st.v,n:'Einzahlung geplant',t,plc:true};S.exp.push(o);msg=o.n+' · '+eur0(o.a)+' im '+lab+' geplant.'}
      else if(zins()){const a=acc(st.key.slice(2)),f=ymd(period(st.mo).s.getTime());if(st.zf)a.rates=(a.rates||[]).filter(r=>r.from!=st.zf);a.rates=(a.rates||[]).filter(r=>r.from!=f);a.rates.push({from:f,p:st.v});a.baseAt=Date.now();msg='Zins '+String(st.v).replace('.',',')+' % ab '+lab+'.'}
-     else{const[t,id]=[st.key[0],st.key.slice(2)],pk=pkey(period(st.mo)),to=st.how=='nur'?pk:st.how=='bis'?pkey(period(st.mo2)):null,put=(k,x,a)=>{const c=chgSet(k,x,a,pk,to,lab,st.how=='bis'?lab2:'');c.on=st.on;return c};
-       put(t,id,st.v);if(t=='b'&&st.how=='nur')simAlloc(pa,id).forEach(x=>put('r',x.id,st.v));
+     else{pcApplyItems(pcItems(st,pa));
        msg=(st.on?'':'Ausgeschaltet gespeichert: ')+(st.how=='nur'?'nur im '+lab:st.how=='bis'?'von '+lab+' bis '+lab2:'ab '+lab)+' '+eur(st.v)+'.'}
      save();close();if(st.mo==0&&st.how=='ab')simPending();tab='wish';wishV='Zukunft';zukV='Chg';render();tell(msg,undo)};
   };
   draw()}
+
+/* ---------- Ausblick (Schritt 3): Konto je Monat und für 12 Monate, mit und ohne Planänderungen ---------- */
+let auO=1;
+/* Modell: Eingangskonto Ende je Monat (o 0 = laufender Monat, nur noch Offenes) und Vermögen; Rest bleibt stehen (kein automatisches Verteilen). withChg=false rechnet ohne Planänderungen, Zins-Änderungen und „Neu“-Buchungen. */
+function ausModel(withChg){const pa=pufAcc();if(!pa)return null;const svC=S.planChg,svE=S.exp,VA=[...new Set(vaultAccs().concat(depAccs()))];
+  if(!withChg){S.planChg=[];S.exp=S.exp.filter(e=>!e.plc)}
+  try{const lim=o=>ymd(period(o).e.getTime()-864e5),rateAt=(n,o)=>{if(depAccs().includes(n))return S.fcRate==null?7:S.fcRate;let r=0;(acc(n).rates||[]).filter(x=>x.from<=lim(o)&&(withChg||x.from<=today())).sort((a,b)=>a.from<b.from?-1:1).forEach(x=>{r=x.p});return r},
+    v={};VA.forEach(n=>{const D=depot().filter(x=>posAcc(x)==n);v[n]=D.length?D.reduce((s,x)=>s+posVal(x),0):calc(n).rest});
+    let E=pufBal();const L=[];
+    for(let o=0;o<=12;o++){const P=period(o),f=fcRec(pa.n,o,o==0),m={fix:0,plan:0,bud:0,spar:0};f.items.forEach(it=>{if(it.k=='plan')m.plan+=it.a;else if(it.k=='bud')m.bud+=it.a;else if(it.k=='spar')m.spar+=it.a;else m.fix+=it.a});
+      const into={};f.items.forEach(it=>{if(it.to&&VA.includes(it.to))into[it.to]=(into[it.to]||0)+it.a});
+      S.exp.forEach(e=>{if(isPlan(e)&&inP(e,P)&&e.type=='tr'&&e.b==pa.n&&VA.includes(e.to)&&!e.rid)into[e.to]=(into[e.to]||0)+e.a});
+      VA.forEach(n=>{v[n]=(v[n]+(into[n]||0))*(o>0?1+rateAt(n,o)/1200:1)});
+      E+=f.inn-f.out;L.push({o,lab:monS(P),inn:f.inn,fix:m.fix,plan:m.plan,bud:m.bud,spar:m.spar,out:f.out,rest:f.inn-f.out,E,V:VA.reduce((s,n)=>s+v[n],0)})}
+    return{pa,L}}finally{S.planChg=svC;S.exp=svE}}
+/* Änderungen, die im Monat o gelten (aktiv): Zeilen aus chgRows plus Zins/Neu */
+function ausChips(o){const pk=pkey(period(o)),R=[];chgRows().filter(x=>x.on&&x.from<=pk&&(!x.to||x.to>=pk)).forEach(x=>R.push({n:x.n,k:x.k,t:x.t,txt:x.w}));
+  pcRows().filter(x=>!x.ids&&x.from>=ymd(period(o).s.getTime())&&x.from<ymd(period(o).e.getTime())).forEach(x=>R.push({n:x.n,k:'x',txt:x.w}));return R}
+function ausChart(A,B,sel){const W=330,H=150,pl=20,pr=20,xs=o=>pl+o*(W-pl-pr)/12,all=A.L.concat(B.L).map(x=>x.E),mx=Math.max(...all,1),mn=Math.min(...all,0),Y=v=>12+(mx-v)/(mx-mn||1)*(H-44),line=(M,col,dash,w)=>`<path d="M${M.L.map(x=>xs(x.o).toFixed(1)+' '+Y(x.E).toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="4 3"':''}/>`,
+    st=new Set();(S.planChg||[]).filter(c=>c.on!==false).forEach(c=>st.add(c.from));
+  const mk=A.L.filter(x=>x.o>0&&st.has(pkey(period(x.o)))).map(x=>`<circle cx="${xs(x.o).toFixed(1)}" cy="${Y(x.E).toFixed(1)}" r="4" fill="var(--warn)"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Kontostand je Monat, mit und ohne Änderungen">${mn<0?`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bad)" opacity=".5"/>`:''}${sel>=0?`<line x1="${xs(sel)}" x2="${xs(sel)}" y1="6" y2="${H-24}" stroke="var(--accent)" stroke-dasharray="2 3" opacity=".7"/>`:''}${line(B,'var(--muted)',1,1.6)}${line(A,'var(--accent)',0,2.6)}${mk}${A.L.map(x=>x.o%2==0||x.o==12?`<text x="${xs(x.o)}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--muted)">${x.lab}</text>`:'').join('')}</svg>`}
+function ausHtml(){const A=ausModel(true);if(!A)return `<div class="tip">Lege zuerst unter Vermögen › Konten verwalten ein Eingangskonto fest.</div>`;const B=ausModel(false),o=auO<0?12:Math.min(12,Math.max(0,auO)),a=A.L[o],b=B.L[o],d=a.E-b.E,min=Math.min(...A.L.map(x=>x.E)),minB=Math.min(...B.L.map(x=>x.E)),minO=A.L.find(x=>x.E==min).o,
+    n=(S.planChg||[]).filter(c=>c.on!==false).length+pcRows().filter(x=>!x.ids).length,P=period(o),lab=P.m.toLocaleDateString('de-DE',{month:'long'}),sg=v=>(v<0?'−':'+')+eur0(Math.abs(v)),
+    chips=`<div class="seg" id="auMo" style="margin:4px 0 8px">${A.L.map(x=>`<button class="${x.o==o&&auO>=0?'on':''}" data-auo="${x.o}">${x.lab}</button>`).join('')}<button class="${auO<0?'on':''}" data-auo="-1">12 M</button></div>`,
+    row=(t,v,cls)=>`<div class="srow"><div class="srow-h"><span>${t}</span><span></span><b class="${cls||''}">${v}</b></div></div>`,ch=ausChips(o);
+  return chips+`<div class="a-s">${auO<0?'Nach 12 Monaten':'Ende '+esc(lab)+(o==0?' (heute, nur noch Offenes)':'')} auf ${esc(A.pa.n)}</div><div class="a-big" style="font-size:32px">${eur0(a.E)}</div>
+   <div class="a-s" style="color:${Math.abs(d)<.5?'var(--muted)':d<0?'var(--bad)':'var(--ok)'};font-weight:600">${Math.abs(d)<.5?'Keine Änderungen eingerechnet':sg(d)+' durch Änderungen'+(n?' ('+n+')':'')}</div>
+   <div class="chartbox" style="margin-top:8px">${ausChart(A,B,auO<0?-1:o)}<div class="legend"><span><i style="background:var(--accent)"></i>mit Änderungen</span><span><i style="background:var(--muted)"></i>ohne</span><span><i style="background:var(--warn)"></i>hier greift eine Änderung</span></div></div>
+   <div class="tiles" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div class="kpi">Tiefster Stand<b class="${min<0?'out':''}">${eur0(min)}</b><span>${A.L[minO].lab}${Math.abs(min-minB)>=.5?' · '+sg(min-minB):''}</span></div><div class="kpi">Vermögen in 12 Monaten<b>${eur0(A.L[12].V)}</b><span>${Math.abs(A.L[12].V-B.L[12].V)>=.5?sg(A.L[12].V-B.L[12].V)+' durch Änderungen':'Sparraten und Zinsen'}</span></div></div>
+   ${auO<0?`<div class="sec"><div class="sh">Wendepunkte</div><div class="mmcard">${pcRows().filter(x=>x.on).map(x=>`<div class="srow"><div class="srow-h"><span>${esc(x.n)}<br><span class="a-s">${esc(x.art)} · ${esc(x.w)}</span></span><span></span><b class="${x.cls}">${x.txt}</b></div></div>`).join('')||'<div class="srow"><span class="a-s">Noch keine Änderungen geplant.</span></div>'}</div></div>`
+   :`<div class="sec"><div class="sh">${esc(P.label)}</div><div class="mmcard">${row('Einnahmen',eur0(a.inn),'in')}${row('Fixkosten',eur0(-a.fix),'')}${a.plan?row('Einmalig geplant',eur0(-a.plan),''):''}${row('Budgets',eur0(-a.bud),'')}${row('Sparen und Rücklagen',eur0(-a.spar),'')}${row('Rest im Monat',sg(a.rest),a.rest<0?'out':'in')}</div></div>
+   ${ch.length?`<div class="sec"><div class="sh">Änderungen in diesem Monat</div><div class="mmcard">${ch.map(x=>`<div class="srow"><div class="srow-h"><span>${esc(x.n)}</span><span></span><span class="a-s">${esc(x.txt)}</span></div></div>`).join('')}</div></div>`:''}
+   <div class="note">Der Rest bleibt auf dem Konto stehen. Du verteilst ihn selbst.</div>`}`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-auo]');if(!b)return;auO=+b.dataset.auo;render()});
