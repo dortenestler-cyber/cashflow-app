@@ -141,3 +141,6 @@ function ausHtml(){const A=ausModel(true);if(!A)return `<div class="tip">Lege zu
    ${ch.length?`<div class="sec"><div class="sh">Änderungen in diesem Monat</div><div class="mmcard">${ch.map(x=>`<div class="srow"><div class="srow-h"><span>${esc(x.n)}</span><span></span><span class="a-s">${esc(x.txt)}</span></div></div>`).join('')}</div></div>`:''}
    <div class="note">Der Rest bleibt auf dem Konto stehen. Du verteilst ihn selbst.</div>`}</div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-auo]');if(!b)return;auO=+b.dataset.auo;render()});
+
+/* Einstieg aus anderen Seiten (ersetzt den früheren Simulator) */
+function goPlanen(){setView=null;curB=null;tab='wish';wishV='Zukunft';zukV='Aus';render();scrollTo(0,0)}
