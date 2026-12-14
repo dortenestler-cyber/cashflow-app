@@ -708,7 +708,7 @@ const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short',
 function goalPlan(g){const sv=(g.dep||[]).reduce((a,d)=>a+d.a,0),rest=Math.max((g.ziel||0)-sv,0);if(!g.d||rest<=0)return null;const mo=Math.max(1,Math.round((g.d-Date.now())/864e5/30.44)),need=Math.ceil(rest/mo),rate=+g.rate||0;return{mo,need,rate,ok:rate>=need,late:g.d<Date.now()}}
 function goalsHtml(){const act=S.goals.filter(g=>!g.done&&!g.dropped),fin=S.goals.filter(g=>g.done);
   const tot=act.reduce((s,g)=>s+g.dep.reduce((a,d)=>a+d.a,0),0),YS={};yplanStatus().forEach(x=>{if(x.g)YS[x.g.id]=x});
-  return `${potHtml(sinkPot(),false)}<div class="sec"><div class="sh"><span>Sparziele</span><span>${eur0(tot)} zurückgelegt${S.sink3?' · '+eur0(sinkSum())+'/Monat':''}</span></div><div class="group">${act.map(g=>{const sv=g.dep.reduce((a,d)=>a+d.a,0),pc=Math.min(sv/g.ziel,1),rest=Math.max(g.ziel-sv,0),gr=S.sink3?Math.min(+g.rate||0,rest):Math.max(S.budgets['Sinking Funds']||100,1),mon=gr>0?Math.ceil(rest/gr):0,ys=YS[g.id],pj=g.proj&&projs().find(x=>x.id==g.proj);
+  return `${zielHtml()}${potHtml(sinkPot(),false)}<div class="sec"><div class="sh"><span>Sparziele</span><span>${eur0(tot)} zurückgelegt${S.sink3?' · '+eur0(sinkSum())+'/Monat':''}</span></div><div class="group">${act.map(g=>{const sv=g.dep.reduce((a,d)=>a+d.a,0),pc=Math.min(sv/g.ziel,1),rest=Math.max(g.ziel-sv,0),gr=S.sink3?Math.min(+g.rate||0,rest):Math.max(S.budgets['Sinking Funds']||100,1),mon=gr>0?Math.ceil(rest/gr):0,ys=YS[g.id],pj=g.proj&&projs().find(x=>x.id==g.proj);
    return `<div class="cell gcard2" style="align-items:flex-start">${S.scnOff?'':`<div class="g-scn">${scene((typeof iconFor=='function'&&iconFor(g.n))||'plane')}</div>`}<div class="ico" style="background:color-mix(in srgb,var(--sink) 16%,transparent);color:var(--sink)">${I('target')}</div><div class="t">
     <div style="display:flex;align-items:center;gap:6px"><button class="ed-ic ed-t" data-ged="${g.id}" aria-label="Sparziel bearbeiten">${esc(g.n)}</button></div><div class="s">Seit ${fd(g.t)} · ${g.from=='Wunsch'?'aus der Wunschliste':g.from=='Jahresplaner'?'aus dem Jahresplaner':g.from=='Projekt'?'für ein Projekt':'selbst angelegt'}${g.g?' · Gefühl damals: '+esc(g.g):''}</div>${g.m||pj||g.d?`<div class="gbad">${g.d?`<span>${I('calendar',11)} bis ${fd(g.d)}</span>`:''}${g.m?`<span>${I('calendar',11)} fällig ${MN[g.m-1]}${g.yearly?' · jährlich':''}</span>`:''}${pj?`<button data-pjgo="${esc(pj.id)}">${I('target',11)} Projekt ${esc(pj.n)} ›</button>`:''}</div>`:''}
     ${g.w?`<div class="s">„${esc(g.w)}“</div>`:''}
@@ -926,9 +926,9 @@ function openGoalEdit(gid){const g=S.goals.find(x=>x.id==gid);if(!g)return;const
    $('geS').onclick=()=>{keep();const zz=pNum(z);if(!n.trim()||!zz){$('geE').textContent='Bitte Name und Zielbetrag eintragen.';return}
      for(const d of D)if(!d.del&&!(pNum(d.v)>0)){$('geE').textContent='Jede Einzahlung braucht einen Betrag. Zum Entfernen den Papierkorb nutzen.';return}
      const sn=snap(),gs=JSON.stringify(S.goals);g.n=n.trim();g.ziel=zz;g.w=w.trim()||undefined;if(!g.m)g.rate=pNum(String(rt))||0;if(!g.m){if(gd)g.d=ymdD(gd).getTime();else delete g.d}{const ws=g.wid&&(S.wish||[]).find(x=>x.id==g.wid);if(ws){ws.n=g.n;ws.p=zz;ws.w=g.w||''}}
-     const keepD=[];D.forEach(d=>{const e=d.eid&&S.exp.find(x=>x.id==d.eid);if(d.del){if(e)S.exp.splice(S.exp.indexOf(e),1);return}const a=Math.round(pNum(d.v)*100)/100;if(e){e.a=a;e.n='Sparziel: '+g.n}keepD.push({a,t:d.t,src:d.src,eid:d.eid})});
+     const keepD=[];D.forEach(d=>{const e=d.eid&&S.exp.find(x=>x.id==d.eid);if(d.del){if(e)S.exp.splice(S.exp.indexOf(e),1);return}const a=Math.round(pNum(d.v)*100)/100;if(e){e.a=a;e.n='Sparziel: '+g.n}keepD.push({a,t:d.t,src:d.src,eid:d.eid,acct:d.acct})});
      g.dep=keepD;save();$('sheetRoot').innerHTML='';render();tell('Sparziel geändert.',()=>{restore(sn);S.goals=JSON.parse(gs);save();render()})}};draw();renderAsst()}
-function openDeposit(gid,amt0){const g=S.goals.find(x=>x.id==gid);if(!g)return;const tgt=g.acct&&ALL.includes(g.acct)?g.acct:(ALL.includes('Sinking Funds')?'Sinking Funds':ALL[0]);
+function openDeposit(gid,amt0){const g=S.goals.find(x=>x.id==gid);if(!g)return;const tgt=g.acct&&ALL.includes(g.acct)?g.acct:(zielAcc()||(ALL.includes('Sinking Funds')?'Sinking Funds':ALL[0]));
   const srcs=ALL.filter(a=>!isTabu(a));let src=S.lastDepSrc&&srcs.includes(S.lastDepSrc)?S.lastDepSrc:(srcs.find(a=>a==GN())||srcs[0]),amt=amt0?String(amt0).replace('.',','):'';
   const saved=g.dep.reduce((s,d)=>s+d.a,0),rest=Math.max(g.ziel-saved,0);
   const draw=()=>{const c=calc(src),free=Math.max(c.rest,0),v=pNum(amt)||0,same=src==tgt;
@@ -949,7 +949,7 @@ function openDeposit(gid,amt0){const g=S.goals.find(x=>x.id==gid);if(!g)return;c
      if(!same&&a>free+0.004){$('dpE').textContent=`${src} hat nur ${eur(free)} frei. Wähle ein anderes Konto oder einen kleineren Betrag.`;return}
      const sn=snap(),gs=JSON.stringify(S.goals),before=saved;let eid=null;
      if(!same){eid=uid();S.exp.push({id:eid,type:'tr',b:src,to:tgt,c:'',a,n:'Sparziel: '+g.n,t:Date.now(),tg:['sparziel'],goal:g.id})}
-     g.dep.push({a,t:Date.now(),src,eid});S.lastDepSrc=src;save();$('sheetRoot').innerHTML='';growFrom[g.id]=Math.min(before/g.ziel,1);render();
+     g.dep.push({a,t:Date.now(),src,eid,acct:tgt});S.lastDepSrc=src;save();$('sheetRoot').innerHTML='';growFrom[g.id]=Math.min(before/g.ziel,1);render();
      tell(same?`${eur(a)} für ${g.n} reserviert.`:`${eur(a)} von ${src} nach ${tgt} gebucht.`,()=>{restore(sn);S.goals=JSON.parse(gs);save();render()});
      const after=before+a;if(S.cele!==false){if(before<g.ziel&&after>=g.ziel)celebrate('Sparziel erreicht: '+g.n,true);else celebrate(eur(a)+' zurückgelegt · noch '+eur(Math.max(g.ziel-after,0)))}}};draw();renderAsst()}
 const PU={d:'Tage',w:'Wochen',m:'Monate',y:'Jahre'};

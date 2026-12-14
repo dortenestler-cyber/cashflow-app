@@ -521,3 +521,6 @@ Meldung der Nutzerin am 08.12.2026: Gefahren X km, Geladen 883 kWh, Kosten 457 �
 
 ## Erledigt 14.12.2026 (v669, Release 1.49): Sparziel mit Zieldatum
 Nutzer hat es sofort freigegeben (Mockup unter cashflow/sparziele/). Umgesetzt: Zieldatum je Sparziel, „nötig X pro Monat“, „reicht bis dahin / Rate zu knapp“, „Rate übernehmen“. Eins rein, eins raus: ersetzt die reine Monats-Schätzung, wenn ein Datum gesetzt ist. Nicht umgesetzt (Rückfrage nötig, berührt Feste Entscheidung #20): eigener Ziele-Topf als eigenes Konto. Der Zufluss „Ziele“ besteht heute schon aus der Summe der Zielraten.
+
+## Erledigt 14.12.2026 (v670, Release 1.50): Konto „Ziele“
+Nutzer (14.12.): Ziele-Topf eigenständig führen, für den Überblick und weil darauf keine Zinsen geführt werden. Neues Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen), „Zurücklegen“ bucht dorthin. Sinking Funds unverändert (#20), bisherige Einzahlungen bleiben dort gebunden.

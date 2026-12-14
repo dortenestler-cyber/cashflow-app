@@ -29,7 +29,7 @@ const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sin
   wish:[{n:"Kopfhörer",p:249,l:"",w:"Alte sind kaputt",g:"gestresst",t:Date.now()-3*864e5,s:"offen"},{n:"Sneaker",p:89,l:"",w:"Sale",g:"gelangweilt",t:Date.now()-3*864e5,s:"offen"}],
   puffer:650,gespart:0,lohn:19.4,pin:"",exp:[],goals:null});
 let S,RAW0=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
-const SCHEMA=234;
+const SCHEMA=235;
 function bakDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-bak',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function preBakPut(raw,from){return bakDB().then(db=>new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({t:Date.now(),from:from||0,to:SCHEMA,data:raw},'pre');tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})).catch(()=>false)}
 function baseBakGet(){return bakDB().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('base');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}
@@ -68,6 +68,7 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   S.accts.forEach(a=>{if(C[a.n])a.col=C[a.n]});S.bg=S.bg||{};Object.keys(S.bg).forEach(k=>{if(!S.bg[k].img)delete S.bg[k]});Object.entries(G).forEach(([k,g])=>{if(!(S.bg[k]&&S.bg[k].img))S.bg[k]={g}});S.lila=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.flags3)S.accts.forEach(a=>{if((a.n=='Flow'||a.n=='Gönn dir')&&a.roll==null)a.roll=true;if(a.n=='Sinking Funds'&&a.carry==null)a.carry=true;if(a.n=='Gönn dir'&&a.lock==null)a.lock=true;if((a.verm||a.n=='Vermögensaufbau')&&a.tabu==null)a.tabu=true});
   if(!S.sinkReal){S.sinkReal=period(0).s.getTime();setTimeout(()=>{try{save()}catch(e){}},0)}
+  if(!S.zielMig){S.zielMig=1;if(!S.accts.some(a=>a.zl||a.n=='Ziele')){S.accts.push({n:'Ziele',kind:'budget',stufe:'sparen',zl:true,rest:'bleibt',col:'#A8637F',vis:true,tot:true});S.budgets['Ziele']=0;refreshA()}setTimeout(()=>{try{save()}catch(e){}},0)}/* v670: eigenes Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen); Sinking Funds bleibt unverändert (#20) */
   if(!S.carryAll2){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll2=true;setTimeout(()=>{try{save()}catch(e){}},0)}/* v646: Nutzer 11.12. – alle Budgets/Töpfe übertragen den Rest (Korrekturen älterer Monate zählen so im Bestand); Monat im Minus wird nicht übertragen */
   if(S.monthOv||S.planNext)migPlanChg();/* v662: monthOv/planNext → planChg (Sicherung vorher über SCHEMA-Zähler, Kopie in planChgOld) */
   if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
@@ -160,7 +161,7 @@ function streak(){const bs=TOTM;if(!bs.length)return 0;let n=0;
   for(let i=1;i<=90;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),t=d.getTime();if(t<S.since&&!S.ex)break;
     let o=0;while(!inP({t},period(o))&&o>-30)o--;const p=period(o),lim=budOf(bs)/p.len,ds=d.toDateString();
     const sp=S.exp.filter(e=>new Date(e.t).toDateString()==ds&&e.type=='out'&&bs.includes(e.b)).reduce((s,e)=>s+e.a,0);if(sp<=lim)n++;else break}return n}
-const cats=b=>S.sink3&&b==sinkAcc()?[['Sparziel','target'],['Sonstiges','dot']]:S.cats[b]||[];
+const cats=b=>b==zielAcc()?[['Sparziel','target']]:S.sink3&&b==sinkAcc()?[['Sparziel','target'],['Sonstiges','dot']]:S.cats[b]||[];
 const icoOf=(b,c)=>{const ok=x=>x&&x[0]==c&&x[1]&&x[1]!='dot';let k=((cats(b)||[]).find(ok)||(S.cats[b]||[]).find(ok)||[])[1];if(!k)for(const L of Object.values(S.cats||{})){const x=(L||[]).find(ok);if(x){k=x[1];break}}if(!k&&c&&typeof iconFor=='function')k=iconFor(c);return I(k||'dot')};
 const std=p=>{const x=p/S.lohn;return x<1?Math.round(x*60)+' Min. Arbeit':x.toLocaleString('de-DE',{maximumFractionDigits:1})+' Std. Arbeit'};
 const WAITD=14,wait=p=>WAITD*864e5;
