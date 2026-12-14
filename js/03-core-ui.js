@@ -202,7 +202,7 @@ function useKey(){const T={dash:'Heute',list:'Buchungen',cal:'Kalender',wish:'Pl
   if(setView=='usage')return null;
   if(setView)return (useTool(setView)?'Werkzeug › ':'Einstellungen › ')+useLab(setView);
   if(curB)return 'Konto-Detail';
-  if(tab=='wish'){let s=wishV;if(wishV=='Zukunft')s+=' › '+(zukV=='Sim'?'Was wäre, wenn':zukV=='Rl'?'Rücklagen':'Änderungen');else if(wishV=='Ziele'&&zielV=='Jahr')s+=' › Jahresplaner';return 'Planen › '+s}
+  if(tab=='wish'){let s=wishV;if(wishV=='Zukunft')s+=' › '+(zukV=='Sim'?'Was wäre, wenn':zukV=='Rl'?'Rücklagen':zukV=='Chg'?'Änderungen':'Ausblick');else if(wishV=='Ziele'&&zielV=='Jahr')s+=' › Jahresplaner';return 'Planen › '+s}
   if(tab=='rep')return 'Rückblick › '+(drill?(drill.k=='year'?'Jahr':'Kategorie im Jahr'):repV);
   if(tab=='geld'&&posView)return 'Vermögen › Depot-Position';
   return T[tab]||tab}

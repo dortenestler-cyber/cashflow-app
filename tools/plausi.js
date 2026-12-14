@@ -112,6 +112,14 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const e=S.exp.find(x=>x.plc&&x.n=='Zahnarzt');if(!e||e.a!==80||!isPlan(e))o.push('Neu einmalig fehlt');
     const v=vaultAccs()[0];if(v){openPlanChange();document.querySelector('#pcArt [data-v="vm"]').click();document.querySelector('#pcVm [data-v="zins"]').click();ch('pcV','2,5');$('pcOk').click();if(!(acc(v).rates||[]).some(r=>r.p===2.5&&r.from>today()))o.push('Zins fehlt')}
     return o.join('; ')})()`);
+  /* v664: Ausblick – mit und ohne Planänderungen; Änderung wirkt ab ihrem Monat, ausgeschaltet nicht; Rest bleibt stehen */
+  await REG('Ausblick mit/ohne Änderungen','2026-12-10T12:00',`(()=>{const o=[],pa=pufAcc(),v=ALL.find(n=>n!=pa.n);S.planChg=[];S.rec.push({id:'tin',type:'in',b:pa.n,c:'',a:3000,n:'Gehalt',day:1,every:1,start:'2026-01-01'},{id:'tmi',type:'out',b:pa.n,c:'Sonstiges',a:900,n:'Miete',day:3,every:1,start:'2026-01-01'});
+    const B=ausModel(false),k=p=>pkey(p);let A=ausModel(true);if(A.L.some((x,i)=>Math.abs(x.E-B.L[i].E)>.005))o.push('ohne Änderungen weicht ab');
+    const c=chgSet('r','tmi',940,k(period(2)),null,period(2).label);A=ausModel(true);const d=i=>Math.round((A.L[i].E-B.L[i].E)*100)/100;
+    if(d(1)!==0||d(2)!==-40||d(5)!==-160)o.push('Miete +40 ab Monat 2 wirkt falsch: '+[d(1),d(2),d(5)]);
+    c.on=false;A=ausModel(true);if(Math.abs(A.L[5].E-B.L[5].E)>.005)o.push('aus zählt noch');c.on=true;
+    const e1=ausModel(true).L[12].E;S.exp.push({id:uid(),type:'out',b:pa.n,c:'Sonstiges',a:500,n:'Test neu',t:period(4).s.getTime()+12*36e5,plc:true});const A2=ausModel(true);if(Math.abs((A2.L[12].E-e1)+500)>.005)o.push('Neu einmalig zählt falsch');if(Math.abs(ausModel(false).L[12].E-B.L[12].E)>.005)o.push('ohne zählt plc mit');
+    return o.join('; ')})()`);
   await REG('Budget-Restübertrag','2026-12-02T09:00',`(()=>{const o=[];S.since=period(-1).s.getTime();S.carryAll1=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)&&a.rolle!='vermoegen').forEach(a=>{if(!isCarry(a))o.push(a.n+' überträgt nicht');const c=calc(a.n,0),v=calc(a.n,-1);if(Math.abs((c.carry||0)-v.rest)>0.005)o.push(a.n+': Übertrag '+c.carry+' statt '+v.rest)});return o.join('; ')})()`);
   /* v646: alle Budgets übertragen den Rest (Migration carryAll2); Korrektur vom 01.10. fließt in den Dezember-Bestand */
   await REG('Rest bleibt für alle Budgets, Oktober-Korrektur zählt im Dezember (v646)','2026-12-11T09:00',`(()=>{const o=[],OE=S.exp,OS=S.since;S.since=new Date(2026,9,1).getTime();S.exp=[];S.carryAll1=true;S.carryAll2=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();
