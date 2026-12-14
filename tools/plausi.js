@@ -101,6 +101,17 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     if(S.monthOv||S.planNext)o.push('Altfelder bleiben');if(B(p1)!==77||B(p2)!==88||B(p3)!==88||B(period(0))!==100)o.push('Migration: '+[B(period(0)),B(p1),B(p2),B(p3)]);
     S.planChg=[];chgSet('b',b,130,k(period(0)),null,period(0).label);simPending();if(S.budgets[b]!==130||S.planChg.length)o.push('ab Monatsbeginn wird nicht Basis: '+S.budgets[b]+'/'+S.planChg.length);
     return o.join('; ')})()`);
+  /* v663: Planen-Formular – eine Maske für Budget, Neu einmalig, Zins; Liste und Schalter aktiv/aus */
+  await REG('Planen-Formular','2026-12-10T12:00',`(()=>{const o=[],b=simBud()[0],ch=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('change'))};S.planChg=[];
+    openPlanChange('b:'+b);if(!$('pcV'))return 'Formular fehlt';ch('pcV','321');ch('pcMo','2');document.querySelector('#pcHow [data-v="bis"]').click();ch('pcMo2','4');$('pcOk').click();
+    const c=(S.planChg||[]).find(x=>x.k=='b'&&x.t==b);if(!c||c.a!==321||!c.to||c.on===false)o.push('Budget von–bis nicht gespeichert');
+    if(budFor(b,period(3))!==321||budFor(b,period(5))===321)o.push('von–bis wirkt falsch');
+    const row=pcRows()[0];if(!row||!row.on||!/321|bis/.test(row.w+row.txt+row.n))o.push('Zeile fehlt');
+    (S.planChg||[]).forEach(x=>x.on=false);if(budFor(b,period(3))===321)o.push('Schalter aus zählt noch');
+    openPlanChange();document.querySelector('#pcArt [data-v="neu"]').click();ch('pcN','Zahnarzt');ch('pcV','80');$('pcOk').click();
+    const e=S.exp.find(x=>x.plc&&x.n=='Zahnarzt');if(!e||e.a!==80||!isPlan(e))o.push('Neu einmalig fehlt');
+    const v=vaultAccs()[0];if(v){openPlanChange();document.querySelector('#pcArt [data-v="vm"]').click();document.querySelector('#pcVm [data-v="zins"]').click();ch('pcV','2,5');$('pcOk').click();if(!(acc(v).rates||[]).some(r=>r.p===2.5&&r.from>today()))o.push('Zins fehlt')}
+    return o.join('; ')})()`);
   await REG('Budget-Restübertrag','2026-12-02T09:00',`(()=>{const o=[];S.since=period(-1).s.getTime();S.carryAll1=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)&&a.rolle!='vermoegen').forEach(a=>{if(!isCarry(a))o.push(a.n+' überträgt nicht');const c=calc(a.n,0),v=calc(a.n,-1);if(Math.abs((c.carry||0)-v.rest)>0.005)o.push(a.n+': Übertrag '+c.carry+' statt '+v.rest)});return o.join('; ')})()`);
   /* v646: alle Budgets übertragen den Rest (Migration carryAll2); Korrektur vom 01.10. fließt in den Dezember-Bestand */
   await REG('Rest bleibt für alle Budgets, Oktober-Korrektur zählt im Dezember (v646)','2026-12-11T09:00',`(()=>{const o=[],OE=S.exp,OS=S.since;S.since=new Date(2026,9,1).getTime();S.exp=[];S.carryAll1=true;S.carryAll2=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();
