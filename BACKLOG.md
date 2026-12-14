@@ -527,3 +527,6 @@ Dodo (14.12.): Ziele-Topf eigenständig führen, für den Überblick und weil da
 
 ## Erledigt 14.12.2026 (v671, Release 1.51): Sparziel-Karte wie Schuldenfrei
 Dodo (14.12.): Sparziel mit derselben Rahmung wie Schuldenfrei. Karte mit Rand links, Icon im Kreis, großem Betrag „noch X €“ und Fortschritt. Eins rein, eins raus: die dekorative Szene (g-scn) im Sparziel entfällt.
+
+## Erledigt 14.12.2026 (v672, Release 1.52): Jahresplaner in den Zielen
+Dodo (14.12.): Jahresplaner wird durch die Ziele überflüssig. Reiter entfernt. Termin-Posten sind Sparziele mit Zieldatum (einmalig oder „jährlich wiederholen“), Vorschläge und „Neues Sparziel“ in der Ziele-Liste, „Monat aussetzen“ an der Karte, „Ungebundenes auf fällige Ziele verteilen“ an der Karte „Ziele“ (verteilt nur Ungebundenes im Ziele-Konto). Dauerauftrag-Anzeigezeilen entfallen (stehen unter Wiederkehrende). Keine Datenmigration nötig: Posten behalten Monat und „jährlich“, das Datum wird daraus abgeleitet.
