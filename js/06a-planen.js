@@ -49,7 +49,7 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
   const tg=()=>pcTargets(st.art,st.vm);
   const fixKey=()=>{if(st.art=='neu')return;const T=tg();if(!T.some(x=>x[0]==st.key))st.key=T.length?T[0][0]:''};
   const single=()=>st.art=='neu'||(st.art=='vm'&&st.vm=='einm'),zins=()=>st.art=='vm'&&st.vm=='zins';
-  const draw=()=>{fixKey();if(single())st.how='nur';else if(zins())st.how='ab';
+  const inl=!!$('pcHost')&&tab=='wish'&&zukV=='Chg',put=h=>{(inl?$('pcHost'):$('sheetRoot')).innerHTML=h},draw=()=>{fixKey();if(single())st.how='nur';else if(zins())st.how='ab';
    const T=tg(),cur=st.key&&!single()&&st.art!='neu'?pcBase(st.key,Math.max(st.mo,1),st.ids):0,mos=[...Array(25).keys()],first=(st.how=='ab'&&!single()&&!zins())?0:1;if(st.mo<first)st.mo=first;if(st.mo2<st.mo)st.mo2=st.mo;
    const unit=zins()?'%':'€',ph=cur?String(Math.round(cur*100)/100).replace('.',','):'';
    const mSel=(id,o0,val)=>`<select id="${id}" style="margin-left:auto">${mos.filter(o=>o>=o0).map(o=>`<option value="${o}" ${val==o?'selected':''}>${o==0?'sofort':period(o).label}</option>`).join('')}</select>`;
@@ -61,7 +61,7 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
        const sv=S.planChg;try{S.planChg=(sv||[]).filter(c=>!(st.ids||[]).includes(c.id));const A0=ausModel(true);pcApplyItems(pcItems(Object.assign({},st,{on:true}),pa));const A1=ausModel(true);if(A0&&A1){const e=A1.L[12].E-A0.L[12].E,m0=Math.min(...A0.L.map(x=>x.E)),m1=Math.min(...A1.L.map(x=>x.E));wirk+=`<br>Konto nach 12 Monaten <b>${pcSg(e)}</b> · tiefster Stand ${eur0(m1)}${m1<0?' <b style="color:var(--bad)">im Minus</b>':''}`}}catch(x){}finally{S.planChg=sv}
        if(st.art=='rl'&&r){const ev=r.every||1;wirk+=`<br>Regelrate ${eur(rlOwn(r,cur)/ev)} → <b>${eur(rlOwn(r,v)/ev)}</b> pro Monat. Die Rate folgt dem Posten; eine Lücke zeigt Zukunft › Rücklagen als einmalige Zahlung.`}}}
    else if(v!=null&&single())wirk=`<b>${st.art=='neu'&&st.neu.dir=='in'?'+':'−'}${eur0(v)}</b> einmalig im ${esc(period(st.mo).label)}`;
-   $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Änderung planen"><div class="sheet-h"><button id="pcX">Abbrechen</button><b>${st.ids||st.zf?'Änderung bearbeiten':'Änderung planen'}</b><button id="pcOk" style="font-weight:600">Sichern</button></div><div class="sheet-b">
+   put(`${inl?'':'<div class="scrim" id="scrim"></div>'}<div class="${inl?'mmcard pcin':'sheet'}" ${inl?'':'role="dialog" '}aria-label="Änderung planen"><div class="sheet-h"><button id="pcX">Abbrechen</button><b>${st.ids||st.zf?'Änderung bearbeiten':'Änderung planen'}</b><button id="pcOk" style="font-weight:600">Sichern</button></div><div class="sheet-b">
     <div class="seg" id="pcArt" style="flex-wrap:wrap;overflow:visible">${PCART.map(([k,l])=>`<button class="${st.art==k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
     ${st.art=='vm'?`<div class="seg" id="pcVm" style="margin-top:8px">${PCVM.map(([k,l])=>`<button class="${st.vm==k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>`:''}
     <div class="group" style="margin-top:10px">
@@ -77,9 +77,9 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
      ${single()||zins()?'':`<div class="cell plain"><label for="pcOn">Aktiv</label><input type="checkbox" class="switch" id="pcOn" ${st.on?'checked':''} style="margin-left:auto"></div>`}</div>
     ${wirk?`<div class="note" style="margin-top:8px">${wirk}</div>`:''}
     ${zins()?'<div class="note">Der Zins gilt ab dem Monat und steht danach auch in Konto › Zinsen.</div>':''}
-    ${st.ids||st.zf?`<button class="btn danger" id="pcDel" style="margin-top:12px">Änderung löschen</button>`:''}</div></div>`;
-   const close=()=>$('sheetRoot').innerHTML='';
-   $('scrim').onclick=$('pcX').onclick=close;
+    ${st.ids||st.zf?`<button class="btn danger" id="pcDel" style="margin-top:12px">Änderung löschen</button>`:''}</div></div>`);
+   const close=()=>put('');
+   if($('scrim'))$('scrim').onclick=close;$('pcX').onclick=close;
    document.querySelectorAll('#pcArt button').forEach(b=>b.onclick=()=>{st.art=b.dataset.v;st.key='';st.v=null;draw()});
    document.querySelectorAll('#pcVm button').forEach(b=>b.onclick=()=>{st.vm=b.dataset.v;st.key='';st.v=null;draw()});
    document.querySelectorAll('#pcHow button').forEach(b=>b.onclick=()=>{st.how=b.dataset.v;draw()});
@@ -105,7 +105,7 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
        msg=(st.on?'':'Ausgeschaltet gespeichert: ')+(st.how=='nur'?'nur im '+lab:st.how=='bis'?'von '+lab+' bis '+lab2:'ab '+lab)+' '+eur(st.v)+'.'}
      save();close();if(st.mo==0&&st.how=='ab')simPending();tab='wish';wishV='Zukunft';zukV='Chg';render();tell(msg,undo)};
   };
-  draw()}
+  draw();if($('pcHost')&&$('pcHost').firstChild)$('pcHost').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---------- Ausblick (Schritt 3): Konto je Monat und für 12 Monate, mit und ohne Planänderungen ---------- */
 let auO=1;
@@ -150,7 +150,7 @@ let cxO=0;
 function cxMonth(){if(cxO>0)return Math.min(12,cxO);const f=(S.planChg||[]).filter(c=>c.on!==false&&!c.end&&!c.to).map(c=>c.from).sort()[0],o=f?pcMoOf(f):0;return o>=1&&o<=12?o:3}
 const cxEnd=(k,t)=>(S.planChg||[]).find(c=>c.end&&c.k==k&&c.t==t);
 /* Zeilen: nur das Eingangskonto; Wiederkehrende, die nicht monatlich laufen, als Monatswert (≙) und nur über das Formular änderbar */
-function cxRows(o){const pa=pufAcc(),P0=period(0),P=period(o),R=(S.rec||[]).filter(r=>!r.paused&&r.b==pa.n&&!(r.end&&r.end<today())),mk=r=>{const ev=r.every||1,e=cxEnd('r',r.id);return{k:'r',t:r.id,n:r.n||r.c||'Ohne Namen',j:recA(r,P0)/ev,s:recA(r,P)/ev,ev,edit:ev==1,end:e?e.endLab:'',eo:e?pcMoOf(e.from)-1:0}};
+function cxRows(o){const pa=pufAcc(),P0=period(0),P=period(o),R=(S.rec||[]).filter(r=>!r.paused&&r.b==pa.n&&!(r.end&&r.end<today())),mk=r=>{const ev=r.every||1,e=cxEnd('r',r.id);return{k:'r',t:r.id,n:r.n||r.c||'Ohne Namen',j:recA(r,P0)/ev,s:recA(r,P)/ev,ev,edit:true,end:e?e.endLab:'',eo:e?pcMoOf(e.from)-1:0}};
   return{inc:R.filter(r=>r.type=='in').map(mk),aus:R.filter(r=>r.type=='out'&&!pcIsRl(r)).map(mk),spar:R.filter(r=>r.type=='tr'&&recKind(r)=='spar').map(mk),
     bud:simBud().map(b=>({k:'b',t:b,n:SHORT[b]||b,j:budFor(b,P0),s:budFor(b,P),ev:1,edit:true,end:'',eo:0})),rl:{j:typeof rlMonthly=='function'&&rlAccN()?rlMonthly():0,s:typeof rlRateAt=='function'&&rlAccN()&&rlRecs().length?(rlRateAt(o)||(rlMonthly())):0}}}
 const cxSum=a=>a.reduce((s,x)=>s+x.j,0),cxSumS=a=>a.reduce((s,x)=>s+x.s,0);
@@ -161,7 +161,7 @@ function cxStack(T,inn){const C=[['Ausgaben','var(--cash)','aus'],['Sparen','var
 function cxChart(A,B){const M=A.L.slice(0,12).map(x=>({P:period(x.o),v:Math.abs(x.rest-B.L[x.o].rest),N:[]})),h=rlChartH(M,A.L.slice(0,12).map(x=>x.E),B.L.slice(0,12).map(x=>x.E),['mit Änderungen','ohne']);return h.replace('</span> fällig</span>','</span> Änderung im Monat</span>')}
 function cxRowH(x){const ni=x.edit?`<input class="cxi" inputmode="decimal" data-cxa="${x.k}:${esc(x.t)}" value="${String(Math.round(x.s*100)/100).replace('.',',')}" aria-label="${esc(x.n)} später">`:`<span class="cxi ro">${eur0(x.s)}</span>`,
     ch=Math.abs(x.s-x.j)>.005,endSel=x.edit&&x.k=='r'?`<select class="cxe" data-cxe="${x.k}:${esc(x.t)}" aria-label="${esc(x.n)} endet nach">${[`<option value="0">kein Ende</option>`,...[...Array(24).keys()].map(i=>`<option value="${i+1}" ${x.eo==i+1?'selected':''}>bis ${esc(period(i+1).label)}</option>`)].join('')}</select>`:'';
-  return `<div class="cxr"><div class="cxn">${esc(x.n)}${x.ev>1?` <span class="a-s">≙ alle ${x.ev} Monate</span>`:''}${x.end?` <span class="cxend">endet nach ${esc(x.end)}</span>`:''}</div><span class="cxj">${eur0(x.j)}</span>${ni}<div class="cxl">${ch?`<b class="${x.s<x.j?'in':'out'}">${x.s<x.j?'−':'+'}${eur0(Math.abs(x.s-x.j))}</b>`:''}${endSel}</div></div>`}
+  return `<div class="cxr"><div class="cxn">${esc(x.n)}${x.ev>1?` <span class="a-s">alle ${x.ev} Monate · Eingabe pro Monat</span>`:''}${x.end?` <span class="cxend">endet nach ${esc(x.end)}</span>`:''}</div><span class="cxj">${eur0(x.j)}</span>${ni}<div class="cxl">${ch?`<b class="${x.s<x.j?'in':'out'}">${x.s<x.j?'−':'+'}${eur0(Math.abs(x.s-x.j))}</b>`:''}${endSel}</div></div>`}
 /* v668: bereits bekannte Enden (Kündigung, Vertragsende, Enddatum) als Liste zum Übernehmen oder Ändern */
 function cxKnown(){const pa=pufAcc();if(!pa)return[];const t0=today(),L=[],seen={};
   const add=(r,d,why)=>{if(!r||seen[r.id]||r.paused||r.b!=pa.n||(r.every||1)!=1||cxEnd('r',r.id))return;const ds=typeof d=='string'?d:ymd(d.getTime());if(ds<t0)return;/* letzte Fälligkeit bis zum Enddatum */
@@ -185,12 +185,12 @@ function chgPageHtml(){const pa=pufAcc();if(!pa)return `<div class="tip">Lege zu
    <div class="sec"><div class="mmcard" style="padding:12px 16px"><div class="a-s" style="margin-bottom:4px">Jetzt gegen ${esc(lab)}</div><table class="cxt"><tr><th></th><th>Jetzt</th><th>${esc(period(o).m.toLocaleDateString('de-DE',{month:'short'}))}</th><th>Diff.</th></tr>${[['Einkommen','inn'],['Ausgaben','aus'],['Spareinlagen','spar'],['Rest','rest'],['Budgets','bud'],['Puffer','puf']].map(([n,k])=>`<tr${k=='rest'?' class="tot"':''}><td>${n}</td><td>${cxN(T.j[k])}</td><td>${cxN(T.s[k])}</td><td class="${Math.abs(T.s[k]-T.j[k])<.5?'':((k=='aus'||k=='bud')?T.s[k]<T.j[k]:T.s[k]>T.j[k])?'in':'out'}">${cxD(T.s[k]-T.j[k])}</td></tr>`).join('')}</table></div>
    <div class="mmcard" style="padding:12px 16px"><div class="a-s">Verteilung des Einkommens (${eur0(T.j.inn)})</div>${cxStack(T,Math.max(T.j.inn,T.s.inn))}</div></div>
    ${cxKnownH()}${sec('Einkommen',Rw.inc,{j:T.j.inn,s:T.s.inn},'','in')}${sec('Ausgaben',Rw.aus,{j:T.j.aus,s:T.s.aus},rlRow,'out')}${sec('Spareinlagen',Rw.spar,{j:T.j.spar,s:T.s.spar},'','spar')}${sec('Budgets',Rw.bud,{j:T.j.bud,s:T.s.bud})}
-   <div class="sec"><div class="sh"><span>Konto in den nächsten 12 Monaten</span><span class="a-s">Ende ${eur0(A.L[12].E)}</span></div><div class="mmcard" style="padding:12px 16px">${cxChart(A,B)}</div></div>${chgListHtml()}`}
+   <div class="sec"><div class="sh"><span>Konto in den nächsten 12 Monaten</span><span class="a-s">Ende ${eur0(A.L[12].E)}</span></div><div class="mmcard" style="padding:12px 16px">${cxChart(A,B)}</div></div>${chgListHtml()}<div id="pcHost"></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest)return;
   if(t.id=='cxMo'){cxO=+t.value;render();return}
   const a=t.closest('[data-cxa]'),en=t.closest('[data-cxe]');if(!a&&!en)return;const key=(a||en).dataset[a?'cxa':'cxe'],k=key[0],id=key.slice(2),o=cxMonth(),P=period(o),pk=pkey(P),pc=JSON.stringify(S.planChg||[]);let msg='';
-  if(a){S.planChg=(S.planChg||[]).filter(c=>!(c.k==k&&c.t==id&&c.from==pk&&!c.to&&!c.end));const base=pcBase(key,o),x=pNum(a.value);
-    if(x!=null&&!isNaN(x)&&a.value.trim()!==''&&Math.abs(x-base)>=.005){chgSet(k,id,Math.max(0,Math.round(x*100)/100),pk,null,P.label);msg='ab '+P.label+' '+eur(x)+' statt '+eur(base)+'.'}else msg='Änderung ab '+P.label+' entfernt.'}
+  if(a){S.planChg=(S.planChg||[]).filter(c=>!(c.k==k&&c.t==id&&c.from==pk&&!c.to&&!c.end));const rr=k=='r'?pcRec(id):null,ev=rr?(rr.every||1):1,base=pcBase(key,o),x0=pNum(a.value),x=x0==null||isNaN(x0)?x0:x0*ev;
+    if(x!=null&&!isNaN(x)&&a.value.trim()!==''&&Math.abs(x-base)>=.005*ev+.005){chgSet(k,id,Math.max(0,Math.round(x*100)/100),pk,null,P.label);msg='ab '+P.label+' '+eur(Math.round(x*100)/100)+' statt '+eur(base)+(ev>1?' pro Zahlung':'')+'.'}else msg='Änderung ab '+P.label+' entfernt.'}
   else{S.planChg=(S.planChg||[]).filter(c=>!(c.end&&c.k==k&&c.t==id));const v=+t.value;if(v>0){const c=chgSet(k,id,0,pkey(period(v+1)),null,period(v+1).label);c.end=true;c.endLab=period(v).label;msg='Endet nach '+period(v).label+'.'}else msg='Ende entfernt.'}
   save();render();tell(msg,()=>{S.planChg=JSON.parse(pc);save();render()})});
 document.addEventListener('click',e=>{const ad=e.target.closest&&e.target.closest('[data-cxadd]');if(ad){const pa=pufAcc(),w=ad.dataset.cxadd,st=ymd(period(cxMonth()).s.getTime()),to=(S.accts||[]).find(a=>a.kind!='budget'&&a.n!=pa.n&&!isTabu(a.n));openRec(-1,w=='spar'?{type:'tr',b:pa.n,to:to?to.n:'',start:st,c:''}:{type:w,b:pa.n,start:st});return}
