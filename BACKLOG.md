@@ -524,3 +524,6 @@ Dodo hat es sofort freigegeben (Mockup unter cashflow/sparziele/). Umgesetzt: Zi
 
 ## Erledigt 14.12.2026 (v670, Release 1.50): Konto „Ziele“
 Dodo (14.12.): Ziele-Topf eigenständig führen, für den Überblick und weil darauf keine Zinsen geführt werden. Neues Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen), „Zurücklegen“ bucht dorthin. Sinking Funds unverändert (#20), bisherige Einzahlungen bleiben dort gebunden.
+
+## Erledigt 14.12.2026 (v671, Release 1.51): Sparziel-Karte wie Schuldenfrei
+Dodo (14.12.): Sparziel mit derselben Rahmung wie Schuldenfrei. Karte mit Rand links, Icon im Kreis, großem Betrag „noch X €“ und Fortschritt. Eins rein, eins raus: die dekorative Szene (g-scn) im Sparziel entfällt.
