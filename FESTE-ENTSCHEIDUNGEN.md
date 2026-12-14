@@ -29,3 +29,4 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 20 | Das Sinking-Funds-Konto bleibt so eingestellt, wie es ist. Keine Migration (`sinkFix*`) fasst Art, Stufe oder Konsum erneut an. | 11.12.2026 | – |
 | 21 | Sinking-Buchungen stehen in der Buchungsliste (als Bestandsbuchung), zählen aber nicht in Kopfrechnung und Kategorien. | 11.12.2026 | R |
 | 22 | Flow und Gönnjamin sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
+| 23 | Planänderungen: eine Liste (`S.planChg`) für Budgets, Fixkosten, Einnahmen, Rücklagen, Vermögen. Kein „Entwurf“, nur Schalter aktiv/aus. Rücklagen-Rate nicht direkt änderbar (Posten ändern, Rate folgt). | 14.12.2026 | R |

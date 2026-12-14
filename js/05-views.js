@@ -597,7 +597,6 @@ function simHtml(){const pa=pufAcc();if(!pa)return `<div class="tip">Lege zuerst
    <div class="sec"><div class="sh">Übernehmen</div><div class="seg" id="simWhen"><button class="${SIM.when=='now'?'on':''}" data-v="now">Ab sofort</button><button class="${SIM.when=='next'?'on':''}" data-v="next">Ab ${period(1).label.split(' ')[0]}</button><button class="${SIM.when=='once'?'on':''}" data-v="once">Nur ${period(SIM.mo||1).label.split(' ')[0]}</button></div>
     ${SIM.when=='once'?`<div class="note">Gilt nur im <b>${period(SIM.mo||1).label}</b> (Monat oben wählen). Danach gelten automatisch wieder deine normalen Werte.</div>`:''}
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn soft" id="simReset" style="flex:1;margin:0">Zurücksetzen</button><button class="btn" id="simApply" style="flex:2;margin:0">Übernehmen</button></div>
-    ${chgRows().length?`<div class="sec" style="margin-top:6px"><div class="sh">Geplante Änderungen</div><div class="group">${chgRows().map(x=>`<div class="cell plain"><div class="t" style="flex:1"><div>${esc(x.n)} · ${eur0(x.a)}</div><div class="s">${esc(x.w)}</div></div><button class="del" data-chx="${x.ids.join(',')}" aria-label="Entfernen">${I('minus',20)}</button></div>`).join('')}</div></div>`:''}
     </div>
    <div class="sec"><div class="sh">Szenarien</div><div class="group">${sc.map((x,i)=>`<div class="cell plain"><button class="link" data-sl="${i}" style="flex:1;text-align:left">${esc(x.n)}</button><span class="a-s" style="font-size:12px">${eur0(Object.values(x.b||{}).reduce((s,v)=>s+v,0))} Budgets · ${eur0(Object.values(x.r||{}).reduce((s,v)=>s+v,0))} Sparen</span><button class="del" data-sx="${i}" aria-label="Löschen">${I('minus',20)}</button></div>`).join('')}<div class="cell plain"><input id="simScN" placeholder="Name, z. B. „Urlaub sparen“" style="flex:1;text-align:left"><button class="link" id="simScS">Speichern</button></div></div></div>`}
 function simGrow(c){const g6=c.sm.L.reduce((s,x)=>s+x.m.spar+x.x,0),g6c=c.cur.L.reduce((s,x)=>s+x.m.spar+x.x,0);return `Sparen + Puffer-Überschuss in 6 Monaten: <b>${eur0(g6)}</b>${Math.abs(g6-g6c)>=1?` (${g6>g6c?'+':'−'}${eur0(Math.abs(g6-g6c))} ggü. heute)`:''} · in 12 Monaten etwa <b>${eur0(g6*2)}</b>.`}
@@ -606,9 +605,9 @@ function simApplyNow(b,r,from){Object.entries(b).forEach(([k,v])=>{S.budgets[k]=
   Object.entries(r).forEach(([id,v])=>{const x=(S.rec||[]).find(q=>q.id==id);if(x&&x.a!==v){recSetA(x,v);if(from)x.hist[x.hist.length-1].ab=from}})}
 /* v662: Zeilen der Änderungsliste (Budget-Änderung und ihre Sparraten-Zeilen zusammengefasst) */
 function chgRows(){const L=S.planChg||[],pa=pufAcc(),out=[],used=new Set();
-  const w=c=>chgOnce(c)?'nur '+c.lab:(c.to?'von '+c.lab+' bis '+(c.lab2||''):'ab '+c.lab)+(c.on===false?' · aus':'');
-  L.filter(c=>c.k=='b').forEach(c=>{const ids=[c.id];simAlloc(pa,c.t).forEach(x=>L.filter(d=>d.k=='r'&&d.t==x.id&&d.from==c.from&&(d.to||null)==(c.to||null)).forEach(d=>{ids.push(d.id);used.add(d.id)}));out.push({ids,n:'Budget '+(SHORT[c.t]||c.t),a:c.a,w:w(c),from:c.from})});
-  L.filter(c=>c.k=='r'&&!used.has(c.id)).forEach(c=>{const x=(S.rec||[]).find(q=>q.id==c.t);out.push({ids:[c.id],n:x?(x.n||'Sparrate'):'Sparrate',a:c.a,w:w(c),from:c.from})});
+  const w=c=>chgOnce(c)?'nur '+c.lab:(c.to?'von '+c.lab+' bis '+(c.lab2||''):'ab '+c.lab)+'';
+  L.filter(c=>c.k=='b').forEach(c=>{const ids=[c.id];simAlloc(pa,c.t).forEach(x=>L.filter(d=>d.k=='r'&&d.t==x.id&&d.from==c.from&&(d.to||null)==(c.to||null)).forEach(d=>{ids.push(d.id);used.add(d.id)}));out.push({ids,n:'Budget '+(SHORT[c.t]||c.t),a:c.a,w:w(c),from:c.from,on:c.on!==false,k:'b',t:c.t})});
+  L.filter(c=>c.k=='r'&&!used.has(c.id)).forEach(c=>{const x=(S.rec||[]).find(q=>q.id==c.t);out.push({ids:[c.id],n:x?(x.n||x.c||'Sparrate'):'Sparrate',a:c.a,w:w(c),from:c.from,on:c.on!==false,k:'r',t:c.t})});
   return out.sort((x,y)=>x.from<y.from?-1:x.from>y.from?1:0)}
 function simPending(){if(!S.planChg||!S.planChg.length)return;const cur=pkey(period(0));const n0=S.planChg.length;S.planChg=S.planChg.filter(c=>!(c.to&&c.to<cur));
   const due=S.planChg.filter(c=>c.on!==false&&!c.to&&c.from<=cur);if(!due.length){if(S.planChg.length!=n0)save();return}
@@ -630,34 +629,6 @@ function bindSim(){if(!$('simTop'))return;
   $('simScS').onclick=()=>{const n=$('simScN').value.trim()||('Szenario '+((S.simScen||[]).length+1));S.simScen=[...(S.simScen||[]),{n,b:Object.assign({},SIM.b),r:Object.assign({},SIM.r),inc:SIM.inc}];save();render();tell('Szenario „'+n+'“ gespeichert.')};
   document.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{const x=S.simScen[+b.dataset.sl];simInit();Object.assign(SIM.b,x.b||{});Object.keys(x.r||{}).forEach(k=>{if(k in SIM.r)SIM.r[k]=x.r[k]});SIM.inc=x.inc||null;render();tell('Szenario „'+x.n+'“ geladen – noch nicht übernommen.')});
   document.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{S.simScen.splice(+b.dataset.sx,1);save();render()})}
-
-function openPlanChange(pre){const pa=pufAcc();if(!pa){tell('Lege zuerst unter Vermögen › Konten verwalten ein Eingangskonto fest.');return}
-  const B=simBud(),R=simSav(pa),opts=[...B.map(b=>['b:'+b,'Budget '+(SHORT[b]||b)]),...R.map(r=>['r:'+r.id,'Sparrate '+(r.n||'')+' → '+(SHORT[r.to]||r.to)])];if(!opts.length){tell('Keine Budgets oder Sparraten gefunden.');return}
-  const st={k:pre&&opts.some(o=>o[0]==pre)?pre:opts[0][0],how:'ab',mo:1,v:null};
-  const base=(k,mo)=>{const P=period(mo),[t,id]=[k.slice(0,1),k.slice(2)];if(t=='b')return budFor(id,P);const x=(S.rec||[]).find(q=>q.id==id);return x?recA(x,P):0};
-  const prev=()=>{if(st.v==null||st.mo<1)return '';const sv=SIM;try{simInit(st.mo);const[t,id]=[st.k.slice(0,1),st.k.slice(2)];if(t=='b')SIM.b[id]=st.v;else SIM.r[id]=st.v;if(st.how=='ab'){/* ab Monat X: Vorschau zeigt den ersten betroffenen Monat */}const c=simCalc(SIM),e1=c.sm.L[c.mi].E,lab=period(st.mo).label,n0=c.m1c.inn-c.m1c.out,n1=c.m1.inn-c.m1.out,sg=v=>(v<0?'−':'+')+eur0(Math.abs(v));
-      return `<div class="note">Vorschau ${esc(lab)}: Plus im Monat <b style="color:${n1<0?'var(--bad)':'var(--ok)'}">${sg(n1)}</b> statt ${sg(n0)} · Puffer am Monatsende ${eur0(e1)}${e1<0?' · <b style="color:var(--bad)">ins Minus</b>':e1<1000?' · unter 1.000 €':''}</div>`}catch(e){return ''}finally{SIM=sv}};
-  const draw=()=>{const cur=base(st.k,Math.max(st.mo,0)),mos=[...Array(13).keys()];
-    $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Plan ändern"><div class="sheet-h"><button id="pcX">Abbrechen</button><b>Plan ändern</b><button id="pcOk" style="font-weight:600">Übernehmen</button></div><div class="sheet-b">
-     <div class="group"><div class="cell plain"><label for="pcK">Was</label><select id="pcK" style="margin-left:auto;max-width:60%">${opts.map(([k,l])=>`<option value="${esc(k)}" ${st.k==k?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
-      <div class="cell plain"><label for="pcV">Neuer Betrag</label><input id="pcV" inputmode="decimal" placeholder="${String(Math.round(cur*100)/100).replace('.',',')}" value="${st.v!=null?String(st.v).replace('.',','):''}" style="max-width:110px;text-align:right;margin-left:auto"><span>€</span></div></div>
-     <div class="seg" id="pcHow" style="margin-top:10px"><button class="${st.how=='ab'?'on':''}" data-v="ab">Ab Monat</button><button class="${st.how=='nur'?'on':''}" data-v="nur">Nur in einem Monat</button></div>
-     <div class="group" style="margin-top:8px"><div class="cell plain"><label for="pcMo">${st.how=='ab'?'Gilt ab':'Gilt nur im'}</label><select id="pcMo" style="margin-left:auto">${mos.map(o=>`<option value="${o}" ${st.mo==o?'selected':''}>${o==0?(st.how=='ab'?'sofort':'laufenden Monat'):period(o).label}</option>`).join('')}</select></div></div>
-     <div class="note">Bisher: ${eur(cur)}${st.how=='ab'?' · danach gilt der neue Betrag dauerhaft':' · danach gilt automatisch wieder der normale Betrag'}.</div>${prev()}
-     <div class="choices" style="margin-top:10px"><button id="pcSim">Im Simulator weiterrechnen</button></div></div></div>`;
-    $('scrim').onclick=$('pcX').onclick=()=>{$('sheetRoot').innerHTML=''};
-    $('pcK').onchange=()=>{st.k=$('pcK').value;st.v=null;draw()};$('pcMo').onchange=()=>{st.mo=+$('pcMo').value;draw()};
-    $('pcV').onchange=()=>{const v=$('pcV').value.trim();st.v=v?Math.max(0,Math.round((pNum(v)||0)*100)/100):null;draw()};
-    document.querySelectorAll('#pcHow button').forEach(b=>b.onclick=()=>{st.how=b.dataset.v;draw()});
-    $('pcSim').onclick=()=>{$('sheetRoot').innerHTML='';SIM=null;setView=null;curB=null;tab='wish';wishV='Zukunft';zukV='Sim';render();scrollTo(0,0)};
-    $('pcOk').onclick=()=>{if(st.v==null){tell('Bitte einen neuen Betrag eingeben.');return}const[t,id]=[st.k.slice(0,1),st.k.slice(2)],ch={b:{},r:{}};(t=='b'?ch.b:ch.r)[id]=st.v;
-      const snap0=JSON.stringify({b:S.budgets,rec:S.rec,pc:S.planChg||[]}),undo=()=>{const o=JSON.parse(snap0);S.budgets=o.b;S.rec=o.rec;S.planChg=o.pc;save();render()};
-      const lab=period(st.mo).label,nm=opts.find(o=>o[0]==st.k)[1];
-      if(st.how=='ab'&&st.mo==0){simApplyNow(ch.b,ch.r,null);tell(nm+': ab sofort '+eur(st.v)+'.',undo)}
-      else if(st.how=='ab'){const pk=pkey(period(st.mo));Object.entries(ch.b).forEach(([t,v])=>chgSet('b',t,v,pk,null,lab));Object.entries(ch.r).forEach(([t,v])=>chgSet('r',t,v,pk,null,lab));tell(nm+': ab '+lab+' '+eur(st.v)+'.',undo)}
-      else{if(t=='b')simAlloc(pa,id).forEach(x=>{ch.r[x.id]=st.v});const pk=pkey(period(st.mo));Object.entries(ch.b).forEach(([t,v])=>chgSet('b',t,v,pk,pk,lab));Object.entries(ch.r).forEach(([t,v])=>chgSet('r',t,v,pk,pk,lab));tell(nm+': nur im '+lab+' '+eur(st.v)+'.',undo)}
-      save();$('sheetRoot').innerHTML='';SIM=null;render()}};
-  draw()}
 
 /* ---------- Prognose: alle Konten, Budgets und Vermögen im Verlauf (eine Quelle: fcRec/recA, budFor, fcOne, posVal) ---------- */
 let fcOff={},fcVault=false,fcMo=6;
@@ -914,7 +885,7 @@ function notBoughtHtml(){const nb=[...S.wish.map((w,i)=>[w,i]).filter(([w])=>w.s
    <div class="gsub" style="color:inherit;opacity:.85">Das sind ${std(gespartV())}${bought.length?` · ${bought.length} bewusst gekauft`:''}</div></div>
   <div class="group">${nb.map(x=>`<div class="cell plain"><div class="t"><div>${esc(x.n)}</div><div class="s">${fd(x.t)} · ${x.k}${x.g?' · '+esc(x.g):''}</div>${x.w?`<div class="s">„${esc(x.w)}“</div>`:''}</div><div class="v" style="color:var(--ok)">${eur(x.p)}</div><button class="ed-ic" data-nbx="${x.key}" aria-label="Eintrag löschen" style="color:var(--bad)">${I('trash',16)}</button></div>`).join('')||'<div class="empty">Noch nichts verworfen.</div>'}</div>
   ${Object.keys(bySt).length?`<div class="note">Verzichtet nach Gefühl: ${Object.entries(bySt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' '+eur0(v)).join(' · ')}</div>`:''}</div>`}
-let wishV='Monat',zukV='Sim',zielV='Liste';
+let wishV='Monat',zukV='Chg',zielV='Liste';
 const GEF=['neutral','gestresst','gelangweilt','Belohnung','traurig','euphorisch'],TRIG=['Instagram','TikTok','Newsletter','Werbung','Freunde','Im Laden','Scrollen','Bedarf','Sonstiges'];
 const tod=t=>{const h=new Date(t).getHours();return h<11?'Morgens':h<15?'Mittags':h<19?'Nachmittags':h<23?'Abends':'Nachts'};
 function wishRow(w,i){const left=w.t+wait(w.p)-Date.now(),d=Math.ceil(left/864e5),pc=Math.min(1,1-left/wait(w.p));
@@ -943,7 +914,7 @@ function viewWish(){if(wishV=='Kommt')wishV='Monat';const open=S.wish.map((w,i)=
    const wait0=`<div class="jbtns"><button class="btn" id="jUrge" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('hourglass',18)}Kaufcheck: Ich habe gerade einen Kaufimpuls</button></div><div class="sec"><div class="sh"><span>Wartet</span></div><div class="mmcard">${open.map(([w,i])=>wishRow(w,i)).join('')||'<div class="empty">Keine Wünsche in der Wartezeit. Neue Wünsche warten zuerst, bevor sie ein Sparziel werden.</div>'}</div></div>`;
    return head+`<div class="seg subseg" id="zielV"><button class="on" data-f="Liste">Ziele</button><button data-f="Jahr">Jahresplaner</button><button data-f="Impulse">Impulse</button></div>`+flow+wait0+goalsHtml()+(D.length?`<div class="sec"><div class="sh"><span>Schuldenfrei</span><button class="link" data-set="debts">Alle</button></div>${D.map(debtCard).join('')}</div>`:'')+toolBar(D.length?['proj']:['proj','debts'])}
   if(wishV=='Monat'){const pend=!(S.closeDone||{})[pkey(period(yeTarget()??closeTarget()))];return pend?head+viewClose(true)+pmChartH()+wasKommtH(pmO):head+pmChartH()+wasKommtH(pmO)+viewClose(true)}
-  if(wishV=='Zukunft')return head+`<button class="btn soft" id="pcOpen" style="display:flex;justify-content:center;gap:6px;align-items:center;margin-bottom:10px">${I('pen',16)} Plan ändern</button><div class="seg" id="zukV">${[['Sim','Was wäre, wenn …'],...(typeof rlAccN=='function'&&rlAccN()&&rlRecs().length?[['Rl','Rücklagen']]:[])].map(([v,l])=>`<button class="${zukV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>${zukV=='Rl'&&rlAccN()?rlCardH():simHtml()}
+  if(wishV=='Zukunft')return head+`<button class="btn soft" id="pcOpen" style="display:flex;justify-content:center;gap:6px;align-items:center;margin-bottom:10px">${I('plus',16)} Änderung planen</button><div class="seg" id="zukV">${[['Chg','Änderungen'],['Sim','Was wäre, wenn …'],...(typeof rlAccN=='function'&&rlAccN()&&rlRecs().length?[['Rl','Rücklagen']]:[])].map(([v,l])=>`<button class="${zukV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>${zukV=='Rl'&&rlAccN()?rlCardH():zukV=='Sim'?simHtml():chgListHtml()}
 `;
   wishV='Monat';return viewWish()}
 function openDebt(i){const d=i>=0?Object.assign({},S.debts[i]):{n:'',total:'',interest:'',rate:'',start:ymd(Date.now()),match:'',note:''};
