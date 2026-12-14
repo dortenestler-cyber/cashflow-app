@@ -89,6 +89,18 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
   /* v536: Budgets als Konten – Rest des Vormonats wird übertragen (auch nach Umstellung von „umbuchen“) */
   /* v634: „Heute noch frei“ = Rest bis Monatsende ÷ Tage inkl. heute; eine Ausgabe heute senkt die Zahl nur um ihren Durchschnittsanteil (nicht um den vollen Betrag) */
   await REG('Heute noch frei = Rest ÷ Tage','2026-12-10T06:46',`(()=>{const a=todayFree(),b=a.B[0].b;S.exp.push({id:uid(),type:'out',b,c:'Sonstiges',a:28,n:'Test',t:Date.now()-6e4});const c=todayFree(),o=[];if(Math.abs(c.tot-c.rest/c.left)>0.02&&!c.plan&&!c.rf)o.push('tot '+c.tot+' ≠ Rest÷Tage '+c.rest/c.left);const d=a.tot-c.tot;if(Math.abs(d-28/a.left)>0.02)o.push('Ausgabe 28 senkt um '+d+' statt '+28/a.left);if(c.tot<0)o.push('negativ');return o.join('; ')})()`);
+  /* v662: Planen neu – eine Liste S.planChg ersetzt monthOv/planNext; Vorrang ein Monat > von–bis > ab; Schalter aus zählt nicht; Migration lässt Werte gleich; „ab“ wird zum Monatsbeginn Basis */
+  await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
+    S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
+    chgSet('b',b,150,k(p1),null,p1.label);chgSet('b',b,90,k(p2),k(p2),p2.label);
+    if(B(period(0))!==100)o.push('Monat 0 nicht Basis');if(B(p1)!==150)o.push('ab p1 '+B(p1));if(B(p2)!==90)o.push('einmal p2 '+B(p2));if(B(p3)!==150)o.push('ab p3 '+B(p3));
+    chgSet('b',b,120,k(p1),k(p3),p1.label,p3.label);if(B(p1)!==120||B(p3)!==120||B(p2)!==90||B(period(4))!==150)o.push('von–bis: '+[B(p1),B(p2),B(p3),B(period(4))]);
+    S.planChg.forEach(c=>{if(c.to&&c.to!=c.from)c.on=false});if(B(p1)!==150)o.push('Schalter aus zählt noch '+B(p1));
+    const r={id:'tR',type:'out',b:S.accts[0].n,a:50,every:1};chgSet('r','tR',60,k(p1),k(p1),p1.label);const v=recView(r,p1),w=recView(r,period(0));if(v.a!==60||v.kind!='once'||w.kind)o.push('recView einmal '+v.a+'/'+v.kind+'/'+w.kind);
+    S.planChg=[];S.monthOv={[k(p1)]:{label:p1.label,b:{[b]:77},r:{}}};S.planNext={pk:k(p2),label:p2.label,b:{[b]:88},r:{}};migPlanChg();
+    if(S.monthOv||S.planNext)o.push('Altfelder bleiben');if(B(p1)!==77||B(p2)!==88||B(p3)!==88||B(period(0))!==100)o.push('Migration: '+[B(period(0)),B(p1),B(p2),B(p3)]);
+    S.planChg=[];chgSet('b',b,130,k(period(0)),null,period(0).label);simPending();if(S.budgets[b]!==130||S.planChg.length)o.push('ab Monatsbeginn wird nicht Basis: '+S.budgets[b]+'/'+S.planChg.length);
+    return o.join('; ')})()`);
   await REG('Budget-Restübertrag','2026-12-02T09:00',`(()=>{const o=[];S.since=period(-1).s.getTime();S.carryAll1=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)&&a.rolle!='vermoegen').forEach(a=>{if(!isCarry(a))o.push(a.n+' überträgt nicht');const c=calc(a.n,0),v=calc(a.n,-1);if(Math.abs((c.carry||0)-v.rest)>0.005)o.push(a.n+': Übertrag '+c.carry+' statt '+v.rest)});return o.join('; ')})()`);
   /* v646: alle Budgets übertragen den Rest (Migration carryAll2); Korrektur vom 01.10. fließt in den Dezember-Bestand */
   await REG('Rest bleibt für alle Budgets, Oktober-Korrektur zählt im Dezember (v646)','2026-12-11T09:00',`(()=>{const o=[],OE=S.exp,OS=S.since;S.since=new Date(2026,9,1).getTime();S.exp=[];S.carryAll1=true;S.carryAll2=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();

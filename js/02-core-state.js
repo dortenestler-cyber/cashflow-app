@@ -29,7 +29,7 @@ const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sin
   wish:[{n:"Kopfhörer",p:249,l:"",w:"Alte sind kaputt",g:"gestresst",t:Date.now()-3*864e5,s:"offen"},{n:"Sneaker",p:89,l:"",w:"Sale",g:"gelangweilt",t:Date.now()-3*864e5,s:"offen"}],
   puffer:650,gespart:0,lohn:19.4,pin:"",exp:[],goals:null});
 let S,RAW0=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
-const SCHEMA=233;
+const SCHEMA=234;
 function bakDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-bak',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function preBakPut(raw,from){return bakDB().then(db=>new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({t:Date.now(),from:from||0,to:SCHEMA,data:raw},'pre');tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})).catch(()=>false)}
 function baseBakGet(){return bakDB().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('base');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}
@@ -69,6 +69,7 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   if(!S.flags3)S.accts.forEach(a=>{if((a.n=='Flow'||a.n=='Gönn dir')&&a.roll==null)a.roll=true;if(a.n=='Sinking Funds'&&a.carry==null)a.carry=true;if(a.n=='Gönn dir'&&a.lock==null)a.lock=true;if((a.verm||a.n=='Vermögensaufbau')&&a.tabu==null)a.tabu=true});
   if(!S.sinkReal){S.sinkReal=period(0).s.getTime();setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.carryAll2){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll2=true;setTimeout(()=>{try{save()}catch(e){}},0)}/* v646: Nutzer 11.12. – alle Budgets/Töpfe übertragen den Rest (Korrekturen älterer Monate zählen so im Bestand); Monat im Minus wird nicht übertragen */
+  if(S.monthOv||S.planNext)migPlanChg();/* v662: monthOv/planNext → planChg (Sicherung vorher über SCHEMA-Zähler, Kopie in planChgOld) */
   if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.sinkFix2)S.sinkFix2=true;/* v597: v596-Umstellung auf Budget entfernt, Art bleibt wie gewählt */
   if(!S.sinkFix3){S.accts.forEach(a=>{if(a.kind=='budget'&&/^sinking/i.test(a.n||'')&&!a.rolle&&(a.rates||[]).some(r=>r.p>0)){a.kind='konto';a.tot=false;a.start=a.start||0;delete a.stufe;delete a.konsum}});S.sinkFix3=true;setTimeout(()=>{try{save()}catch(e){}},0)}
@@ -101,12 +102,21 @@ function recAnc(r){if((r.every||1)<=1)return '';if(r.anc)return r.anc;const L=(S
 function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),12),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
   for(let i=0;i<3;i++){const d=mk(p.s.getFullYear(),p.s.getMonth()+i);if(d<p.s)continue;if(d>=p.e)break;if(s){if(d<s)continue;const md=(d.getFullYear()-s.getFullYear())*12+d.getMonth()-s.getMonth();if(ev>1&&md%ev!==0)continue}
     if(en&&d>en)return null;return recWD(r,d,p)}return null}
-const budFor=(b,p)=>{if(S.sinkReal&&b==sinkAcc()&&p.s.getTime()>=S.sinkReal)return 0;if(S.sink3&&b==sinkAcc()&&p.s.getTime()>=S.sink3){const k=pkey(p),past=p.e.getTime()<Date.now();if(past&&S.sinkIn&&S.sinkIn[k]!=null)return S.sinkIn[k];const v=sinkSum()+(+S.sinkExtra||0);if(!past&&p.s.getTime()<=Date.now())(S.sinkIn||(S.sinkIn={}))[k]=v;return v}const k=pkey(p),o=(S.monthOv||{})[k];if(o&&o.b&&o.b[b]!=null)return o.b[b];const pn=S.planNext;if(pn&&pn.b&&pn.b[b]!=null&&k>=pn.pk)return pn.b[b];return S.budgets[b]||0};
+/* v662 Planen neu: EINE Liste der Planänderungen S.planChg=[{id,k:'b'|'r',t:Ziel,a:Betrag,from:Monatsschlüssel,to:Monatsschlüssel|null,on:Schalter,lab:Monatsname}] (ersetzt monthOv/planNext).
+   k 'b' = Budget (t = Kontoname), 'r' = Wiederkehrende (t = rec.id). Vorrang: ein Monat > von–bis > ab Monat (spätester Start). */
+const chgOnce=c=>c.to&&c.to==c.from;
+function chgGet(k,t,p){const pk=pkey(p);let best=null,sc=-1;(S.planChg||[]).forEach(c=>{if(c.on===false||c.k!=k||c.t!=t||pk<c.from||(c.to&&pk>c.to))return;const n=+c.from.replace(/-/g,''),s=chgOnce(c)?2e9+n:c.to?1e9+n:n;if(s>sc){sc=s;best=c}});return best}
+function chgSet(k,t,a,from,to,lab,lab2){S.planChg=(S.planChg||[]).filter(c=>!(c.k==k&&c.t==t&&c.from==from&&(c.to||null)==(to||null)));const c={id:uid(),k,t,a,from,to:to||null,on:true,lab:lab||''};if(lab2)c.lab2=lab2;S.planChg.push(c);return c}
+function migPlanChg(){const L=S.planChg=S.planChg||[],ov=S.monthOv||{},pn=S.planNext,add=(k,t,a,from,to,lab)=>L.push({id:uid(),k,t,a,from,to,on:true,lab:lab||''});
+  Object.entries(ov).forEach(([pk,o])=>{Object.entries(o.b||{}).forEach(([t,a])=>add('b',t,a,pk,pk,o.label));Object.entries(o.r||{}).forEach(([t,a])=>add('r',t,a,pk,pk,o.label))});
+  if(pn){Object.entries(pn.b||{}).forEach(([t,a])=>add('b',t,a,pn.pk,null,pn.label));Object.entries(pn.r||{}).forEach(([t,a])=>add('r',t,a,pn.pk,null,pn.label))}
+  S.planChgOld={ov:S.monthOv||null,pn:pn||null,t:Date.now()};delete S.monthOv;delete S.planNext}
+const budFor=(b,p)=>{if(S.sinkReal&&b==sinkAcc()&&p.s.getTime()>=S.sinkReal)return 0;if(S.sink3&&b==sinkAcc()&&p.s.getTime()>=S.sink3){const k=pkey(p),past=p.e.getTime()<Date.now();if(past&&S.sinkIn&&S.sinkIn[k]!=null)return S.sinkIn[k];const v=sinkSum()+(+S.sinkExtra||0);if(!past&&p.s.getTime()<=Date.now())(S.sinkIn||(S.sinkIn={}))[k]=v;return v}const c=chgGet('b',b,p);if(c)return c.a;return S.budgets[b]||0};
 const monS=p=>p.m.toLocaleDateString('de-DE',{month:'short'}).replace('.','');
 /* Eine Quelle für den Betrag einer wiederkehrenden Buchung in einem Monat: normal · Monats-Ausnahme · Vormerkung · neuer Betrag */
-function recView(r,p){const k=pkey(p),o=(S.monthOv||{})[k],base=r.a;let a=r.a,kind=null,lab='',src=null;
-  if(o&&o.r&&o.r[r.id]!=null){a=o.r[r.id];kind='once';lab='nur '+monS(p)}
-  else{const pn=S.planNext;if(pn&&k>=pn.pk){let v=pn.r&&pn.r[r.id]!=null?pn.r[r.id]:null;src='r';if(v==null&&pn.b){const pa=pufAcc();Object.entries(pn.b).forEach(([b,x])=>{if(r.type=='tr'&&pa&&r.b==pa.n&&r.to==b&&(r.every||1)==1){v=x;src='b:'+b}})}if(v!=null){a=v;kind='next';lab='ab '+String(pn.label||'').split(' ')[0]}}}
+function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=null;const mn=c=>String(c.lab||'').split(' ')[0],c=chgGet('r',r.id,p);
+  if(c){a=c.a;src=c.id;if(chgOnce(c)){kind='once';lab='nur '+monS(p)}else{kind='next';lab='ab '+mn(c)+(c.to?' bis '+(c.lab2||''):'')}}
+  else{const pa=pufAcc();if(r.type=='tr'&&pa&&r.b==pa.n&&(r.every||1)==1){const cb=chgGet('b',r.to,p);if(cb&&!chgOnce(cb)){a=cb.a;kind='next';src='b:'+cb.id;lab='ab '+mn(cb)}}}
   if(!kind&&r.hist&&r.hist.length>1){const L=r.hist[r.hist.length-1],pv=r.hist[r.hist.length-2];if(L.ab&&pv.a!==L.a&&L.ab>=ymd(p.s.getTime())&&L.ab<ymd(p.e.getTime()))return{a,base:pv.a,d:a-pv.a,kind:'new',lab:'neu seit '+new Date(L.ab+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+'.'}}
   if(!kind||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
 /* v621: EINE Auswahl der Fälligkeiten eines Monats: nicht pausiert, fällig, nicht übersprungen, (ohne all) noch nicht gebucht. Gibt [{r,d}] zurück. Alle Ansichten nutzen das statt eigener recDue-Schleifen. */
@@ -116,10 +126,9 @@ const eurS=v=>Math.abs(v%1)<.005?eur0(v):eur(v);
 const adjTag=e=>{const v=e&&e.adj;return v?`<span class="adjb">${I('pen',10)} angepasst · ${esc(v.lab||'')} · ${v.d>0?'+':'−'}${eurS(Math.abs(v.d))} (statt ${eurS(v.base)})</span>`:''};
 function recAdjNext(r){for(let o=0;o<=12;o++){const p=period(o);if(!recDue(r,p))continue;const v=recView(r,p);if(v.kind&&v.kind!='new')return 'angepasst · '+monS(p)+': '+eurS(v.a)+' (sonst '+eurS(v.base)+')'}return ''}
 const periodAt=t=>{for(let k=-36;k<=24;k++){const p=period(k);if(t>=p.s.getTime()&&t<p.e.getTime())return p}return period(0)};
-function adjReset(rid,v){if(!v)return;const r=(S.rec||[]).find(x=>x.id==rid);const snap=JSON.stringify({ov:S.monthOv||{},pn:S.planNext||null});
-  if(v.kind=='once'){const o=(S.monthOv||{})[v.pk];if(o){if(o.r)delete o.r[rid];const pa=pufAcc();if(r&&o.b&&pa&&r.b==pa.n&&o.b[r.to]!=null)delete o.b[r.to];if(!Object.keys(o.r||{}).length&&!Object.keys(o.b||{}).length)delete S.monthOv[v.pk]}}
-  else if(v.kind=='next'&&S.planNext){const pn=S.planNext;if(v.src&&v.src.startsWith('b:'))delete (pn.b||{})[v.src.slice(2)];else delete (pn.r||{})[rid];if(!Object.keys(pn.r||{}).length&&!Object.keys(pn.b||{}).length)delete S.planNext}
-  save();render();tell('Anpassung entfernt – es gilt wieder '+eur(v.base)+'.',()=>{const o=JSON.parse(snap);S.monthOv=o.ov;if(o.pn)S.planNext=o.pn;else delete S.planNext;save();render()})}
+function adjReset(rid,v){if(!v)return;const r=(S.rec||[]).find(x=>x.id==rid),snap=JSON.stringify(S.planChg||[]),sid=String(v.src||'').replace(/^b:/,''),pa=pufAcc();
+  const hit=(S.planChg||[]).find(c=>c.id==sid),once=hit&&chgOnce(hit);S.planChg=(S.planChg||[]).filter(c=>c.id!=sid&&!(once&&r&&pa&&r.b==pa.n&&c.k=='b'&&c.t==r.to&&c.from==hit.from&&c.to==hit.to));
+  save();render();tell('Anpassung entfernt – es gilt wieder '+eur(v.base)+'.',()=>{S.planChg=JSON.parse(snap);save();render()})}
 function applyRec(){try{rlTick()}catch(e){}try{if(ctrSyncEnd())save()}catch(e){}const cur=pkey(period(0)),run=S.recRun,ids=(run&&run.ids)||[];S.recHold=(S.recHold||[]).filter(h=>(S.rec||[]).some(r=>r.id==h.rid));
   const R=[...S.rec].sort((a,b)=>(a.type=='in'?0:1)-(b.type=='in'?0:1));
   for(let o=-3;o<=0;o++){const p=period(o),k=pkey(p);if(o<0&&(!run||k<=run.pk||p.e.getTime()<=S.since))continue;
