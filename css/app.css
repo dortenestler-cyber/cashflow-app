@@ -1666,3 +1666,7 @@ body.mm:not([data-tab="dash"])::before{background:color-mix(in srgb,var(--fg) 5%
 /* v661: Kontobetrag im Detail mit Punkt und Kontofarbe (Variante A) */
 body.mm .view.detail .dhero .bal,body.mm .view.detail .dhero .grest{color:var(--ac)}
 body.mm .view.detail .dhero .lbl::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}
+
+/* v665 Planen neu: Ausblick einspaltig auf dem iPhone, zweispaltig ab 900 px */
+.aus{grid-column:1/-1}
+@media(min-width:900px){.aus{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.aus-top{grid-column:1/-1}}
