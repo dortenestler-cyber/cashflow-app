@@ -1664,3 +1664,13 @@ body.mm .view.detail .dhero .lbl::before{content:"";width:10px;height:10px;borde
 /* v665 Planen neu: Ausblick einspaltig auf dem iPhone, zweispaltig ab 900 px */
 .aus{grid-column:1/-1}
 @media(min-width:900px){.aus{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.aus-top{grid-column:1/-1}}
+
+/* v668 Planen › Änderungen: Excel-Stil (jetzt aus der App, später und Ende eintragen) */
+.cxc{padding:6px 14px 10px}.cxh,.cxr{display:grid;grid-template-columns:minmax(0,1fr) 52px 84px;gap:2px 8px;align-items:center}.cxh{font-size:11px;color:var(--muted);padding:6px 0 2px;text-align:right}.cxh span:first-child{text-align:left}.cxh span:nth-child(4){display:none}
+.cxr{padding:7px 0;border-top:.5px solid var(--sep);font-size:14px}.cxn{min-width:0;overflow-wrap:anywhere}.cxend{font-size:11px;color:var(--bad)}.cxj{text-align:right;color:var(--muted)}
+.cxi{width:100%;box-sizing:border-box;text-align:right;border:1px solid var(--sep);background:var(--fill);color:var(--fg);border-radius:8px;padding:5px 7px;font:inherit;font-size:14px;min-width:0}.cxi.ro{border-color:transparent;background:none;display:block}
+.cxl{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;align-items:center;font-size:12px}.cxl:empty{display:none}.cxe{border:0;background:none;color:var(--accent);font:inherit;font-size:12px;padding:0;max-width:130px}.cxm{border:0;background:none;color:var(--fg);font:inherit;font-weight:600;font-size:12px;padding:0}
+.cxt{width:100%;border-collapse:collapse;font-size:14px}.cxt th{font-weight:500;font-size:11px;color:var(--muted);text-align:right;padding:2px 0}.cxt th:first-child{text-align:left}.cxt td{padding:6px 0;border-top:.5px solid var(--sep);text-align:right}.cxt td:first-child{text-align:left}.cxt tr.tot td{font-weight:700}
+.cxstk{display:flex;height:20px;border-radius:7px;overflow:hidden;gap:2px;margin-top:3px}.cxstk i{display:block;height:100%}
+@media(min-width:900px){.cxh,.cxr{grid-template-columns:minmax(0,1fr) 64px 96px 150px}.cxh span:nth-child(4){display:block}.cxl{grid-column:auto;justify-self:end}.cxl:empty{display:block}}
+.cxadd{display:block;margin:8px 0 2px;font-size:14px}
