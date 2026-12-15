@@ -1674,3 +1674,7 @@ body.mm .view.detail .dhero .lbl::before{content:"";width:10px;height:10px;borde
 .cxstk{display:flex;height:20px;border-radius:7px;overflow:hidden;gap:2px;margin-top:3px}.cxstk i{display:block;height:100%}
 @media(min-width:900px){.cxh,.cxr{grid-template-columns:minmax(0,1fr) 64px 96px 150px}.cxh span:nth-child(4){display:block}.cxl{grid-column:auto;justify-self:end}.cxl:empty{display:block}}
 .cxadd{display:block;margin:8px 0 2px;font-size:14px}
+
+/* v674: Umbuchungen gebündelt – leise */
+.trs-h{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--sep);background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 14px;text-align:left;cursor:pointer}.trs-h>svg{flex:none}.trs-h>span:nth-child(2){flex:1}.trs-h b{font-weight:500}.trs-h .lp-ch{transition:transform .15s}.trs-h .lp-ch.on{transform:rotate(90deg)}
+body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7px 14px 7px 28px;font-size:13px;color:var(--muted);border-top:.5px solid var(--sep)}body.mm .mmrow.trs .trs-a{white-space:nowrap}.trs-l{background:var(--fill)}.trs-l .swr>.mmrow{background:transparent!important}
