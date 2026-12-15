@@ -181,7 +181,9 @@ function recVirt(fromT,toT,maxK=13){const out=[],nowT=Date.now();for(let k=-1;k<
   const t0=p.s.getTime()+12*36e5,pa=pufAcc(),m=k>0&&typeof rlMonthly=='function'&&rlAccN()&&rlRecs().length?rlRateAt(k):0;if(m>0&&pa&&t0>nowT&&t0>=fromT&&t0<toT)out.push({id:'vm_'+pk,type:'tr',b:pa.n,to:rlAccN(),c:'',a:m,n:'Rücklagen',t:t0,virt:true,rlc:true})}return out}
 const expV=(fromT,toT)=>S.exp.concat(recVirt(fromT,toT));
 function openVirt(id){const v=recVirt(0,9e15).find(x=>x.id==id);if(!v)return;openSheet(null,{type:v.type,b:v.b,to:v.to||ALL.find(a=>a!=v.b),c:v.c,amt:String(v.a),n:v.n,dt:ymd(v.t),rid:v.rid,pk:v.pk,alloc:v.alloc,adj:v.adj})}
-let planOpen=false,corOpen=false;
+let planOpen=false,corOpen=false;const trOpen={};/* v674: Umbuchungen je Tag gebündelt */
+const trRow1=e=>{if(ruHide(e))return '';return swWrap(e.id,`<button class="mmrow trs" data-id="${e.id}"><span class="trs-t">${esc(SHORT[e.b]||e.b)} → ${esc(SHORT[e.to]||e.to||'?')}${e.n&&e.n!='Umbuchung'?' · '+esc(e.n):''}</span><span class="trs-a">${eur(e.a)}</span></button>`)};
+function trBundle(es,k){const T=es.filter(e=>!ruHide(e));if(!T.length)return '';const sum=T.reduce((s,e)=>s+e.a,0),one=T.length==1;if(one)return trRow1(T[0]);const op=!!trOpen[k];return `<button class="trs-h" data-trk="${esc(k)}" aria-expanded="${op}">${I('swap',14)}<span>${T.length} Umbuchungen</span><b>${eur0(sum)}</b><span class="lp-ch${op?' on':''}">›</span></button>${op?`<div class="trs-l">${T.map(trRow1).join('')}</div>`:''}`}
 const refundsP=()=>S.exp.filter(e=>e.rf&&!e.rf.got);
 /* v621: eine Auswahl „offene, datierte Rückzahlungen mit Fälligkeit in [s,e)“ für Heute, Planen-Block, Konto-Detail */
 const rfWin=(s,e)=>refundsP().filter(x=>{if(x.proj||!x.rf.due)return false;const t=new Date(x.rf.due+'T12:00').getTime();return t>=s&&t<e});
@@ -196,10 +198,10 @@ function dayBlocks(L,parts){const CR=L.filter(e=>isCorrE(e)&&!isPlan(e));L=L.fil
 function dLab(d){const t=new Date(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1),w=WDS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+(d.getFullYear()!=t.getFullYear()?d.getFullYear():'');return d.toDateString()==t.toDateString()?'Heute · '+w:d.toDateString()==y.toDateString()?'Gestern · '+w:w}
 function dayBlocks0(L){if(!L.length)return '<div class="mmcard"><div class="empty">Keine Buchungen.</div></div>';
   const by={};L.slice().sort((a,b)=>b.t-a.t).forEach(e=>{const k=new Date(e.t).toDateString();(by[k]=by[k]||[]).push(e)});const RK={in:0,tr:1,out:2};Object.values(by).forEach(es=>es.sort((a,b)=>((RK[a.type]??1)-(RK[b.type]??1))||((+b.a||0)-(+a.a||0))||(b.t-a.t)));
-  let hs=false;const ht=histT();return Object.entries(by).map(([k,es])=>{const d=new Date(k),inc=es.filter(e=>e.type=='in'&&!isCorrE(e)).reduce((s,e)=>s+e.a,0),out=es.filter(e=>e.type=='out'&&!isCorrE(e)).reduce((s,e)=>s+e.a+ruA(e),0),we=d.getDay();
+  let hs=false;const ht=histT();const fl=flt!='Alle'||tflt!='Alle'||!!q;return Object.entries(by).map(([k,es0])=>{const es=fl?es0:es0.filter(e=>e.type!='tr'),trH=fl?'':trBundle(es0.filter(e=>e.type=='tr'),k),d=new Date(k),inc=es.filter(e=>e.type=='in'&&!isCorrE(e)).reduce((s,e)=>s+e.a,0),out=es.filter(e=>e.type=='out'&&!isCorrE(e)).reduce((s,e)=>s+e.a+ruA(e),0),we=d.getDay();
     const hh=d.getTime()<ht,sep=hh&&!hs?(hs=true,`<div class="histsep">Vor dem ${new Date(ht).toLocaleDateString('de-DE')} · historisch, zählt nicht in Auswertungen</div>`):'';
     return sep+`<div class="mmcard${hh?' hist':''}"><div class="dayh dayh2"><span class="dlab">${dLab(d)}</span>
-     <span class="in">${inc?eur(inc):''}</span><span class="out">${out?eur(out):''}</span></div>${es.map(mmRow).join('')}</div>`}).join('')}
+     <span class="in">${inc?eur(inc):''}</span><span class="out">${out?eur(out):''}</span></div>${es.map(mmRow).join('')}${trH}</div>`}).join('')}
 const kw=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
 function sumWeeks(p){const ws=[];let s=new Date(p.s);s=new Date(s.getFullYear(),s.getMonth(),s.getDate()-((s.getDay()+6)%7));while(s<p.e){const e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+7);ws.push([Math.max(s,p.s),Math.min(e,p.e),+s]);s=e}return ws}
 function viewSumme(p){const WS=sumWeeks(p);let R=sumR!='m'?WS.find(w=>w[0]+','+w[1]==sumR):null;if(!R)sumR='m';
