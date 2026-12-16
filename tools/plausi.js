@@ -143,9 +143,10 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a:300,n:'Festmahl',t:period(-1).s.getTime()+3*864e5},{id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5},{id:uid(),type:'out',b,c:'PlausiRest',a:420,n:'Gala Dinner',t:period(-8).s.getTime()+5*864e5});
     S.goals=[{id:'g1',n:'PlausiUrlaub',ziel:1000,t:Date.now(),dep:[{a:300,t:Date.now()-60*864e5}]}];S.debts=[{id:'dx',n:'PlausiKredit',total:600,interest:0,rate:50,start:ymd(period(-6).s.getTime()+5*864e5),match:'zzqq'}];
     if(!moreItems()['g:berichte']||!moreItems()['g:berichte'][3].some(x=>x[0]=='anarep'))o.push('Gruppe Berichte fehlt');if(!/Berichte/.test(viewMore()))o.push('Berichte nicht in Einstellungen sichtbar');
-    ANA_R.p='Monat';ANA_R.o=-1;ANA_R.acc='Alle';const v=viewSet('anarep');if(!/PDF erstellen/.test(v)||!/data-ana="per:Quartal"/.test(v)||!/Konto/.test(v))o.push('Seite unvollständig');
+    ANA_R.p='Monat';ANA_R.o=-1;ANA_R.acc='Alle';const v=viewSet('anarep');if(!/Bericht erstellen/.test(v)||!/data-ana="per:Quartal"/.test(v)||!/Konto/.test(v))o.push('Seite unvollständig');
     ANA_R.p='Frei';ANA_R.from='2026-10-01';ANA_R.to='2026-10-31';const r=anaRepRange();if(new Date(r[0]).getMonth()!=9||new Date(r[1]-864e5).getDate()!=31)o.push('freier Zeitraum falsch');ANA_R.p='Monat';
     const P=period(-1),A=anaPackSpan(P.s.getTime(),P.e.getTime(),P.label),h=anaPdfHtml(A,null,{verm:false,alle:false,ausb:true});if(!/Wie kam es dazu/.test(h)||!/PlausiUrlaub/.test(h))o.push('PDF ohne Ausblick/Rückschluss');if(/PlausiUrlaub/.test(anaPdfHtml(A,null,{verm:false,alle:false,ausb:false})))o.push('Schalter Ausblick wirkt nicht');
+        ANA_PREV='<div class="ap">TESTBERICHT</div>';ANA_R.p='Monat';const vv=viewSet('anarep');if(!/id="anaPrev"/.test(vv)||!/TESTBERICHT/.test(vv)||!/data-ana="print"/.test(vv))o.push('Vorschau nicht eingebettet');ANA_PREV='';if(/id="anaPrev"/.test(viewSet('anarep')))o.push('Vorschau lässt sich nicht schließen');
     return o.join('; ')})()`);
   await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
     S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
@@ -330,8 +331,8 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   /* v635: Kontodetail kompakt – Knopfpaar und Kompakt-Regeln für den Kopf müssen bleiben */
   {runs++;const css=fs.readFileSync(path.join(ROOT,'css','app.css'),'utf8'),v=fs.readFileSync(path.join(ROOT,'js','05-views.js'),'utf8');
    if(!/v635: Kontodetail kompakter/.test(css)||!/v636: Kennzahl-Kacheln überall gleich hoch/.test(css)||!/v637: Detailkopf/.test(css)||!/v640: Konto-Seiten einheitlich/.test(css)||!/v645: Statusleisten-Bereich/.test(css)||/sticky;top:(calc\()?env\(safe-area-inset-top/.test(css+fs.readFileSync(path.join(ROOT,'index.html'),'utf8'))||/black-translucent/.test(fs.readFileSync(path.join(ROOT,'index.html'),'utf8'))||!/class="kbtns"/.test(v)||/Übertrag aus dem Vormonat/.test(v)){fail++;console.log('FEHLER  [Kontodetail kompakt] Kompakt-Regeln (v635) fehlen')}}
-  /* v685: Kontodetail – eingeblendeter Verlaufs-Text (hbgi) überlappt Betrag nicht */
-  {runs++;const css=fs.readFileSync(path.join(ROOT,"css","app.css"),"utf8");if(!/\.dhero:has\(\.hbgi\.hbon\)\{padding-bottom:128px/.test(css)){fail++;console.log("FEHLER  [Kontodetail-Kopf überlappt] Platz für hbgi fehlt (v685)")}}
+  /* v686: Kontodetail – eingeblendeter Verlaufs-Text (hbgi) überlappt Betrag nicht */
+  {runs++;const css=fs.readFileSync(path.join(ROOT,"css","app.css"),"utf8");if(!/\.dhero:has\(\.hbgi\.hbon\)\{padding-bottom:128px/.test(css)){fail++;console.log("FEHLER  [Kontodetail-Kopf überlappt] Platz für hbgi fehlt (v686)")}}
   await REG('cls(): Korrektur (auch ohne corr), Ausgabe, Einnahme, Umbuchung, Geplant, Rückzahlung (v621)','2026-12-09T12:00',`(()=>{const o=[],T=Date.now(),c=(e)=>cls(Object.assign({id:'x',a:1,t:T-1e3,c:'',n:''},e));
     if(!c({type:'out',corr:true}).corr)o.push('corr nicht erkannt');if(!c({type:'out',n:'Kontoabgleich'}).corr)o.push('Name Kontoabgleich nicht erkannt');if(!c({type:'in',c:'Korrektur'}).corr)o.push('Kategorie Korrektur nicht erkannt');
     if(c({type:'out',n:'Kontoabgleich'}).aus)o.push('Korrektur als Ausgabe');if(!c({type:'out',n:'REWE'}).aus||c({type:'out',n:'REWE'}).ein)o.push('Ausgabe falsch');if(!c({type:'in'}).ein)o.push('Einnahme falsch');

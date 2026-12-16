@@ -1611,7 +1611,7 @@ body.mm .view.detail .dhero:has(.hbg){padding-bottom:84px!important}
 body.mm .view.detail .dhero>.hbg{height:62px;bottom:20px}
 body.mm .view.detail .dhero>.hbgm{bottom:2px;font-size:10.5px}
 body.mm .view.detail .dhero>.hbgi{bottom:84px}
-body.mm .view.detail .dhero:has(.hbgi.hbon){padding-bottom:128px!important}/* v685: Info-Text über dem Chart nimmt eigenen Platz */
+body.mm .view.detail .dhero:has(.hbgi.hbon){padding-bottom:128px!important}/* v686: Info-Text über dem Chart nimmt eigenen Platz */
 body.mm .view.detail .seg button{min-height:34px}
 body.mm .view.detail .kpis{padding:6px 0!important;margin:4px 0 6px!important}
 body.mm .view.detail .kpi{padding:4px 2px}
@@ -1694,3 +1694,7 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 .anach{display:flex;gap:4px;height:90px;align-items:flex-end;margin-bottom:16px}.anab{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%;position:relative}.anab i{flex:1;display:block;border-radius:2px 2px 0 0}.anab span{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted)}
 .anat{display:grid;grid-template-columns:1.1fr 1.4fr 1.4fr 1.4fr .9fr;gap:4px;font-size:12px;padding:4px 0;border-top:1px solid var(--sep,rgba(128,128,128,.2))}.anat span{text-align:right}.anath{color:var(--muted);font-size:11px;border-top:0;margin-top:6px}
 .anan{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.anan b{font-size:15px}
+/* v685: Bericht-Vorschau in der Seite */
+.anaprev{margin:14px 0}.anapv-h{display:flex;justify-content:space-between;font-size:13px;margin:0 2px 6px}.anapv-h span{color:var(--muted)}
+.anapv-b{background:#fff;color:#18201C;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.18);overflow-x:auto}.anapv-b .ap .pg{border-bottom:2px dashed #cfd6d1;margin-bottom:14px;padding-bottom:14px}
+.anapv-b .ap .apt{min-width:300px}.anapv-f{display:grid;gap:8px;margin-top:10px}
