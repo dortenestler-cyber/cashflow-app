@@ -11,7 +11,7 @@ function asstChips(q){q=String(q||'').trim().toLowerCase();const out=[],add=(t,m
   if(tight)add('Was darf ich heute noch ausgeben?','ask',90);
   if(S.urge&&Date.now()-(S.urge.t||0)<3600e3)add('Kaufimpuls','ask',95);
   if(hr>=18)add('Wie war mein Tag?','ask',70),add('Journal: ','fill',65);
-  if(P.left<=3)add('Monatsbilanz','ask',75);if(aiOn()&&P.left<=5)add('KI-Rückblick','ask',74);
+  if(P.left<=3)add('Monatsbilanz','ask',75);if(aiOn()&&P.left<=5)add('Auswertung','ask',74);
   if((S.wish||[]).some(w=>w.s=='offen'&&w.t+wait(w.p)<Date.now()))add('Wunsch entscheiden','ask',72);
   if(dow==0)add('Wochen-Check-in','ask',68);
   const last=AQ.msgs.length?String(AQ.msgs[AQ.msgs.length-1].q||'').toLowerCase():'';
@@ -492,6 +492,8 @@ function viewReport(bs,head){const MS=`<div class="seg" id="rpM">${['Bericht','A
   return head+MS+`<div class="seg" id="rpP">${['Monat','Quartal','Jahr','Frei'].map(x=>`<button class="${rpP==x?'on':''}" data-f="${x}">${x}</button>`).join('')}</div>
   ${rpP=='Frei'?`<div class="group"><div class="cell plain"><label for="rpFrom">Von</label><input id="rpFrom" type="date" value="${rpFrom||ymd(R.s)}"></div><div class="cell plain"><label for="rpTo">Bis</label><input id="rpTo" type="date" value="${rpTo||ymd(R.e-864e5)}"></div></div>`:''}
   <button class="btn soft" id="toYear" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('gauge',18)}Jahresübersicht ${period(off).m.getFullYear()}</button>
+  <div class="group anapo"><div class="cell plain"><span class="t">Penny-Bericht als PDF</span></div><div class="cell plain"><label>Mit Vermögen und Schulden</label><button class="chip ${ANA_O.verm?'on':''}" data-ana="opt:verm">${ANA_O.verm?'an':'aus'}</button></div>${aiOn()?`<div class="cell plain"><label>Mit Penny-Bewertung (KI)</label><button class="chip ${ANA_O.ki?'on':''}" data-ana="opt:ki">${ANA_O.ki?'an':'aus'}</button></div>`:''}<div class="cell plain"><label>Alle Buchungen je Kategorie</label><button class="chip ${ANA_O.alle?'on':''}" data-ana="opt:alle">${ANA_O.alle?'an':'aus'}</button></div></div>
+  <button class="btn" data-ana="pdf" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('taxdoc',18)}PDF erstellen (Zeitraum oben)</button>
   <div class="report"><div class="rp-h"><div><div class="rp-k">Finanzbericht</div><div class="rp-t">${R.label}</div></div><div class="rp-k" style="text-align:right">Konten<br><b>${repB=='Alle'?'Alle Budgets':esc(repB)}</b></div></div>
    <div class="mmsum" style="box-shadow:none;background:var(--fill)"><div>Einnahmen<b class="in">${eur(R.inc)}</b></div><div>Ausgaben<b class="out">${eur(R.out)}</b></div><div>Übrig<b class="${R.inc-R.out-R.sv<0?'out':''}">${eur(R.inc-R.out-R.sv)}</b></div></div>
    <div class="rp-kv"><span>Buchungen</span><b>${R.L.length}</b>${R.sv?`<span>Gespart (Vermögen)</span><b>${eur(R.sv)}</b>`:''}<span>Ø Ausgaben pro Tag</span><b>${eur(R.out/R.days)}</b>${R.trOut||R.trIn||R.trInt?`<span>Umgebucht, keine Ausgabe</span><b class="trc">${[R.trOut&&'raus '+eur(R.trOut),R.trIn&&'rein '+eur(R.trIn),R.trInt&&'intern '+eur(R.trInt)].filter(Boolean).join(' · ')}</b>`:''}<span>Größte Ausgabe</span><b>${(()=>{const m=R.L.filter(x=>x.type=='out').sort((a,b)=>b.a-a.a)[0];return m?esc(m.n||m.c)+' · '+eur(m.a):'–'})()}</b></div>
