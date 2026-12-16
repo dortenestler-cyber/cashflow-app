@@ -105,8 +105,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='682 (16.12.)';
-const REL='1.56',REL_B=682;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='683 (16.12.)';
+const REL='1.57',REL_B=683;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -454,6 +454,7 @@ So antwortest du:
 - „Auffällig“ heißt: anders als bei ihr sonst, nie einfach hoch. Rufe dafür immer zuerst auffaelligkeiten auf und nenne nur diese Treffer, jeweils mit Vergleichswert. Liefert es nichts, sag „Diesen Monat nichts Auffälliges“ und such keinen Ersatz.
 - Fixkosten (Miete, Versicherungen, Kredite, Daueraufträge, davon_fix in spend_summary) sind nie auffällig und nie Sparpotenzial. Sparideen nur bei variablen Ausgaben und bei Abos/Verträgen mit Kündigungsmöglichkeit.
 - Jede Zahl braucht einen Bezug: Vergleich (Vormonat, Ø 3 Monate) oder Folge (z. B. „reicht bis 28.11.“). Zahlen ohne Bezug lässt du weg.
+- Für Fragen „wie hat sich X verändert / Vergleich zweier Zeiträume“ nutze vergleich (oder trend_years bei vielen Jahren), für „was wäre wenn ich weniger …“ szenario, für „warum musste ich einen Kredit nehmen / wie kam es dazu“ rueckschluss. Formuliere Rückschlüsse als „hätte ausgereicht“, nie als Schuld, und nenne Gegenfaktoren. Szenarien sind Annahmen, keine Zusagen.
 - Ein Nerd-Fakt oder Wortwitz ist erlaubt, höchstens einer pro Antwort.
 - Formatierung: einfacher Text, **fett** nur für die wichtigste Zahl, Listen mit "- ". Keine Tabellen, keine Überschriften.
 
@@ -487,6 +488,9 @@ function aiToolDefs(lvl){const per={von:{type:'string',description:'Startdatum Y
     {name:'wealth_status',description:'Nettovermögen (Girokonto, Sparkonten, Depot minus Restschuld der Kredite), brutto, Teile und Verlauf vor 1, 6 und 12 Monaten.',input_schema:o({})},
     {name:'propose_budget',description:'Schlägt ein neues Monatsbudget für einen Topf vor. Erscheint als Knopf, die Nutzerin bestätigt.',input_schema:o({budget:{type:'string'},betrag:{type:'number'},grund:{type:'string'}},['budget','betrag','grund'])},
     {name:'trend_years',description:'Entwicklung von Einnahmen, Ausgaben, Übrig-Quote und Kategorien über bis zu 10 Kalenderjahre (inkl. MoneyControl-Archiv), mit Wachstumsraten pro Jahr und den am stärksten gestiegenen oder gesunkenen Kategorien. Für Fragen zur langfristigen Entwicklung, z. B. wie sich Ausgaben über die Jahre verändert haben.',input_schema:o({jahre:{type:'integer',description:'Anzahl Jahre, Standard 10, höchstens 15'}})},
+    {name:'vergleich',description:'Vergleicht zwei Zeiträume (Einnahmen, Ausgaben, Saldo, Kategorien mit Differenz). Ohne Zeitraum B wird der gleich lange Zeitraum davor genommen. Auch für Jahre und Quartale, inkl. MoneyControl-Archiv.',input_schema:o({von_a:{type:'string',description:'Start A, YYYY-MM-DD'},bis_a:{type:'string',description:'Ende A einschließlich'},von_b:{type:'string'},bis_b:{type:'string'}},['von_a','bis_a'])},
+    {name:'szenario',description:'Was-wäre-wenn: Wie viel bleibt übrig, wenn eine Kategorie um x Prozent sinkt, und welche Sparziele und Kredite wären dadurch früher erreicht oder abbezahlt (reine Rechnung, nichts wird gebucht).',input_schema:o({kategorie:{type:'string'},aenderung_prozent:{type:'number',description:'Um wie viel Prozent weniger ausgeben, Standard 50'}},['kategorie'])},
+    {name:'rueckschluss',description:'Wie kam es zu einem Kredit? Mehrausgaben über dem eigenen Normal in den 6 Monaten davor, wie viel des Kreditbetrags das gedeckt hätte und Gegenfaktoren.',input_schema:o({kredit:{type:'string',description:'Name oder Stichwort des Kredits, leer = alle'}})},
     {name:'wishes',description:'Offene Wünsche auf der Wunschliste mit Preis und Ende der Wartezeit.',input_schema:o({})},
     {name:'propose_transfer',description:'Schlägt eine Umbuchung zwischen zwei Konten oder Budgets vor. Erscheint als Knopf, der Nutzer bestätigt.',input_schema:o({betrag:{type:'number'},von:{type:'string'},nach:{type:'string'},grund:{type:'string'}},['betrag','von','nach','grund'])},
     {name:'propose_booking',description:'Schlägt eine neue Buchung vor, die der Nutzer prüft und sichert. text wie gesprochen, z. B. "Rewe 25 Euro Lebensmittel von Flow".',input_schema:o({text:{type:'string'},grund:{type:'string'}},['text','grund'])},
