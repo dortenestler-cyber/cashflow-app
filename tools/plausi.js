@@ -138,6 +138,15 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const q=aiTools.rueckschluss({kredit:'plausi'});if(!q.kredite||!q.kredite[0].mehrausgaben_ueber_normal_6_monate_davor)o.push('Rückschluss fehlt '+JSON.stringify(q).slice(0,200));
     ['vergleich','szenario','rueckschluss'].forEach(n=>{if(!aiToolDefs(1).some(x=>x.name==n))o.push('Werkzeug '+n+' nicht angemeldet')});if(!/vergleich/.test(AISYS)||!/szenario/.test(AISYS))o.push('Systemprompt kennt die Werkzeuge nicht');
     if(before!==JSON.stringify([calc(b).rest,S.exp.length]))o.push('Werkzeuge haben Daten verändert');return o.join('; ')})()`);
+  await REG('Penny-Bericht in Einstellungen › Berichte','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,N=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar'];S.hist='2020-01-01';
+    [-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14].forEach(v=>{S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a:100+(Math.abs(v)*7)%13,n:N[Math.abs(v)-1]+' Lokal',t:period(v).s.getTime()+3*864e5},{id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt '+v,t:period(v).s.getTime()+864e5})});
+    S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a:300,n:'Festmahl',t:period(-1).s.getTime()+3*864e5},{id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5},{id:uid(),type:'out',b,c:'PlausiRest',a:420,n:'Gala Dinner',t:period(-8).s.getTime()+5*864e5});
+    S.goals=[{id:'g1',n:'PlausiUrlaub',ziel:1000,t:Date.now(),dep:[{a:300,t:Date.now()-60*864e5}]}];S.debts=[{id:'dx',n:'PlausiKredit',total:600,interest:0,rate:50,start:ymd(period(-6).s.getTime()+5*864e5),match:'zzqq'}];
+    if(!moreItems()['g:berichte']||!moreItems()['g:berichte'][3].some(x=>x[0]=='anarep'))o.push('Gruppe Berichte fehlt');if(!/Berichte/.test(viewMore()))o.push('Berichte nicht in Einstellungen sichtbar');
+    ANA_R.p='Monat';ANA_R.o=-1;ANA_R.acc='Alle';const v=viewSet('anarep');if(!/PDF erstellen/.test(v)||!/data-ana="per:Quartal"/.test(v)||!/Konto/.test(v))o.push('Seite unvollständig');
+    ANA_R.p='Frei';ANA_R.from='2026-10-01';ANA_R.to='2026-10-31';const r=anaRepRange();if(new Date(r[0]).getMonth()!=9||new Date(r[1]-864e5).getDate()!=31)o.push('freier Zeitraum falsch');ANA_R.p='Monat';
+    const P=period(-1),A=anaPackSpan(P.s.getTime(),P.e.getTime(),P.label),h=anaPdfHtml(A,null,{verm:false,alle:false,ausb:true});if(!/Wie kam es dazu/.test(h)||!/PlausiUrlaub/.test(h))o.push('PDF ohne Ausblick/Rückschluss');if(/PlausiUrlaub/.test(anaPdfHtml(A,null,{verm:false,alle:false,ausb:false})))o.push('Schalter Ausblick wirkt nicht');
+    return o.join('; ')})()`);
   await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
     S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
     chgSet('b',b,150,k(p1),null,p1.label);chgSet('b',b,90,k(p2),k(p2),p2.label);
