@@ -1678,3 +1678,8 @@ body.mm .view.detail .dhero .lbl::before{content:"";width:10px;height:10px;borde
 /* v674: Umbuchungen gebündelt – leise */
 .trs-h{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--sep);background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 14px;text-align:left;cursor:pointer}.trs-h>svg{flex:none}.trs-h>span:nth-child(2){flex:1}.trs-h b{font-weight:500}.trs-h .lp-ch{transition:transform .15s}.trs-h .lp-ch.on{transform:rotate(90deg)}
 body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7px 14px 7px 28px;font-size:13px;color:var(--muted);border-top:.5px solid var(--sep)}body.mm .mmrow.trs .trs-a{white-space:nowrap}.trs-l{background:var(--fill)}.trs-l .swr>.mmrow{background:transparent!important}
+/* v676 Planen Desktop: Planung auf einer Seite */
+@media(min-width:900px){.pw{display:grid;grid-template-columns:minmax(380px,.9fr) minmax(0,1.3fr);gap:0 24px;align-items:start}.pw-r .aus{display:block}.pw-r .aus-l,.pw-r .aus-r{width:auto}.pw-l .cxh,.pw-l .cxr{grid-template-columns:minmax(0,1fr) 56px 84px}.pw-l .cxh span:nth-child(4){display:none}.pw-l .cxl{grid-column:1/-1;justify-self:end}.pw-l .cxl:empty{display:none}}
+.cxr.mv{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.cxr.mv .arr{display:flex;gap:6px;align-items:center}.cxr.mv .a-s{font-size:12px}
+.pw{grid-column:1/-1}
+.cxr.mvf{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cxr.mvf select{flex:1;min-width:110px}
