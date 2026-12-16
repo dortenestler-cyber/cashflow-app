@@ -1611,6 +1611,7 @@ body.mm .view.detail .dhero:has(.hbg){padding-bottom:84px!important}
 body.mm .view.detail .dhero>.hbg{height:62px;bottom:20px}
 body.mm .view.detail .dhero>.hbgm{bottom:2px;font-size:10.5px}
 body.mm .view.detail .dhero>.hbgi{bottom:84px}
+body.mm .view.detail .dhero:has(.hbgi.hbon){padding-bottom:128px!important}/* v686: Info-Text über dem Chart nimmt eigenen Platz */
 body.mm .view.detail .seg button{min-height:34px}
 body.mm .view.detail .kpis{padding:6px 0!important;margin:4px 0 6px!important}
 body.mm .view.detail .kpi{padding:4px 2px}
