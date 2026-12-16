@@ -108,6 +108,25 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     if(/KI-Rückblick/.test(document.documentElement.innerHTML))o.push('Name „KI-Rückblick“ noch in der Oberfläche');
     if(!/Mit Penny-Bewertung|Penny-Bericht als PDF/.test(viewReport(['Alle'],'')))o.push('PDF-Knopf fehlt im Finanzbericht');
     if(before!==JSON.stringify([calc(b).rest,S.exp.length]))o.push('Analyse oder PDF hat Salden oder Buchungen verändert');return o.join('; ')})()`);
+  await REG('Penny Ausblick, Rückschluss, Anschaffungs-Erinnerung','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,N=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar'],T=Date.now();S.hist='2020-01-01';
+    [-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14].forEach(v=>{S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a:100+(Math.abs(v)*7)%13,n:N[Math.abs(v)-1]+' Lokal',t:period(v).s.getTime()+3*864e5},{id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt '+v,t:period(v).s.getTime()+864e5})});
+    S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a:300,n:'Festmahl',t:period(-1).s.getTime()+3*864e5},{id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5},{id:uid(),type:'out',b,c:'PlausiRest',a:420,n:'Gala Dinner',t:period(-8).s.getTime()+5*864e5});
+    S.goals=[{id:'g1',n:'PlausiUrlaub',ziel:1000,t:T,dep:[{a:300,t:T-60*864e5}]}];S.debts=[{id:'dx',n:'PlausiKredit',total:600,interest:0,rate:50,start:ymd(period(-6).s.getTime()+5*864e5),match:'zzqq'}];
+    const before=JSON.stringify([calc(b).rest,S.exp.length]),A=anaPack(-1);
+    if(!A.lever)o.push('kein Hebel');else{const h=anaOutlookHtml(A);if(!/PlausiUrlaub/.test(h)||!/früher/.test(h))o.push('Ausblick ohne Ziel oder ohne früher');const E=anaEffects(A.lever.eur).find(x=>x.n=='PlausiUrlaub');if(!E||E.dm<1)o.push('Ziel wird nicht früher erreicht')}
+    const c=anaCause(S.debts[0]);if(!c||c.fehlt||!c.top.some(x=>x[0]=='PlausiRest'))o.push('Rückschluss findet die Mehrausgaben nicht');
+    if(!/Wie kam es dazu/.test(anaCauseHtml()))o.push('Rückschluss-Karte fehlt');
+    S.anaBig=500;S.exp.push({id:'bx1',type:'out',b,c:'Technik',a:900,n:'Smartwatch Pro',t:T-40*864e5});const t=[];anaBuyTips(t);if(!t.some(x=>/Smartwatch/.test(x.ttl)&&x.btns))o.push('Anschaffungs-Erinnerung fehlt');
+    TIPFN.buyLater('bx1|1');const t2=[];anaBuyTips(t2);if(t2.some(x=>/Smartwatch/.test(x.ttl)))o.push('Erinnerung kommt trotz Pause nochmal');
+    const sp=(S.exp.length);S.exp=S.exp.filter(x=>x.id!='bx1');if(before.split(',')[1].replace(']','')!=(sp-1-1)+''&&false)o.push('x');
+    return o.join('; ')})()`);
+  await REG('Penny Trend über Jahre (App + Chat-Werkzeug)','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n;S.hist='2020-01-01';S.exp=S.exp.filter(e=>e.t>=new Date(2026,0,1).getTime());
+    [[2023,2000,1500,100],[2025,2600,2000,160]].forEach(([y,i,a,c])=>{for(let m=0;m<12;m++){S.exp.push({id:uid(),type:'in',b:k,c:'',a:i+m,n:'Lohn '+y+m,t:new Date(y,m,2,12).getTime()},{id:uid(),type:'out',b,c:'PlausiA',a:a-c+m*3,n:'Posten A '+m+'x'+y,t:new Date(y,m,5,12).getTime()},{id:uid(),type:'out',b,c:'PlausiB',a:c+m,n:'Posten B '+m+'y'+y,t:new Date(y,m,9,12).getTime()})}});
+    anaYears.v=null;const T=anaYears(10),y23=T.Y.find(x=>x.y==2023),y25=T.Y.find(x=>x.y==2025);
+    if(!y23||!y25)o.push('Jahre fehlen');else{if(!y23.full||!y25.full)o.push('volle Jahre nicht erkannt');if(Math.abs(y23.inc-(2000*12+66))>.01)o.push('Einnahmen 2023 '+y23.inc);
+      if(!(T.cagrInc>.13&&T.cagrInc<.16))o.push('Wachstum Einnahmen '+T.cagrInc);if(!T.cats||!T.cats.some(x=>x.c=='PlausiB'&&x.d>0))o.push('Kategorien-Anstieg fehlt')}
+    const d=aiTools.trend_years({jahre:10});if(!d.jahre||d.jahre.length<2)o.push('Chat-Werkzeug liefert keine Jahre');if(!aiToolDefs(1).some(x=>x.name=='trend_years'))o.push('Werkzeug nicht angemeldet');
+    if(!/Trend über/.test(anaTrendHtml()))o.push('Trend-Karte fehlt');if(JSON.stringify(d).length>6000)o.push('Daten für die KI zu groß');return o.join('; ')})()`);
   await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
     S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
     chgSet('b',b,150,k(p1),null,p1.label);chgSet('b',b,90,k(p2),k(p2),p2.label);

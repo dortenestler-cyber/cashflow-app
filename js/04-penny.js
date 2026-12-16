@@ -105,8 +105,8 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='681 (16.12.)';
-const REL='1.55',REL_B=681;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='682 (16.12.)';
+const REL='1.56',REL_B=682;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
@@ -486,6 +486,7 @@ function aiToolDefs(lvl){const per={von:{type:'string',description:'Startdatum Y
     {name:'goals_status',description:'Sparziele mit Fortschritt und geschätztem Erreichungsdatum, Sinking Funds (Bestand), Sparkonten, Kredite mit Restschuld und Schuldenfrei-Datum, aktive Projekte und offene Rückzahlungen.',input_schema:o({})},
     {name:'wealth_status',description:'Nettovermögen (Girokonto, Sparkonten, Depot minus Restschuld der Kredite), brutto, Teile und Verlauf vor 1, 6 und 12 Monaten.',input_schema:o({})},
     {name:'propose_budget',description:'Schlägt ein neues Monatsbudget für einen Topf vor. Erscheint als Knopf, die Nutzerin bestätigt.',input_schema:o({budget:{type:'string'},betrag:{type:'number'},grund:{type:'string'}},['budget','betrag','grund'])},
+    {name:'trend_years',description:'Entwicklung von Einnahmen, Ausgaben, Übrig-Quote und Kategorien über bis zu 10 Kalenderjahre (inkl. MoneyControl-Archiv), mit Wachstumsraten pro Jahr und den am stärksten gestiegenen oder gesunkenen Kategorien. Für Fragen zur langfristigen Entwicklung, z. B. wie sich Ausgaben über die Jahre verändert haben.',input_schema:o({jahre:{type:'integer',description:'Anzahl Jahre, Standard 10, höchstens 15'}})},
     {name:'wishes',description:'Offene Wünsche auf der Wunschliste mit Preis und Ende der Wartezeit.',input_schema:o({})},
     {name:'propose_transfer',description:'Schlägt eine Umbuchung zwischen zwei Konten oder Budgets vor. Erscheint als Knopf, der Nutzer bestätigt.',input_schema:o({betrag:{type:'number'},von:{type:'string'},nach:{type:'string'},grund:{type:'string'}},['betrag','von','nach','grund'])},
     {name:'propose_booking',description:'Schlägt eine neue Buchung vor, die der Nutzer prüft und sichert. text wie gesprochen, z. B. "Rewe 25 Euro Lebensmittel von Flow".',input_schema:o({text:{type:'string'},grund:{type:'string'}},['text','grund'])},

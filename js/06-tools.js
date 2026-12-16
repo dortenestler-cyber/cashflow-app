@@ -664,7 +664,7 @@ function viewYear(){const cy=new Date().getFullYear(),ys=[...new Set([...archYea
   const hls=`<div class="sec"><div class="sh">Highlights<span>ohne Fixkosten</span></div><div class="yr-hl">${hl.join('')}</div></div>`;
   const fz=[];if(D.inc)fz.push(D.inc>=D.out?`Du hast ${q} % deiner Einnahmen behalten.`:`Du hast ${eur0(D.out-D.inc)} mehr ausgegeben als eingenommen.`);{const c1=D.cats.find(c=>c[0]!='Ohne Kategorie'&&c[0]!='Sonstiges');if(c1)fz.push(`Am meisten ging an ${esc(c1[0])}: ${Math.round(c1[1]/D.out*100)} % deiner Ausgaben.`)}if(B.length){const w=B.slice().sort((a,b)=>a.ok/a.n-b.ok/b.n)[0];if(w.ok<w.n)fz.push(`${esc(w.b)} war am häufigsten knapp.`)}
   const pz=`<div class="sec"><div class="sh">Pennys Fazit</div><div class="mmcard yr-pz"><div class="yr-pf"><span>${penny(pMood(),44)}</span><p>${fz.join(' ')||'Noch zu wenig Daten für ein Fazit.'}</p></div><button class="btn soft" id="yrPenny" data-ptalk="year">Jahr mit Penny besprechen</button></div></div>`;
-  return head+bil+chart+cats+bud+verm+hls+yearsCmp(y)+pz+`<button class="yr-share" id="yrShare">${I('copy',14)} Als Text kopieren</button><div class="note" id="yrMsg"></div>`}
+  return head+bil+chart+cats+bud+verm+hls+yearsCmp(y)+anaTrendHtml()+pz+`<button class="yr-share" id="yrShare">${I('copy',14)} Als Text kopieren</button><div class="note" id="yrMsg"></div>`}
 /* 9 Monatsabschluss */
 const isDecP=P=>new Date(P.s.getTime()+15*864e5).getMonth()==11;
 function yeTarget(){const o=closeTarget();if(isDecP(period(o)))return o;const P=period(0);if(o==-1&&isDecP(P)&&P.idx>=14&&(S.closeDone||{})[pkey(period(-1))])return 0;return null}
@@ -721,7 +721,7 @@ function ideaTips(t){
   {const P=period(0),yo=yeTarget(),o=yo!=null?yo:closeTarget(),pk=pkey(period(o));if((P.idx>=P.len-2||P.idx<=4||yo!=null)&&!(S.closeDone||{})[pk]&&dataStart()<period(o).s.getTime()+20*864e5)t.push(yeTarget()!=null?{sev:'info',ttl:'Jahreswechsel '+yeY(),txt:'Dezember abschließen, Budgets fürs neue Jahr, Abos ausmisten, Ziele setzen – 6 kurze Schritte.',btns:[{l:'Jetzt starten',fn:'go',arg:'close'}]}:{sev:'info',ttl:'Monatsabschluss für '+period(o).label,txt:'3 Minuten: Kontostände abgleichen, Reste verteilen, Ziele prüfen.',btns:[{l:'Jetzt starten',fn:'go',arg:'close'}]})}
   {const d=new Date();if((d.getMonth()==11&&d.getDate()>=15)||d.getMonth()==0)t.push({sev:'ok',ttl:'Dein Jahr '+(d.getMonth()==0?d.getFullYear()-1:d.getFullYear()),txt:'Dein Rückblick ist fertig: gespart, Impulsen widerstanden, bester Monat.',btns:[{l:'Ansehen',fn:'year',arg:d.getMonth()==0?d.getFullYear()-1:d.getFullYear()}]})}
   
-}catch(e){console.warn('ideaTips',e)}}
+try{anaBuyTips(t)}catch(e){console.warn('anaBuyTips',e)}}catch(e){console.warn('ideaTips',e)}}
 function holdDo(arg,book){const[rid,pk]=String(arg).split('|'),L=S.recHold||[],i=L.findIndex(h=>h.rid==rid&&h.pk==pk);if(i<0)return;const h=L[i],sn=JSON.stringify({exp:S.exp,rec:S.rec,hold:L});L.splice(i,1);
   if(book)S.exp.push(h.x);else{const r=S.rec.find(x=>x.id==rid);if(r&&!(r.skip||[]).includes(pk))(r.skip=r.skip||[]).push(pk)}
   save();render();tell(book?eur(h.x.a)+' gebucht.':(h.x.n||'Vorlage')+' setzt diesmal aus.',()=>{const o=JSON.parse(sn);S.exp=o.exp;S.rec=o.rec;S.recHold=o.hold;save();render()})}
