@@ -145,6 +145,14 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     tab='wish';wishV='Zukunft';zukV='Chg';render();const bt=document.querySelectorAll('[data-pcdel]');if(bt.length<2)o.push('keine Löschknöpfe');
     if(!document.querySelector('[data-pcoff]'))o.push('kein Sammel-Löschen');else{document.querySelector('[data-pcoff]').click();if((S.planChg||[]).length)o.push('Sammel-Löschen räumt nicht auf')}
     S.planChg=OC;return o.join('; ')})()`);
+  /* v678: Rest verteilen nur in der Planung – keine Buchungen, Konto sinkt, Vermögen steigt, ohne Verteilung unverändert */
+  await REG('Rest verteilen nur im Plan (v678)','2026-12-10T12:00',`(()=>{const o=[],OD=S.planDist,OR=S.rec.slice(),T=distTargets();if(!T.length){return ''}S.rec.push({id:'zzin',type:'in',b:pufAcc().n,c:'Gehalt',a:5000,n:'Testgehalt',day:1,every:1,start:'2026-01-01'});const n0=S.exp.length;
+    delete S.planDist;const B=ausModel(true);S.planDist={on:true,mode:'pct',rows:[{t:T[0],p:50}],from:pkey(period(1)),to:null};const A=ausModel(true);
+    if(S.exp.length!=n0)o.push('echte Buchung angelegt');if(!(A.L[12].E<B.L[12].E-1))o.push('Konto sinkt nicht');if(!(A.L[12].V>B.L[12].V+1)&&typeof vaultAccs=='function'&&vaultAccs().concat(depAccs()).includes(T[0]))o.push('Vermögen steigt nicht');
+    if(A.L[0].E!=B.L[0].E)o.push('Monat 0 verändert');if(!A.L[1].dsum)o.push('kein Verteilt-Betrag im Monat 1, rest '+B.L[1].rest+' T '+T.join(','));
+    S.planDist={on:true,mode:'eur',rows:[{t:T[0],a:100}],from:pkey(period(2)),to:pkey(period(2))};const C=ausModel(true);if(Math.abs(C.L[2].dsum-100)>.01||C.L[3].dsum)o.push('nur ein Monat / Betrag');
+    if(ausModel(false).L[12].E!=B.L[12].E)o.push('ohne Änderungen nicht neutral');
+    S.rec=OR;if(OD)S.planDist=OD;else delete S.planDist;return o.join('; ')})()`);
   await REG('Simulator entfernt','2026-12-10T12:00',`(()=>{const o=[];if(typeof simHtml!='undefined'||typeof bindSim!='undefined'||typeof SIM!='undefined')o.push('Simulator-Reste');tab='wish';wishV='Zukunft';zukV='Sim';render();if(zukV!='Aus')o.push('zukV Sim nicht umgeleitet');setView='budgets';tab='more';render();if($('toSim')){$('toSim').click();if(tab!='wish'||zukV!='Aus')o.push('toSim führt nicht zum Ausblick')}return o.join('; ')})()`);
   await REG('Budget-Restübertrag','2026-12-02T09:00',`(()=>{const o=[];S.since=period(-1).s.getTime();S.carryAll1=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)&&a.rolle!='vermoegen').forEach(a=>{if(!isCarry(a))o.push(a.n+' überträgt nicht');const c=calc(a.n,0),v=calc(a.n,-1);if(Math.abs((c.carry||0)-v.rest)>0.005)o.push(a.n+': Übertrag '+c.carry+' statt '+v.rest)});return o.join('; ')})()`);
   /* v646: alle Budgets übertragen den Rest (Migration carryAll2); Korrektur vom 01.10. fließt in den Dezember-Bestand */
