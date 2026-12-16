@@ -99,6 +99,15 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const rest=anaPack(-2);if(rest.flags.some(x=>x.k=='cat'&&x.c=='PlausiRest'))o.push('normaler Monat darf keine Auffälligkeit haben');
     if(!/Penny bewertet/.test(anaCardHtml(-1)))o.push('Karte fehlt');
     if(before!==JSON.stringify([calc(b).rest,calc(b,-1).rest,S.exp.length]))o.push('Analyse hat Salden oder Buchungen verändert');return o.join('; ')})()`);
+  await REG('Penny Auswertung: Zahlenprüfung, PDF, Cache','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x));S.hist='2020-01-01';
+    S.exp.push({id:uid(),type:'out',b,c:'PlausiX',a:120,n:'Alpha Lokal',t:period(-1).s.getTime()+3*864e5},{id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:2000,n:'Gehalt',t:period(-1).s.getTime()+864e5});
+    const P=period(-1),A=anaPackSpan(P.s.getTime(),P.e.getTime(),P.label),before=JSON.stringify([calc(b).rest,S.exp.length]),d={x:{summe:120,vorperiode:80}};
+    if(anaCheck('Das sind 120 € und 40 € mehr.',d).length)o.push('abgeleitete Beträge dürfen nicht beanstandet werden');
+    if(anaCheck('Erfunden: 999 € zu viel.',d).join()!='999 €')o.push('erfundener Betrag wurde nicht erkannt');
+    const h=anaPdfHtml(A,null,{verm:true,alle:false});if(!/Finanzbericht/.test(h)||!/PlausiX/.test(h)||!/Einnahmen/.test(h))o.push('PDF unvollständig');
+    if(/KI-Rückblick/.test(document.documentElement.innerHTML))o.push('Name „KI-Rückblick“ noch in der Oberfläche');
+    if(!/Mit Penny-Bewertung|Penny-Bericht als PDF/.test(viewReport(['Alle'],'')))o.push('PDF-Knopf fehlt im Finanzbericht');
+    if(before!==JSON.stringify([calc(b).rest,S.exp.length]))o.push('Analyse oder PDF hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
     S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
     chgSet('b',b,150,k(p1),null,p1.label);chgSet('b',b,90,k(p2),k(p2),p2.label);
