@@ -90,6 +90,15 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
   /* v634: „Heute noch frei“ = Rest bis Monatsende ÷ Tage inkl. heute; eine Ausgabe heute senkt die Zahl nur um ihren Durchschnittsanteil (nicht um den vollen Betrag) */
   await REG('Heute noch frei = Rest ÷ Tage','2026-12-10T06:46',`(()=>{const a=todayFree(),b=a.B[0].b;S.exp.push({id:uid(),type:'out',b,c:'Sonstiges',a:28,n:'Test',t:Date.now()-6e4});const c=todayFree(),o=[];if(Math.abs(c.tot-c.rest/c.left)>0.02&&!c.plan&&!c.rf)o.push('tot '+c.tot+' ≠ Rest÷Tage '+c.rest/c.left);const d=a.tot-c.tot;if(Math.abs(d-28/a.left)>0.02)o.push('Ausgabe 28 senkt um '+d+' statt '+28/a.left);if(c.tot<0)o.push('negativ');return o.join('; ')})()`);
   /* v662: Planen neu – eine Liste S.planChg ersetzt monthOv/planNext; Vorrang ein Monat > von–bis > ab; Schalter aus zählt nicht; Migration lässt Werte gleich; „ab“ wird zum Monatsbeginn Basis */
+  await REG('Penny bewertet: Auffälligkeiten, Rechnung unverändert','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),mk=(off,a)=>S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a,n:['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November'][Math.abs(off)-1]+' Lokal',t:period(off).s.getTime()+3*864e5}),
+    mi=(off)=>S.exp.push({id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:3000,n:'Gehalt '+off,t:period(off).s.getTime()+864e5});
+    [-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14].forEach(v=>{mk(v,100+(Math.abs(v)*7)%13);mi(v)});mk(-1,300);mi(-1);S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
+    const before=JSON.stringify([calc(b).rest,calc(b,-1).rest,S.exp.length]),A=anaPack(-1),f=A.flags.find(x=>x.k=='cat'&&x.c=='PlausiRest');
+    if(!f)o.push('Restaurant-Auffälligkeit fehlt');else{if(f.rank!='r')o.push('300 € gegen Ø 100 € muss Rot sein, ist '+f.rank);if(f.eur<170||f.eur>215)o.push('Abweichung '+f.eur+' statt ca. 190')}
+    if(A.amp!='r')o.push('Ampel '+A.amp+' statt r');if(Math.abs(A.inc-3000)>.01)o.push('Einnahmen '+A.inc);
+    const rest=anaPack(-2);if(rest.flags.some(x=>x.k=='cat'&&x.c=='PlausiRest'))o.push('normaler Monat darf keine Auffälligkeit haben');
+    if(!/Penny bewertet/.test(anaCardHtml(-1)))o.push('Karte fehlt');
+    if(before!==JSON.stringify([calc(b).rest,calc(b,-1).rest,S.exp.length]))o.push('Analyse hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Planänderungen (planChg)','2026-12-10T12:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=p=>pkey(p),p1=period(1),p2=period(2),p3=period(3),B=v=>Math.round(budFor(b,v)*100)/100;
     S.budgets[b]=100;S.planChg=[];delete S.monthOv;delete S.planNext;
     chgSet('b',b,150,k(p1),null,p1.label);chgSet('b',b,90,k(p2),k(p2),p2.label);

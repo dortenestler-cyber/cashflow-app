@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-10
+Zuletzt aktualisiert: 2026-12-16
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.54 (Build 680, 16.12.): Penny als Analystin, Etappe 1 (Konzept `/cashflow/penny/konzept-analystin.md`, Mockups ebenda). Neue Datei `js/06b-analyse.js`: `anaMon/anaNorm/anaPack(o)` (Zahlen ohne KI, Normal = Ø bis 12 Monate inkl. MoneyControl-Archiv nur lesend, Fixkosten ausgenommen) und `anaCardHtml(o)` = Karte „Penny bewertet“ ganz oben in Rückblick › Monat (Ampel, Auffälligkeiten mit Rang, Hebel). Test in `tools/plausi.js` („Penny bewertet“). Offen: Etappe 2 KI-Bewertung + PDF-Bericht (4 Seiten, Zeitraum frei, Fazit), 2b Rückschlüsse/Ausblick auf Ziele, 3 Trend-Werkzeuge; `aiReview` wird dann durch „Auswertung“ ersetzt.
 Patch 1.53.3 (Build 678, 16.12.): Wunsch Nutzer – „Rest verteilen“ nur in der Planung: `S.planDist` {on,mode pct|eur|eq|one,rows,from,to}, Modell in `ausModel` (Konto sinkt, Vermögen steigt, Zeile „Verteilt (Plan)“), Fenster `openDist` im Ausblick unter „Rest im Monat“. Keine echten Buchungen; „Gehalt verteilen“ bleibt entfernt.
 Patch 1.53.2 (Build 677, 16.12.): Wunsch Nutzer – „Verschieben“ wieder entfernt (mvH/mvS raus, `pmv` bleibt in FELDER); Geplante Änderungen mit ✕ einzeln löschbar (Rückgängig) und „Alle ausgeschalteten löschen“.
 Patch 1.53.1 (Build 676, 16.12.): Wunsch Nutzer – Planen › Zukunft im Web (ab 900 px): Reiter „Planung“ zeigt Ausblick und Änderungen nebeneinander (`planWideHtml`: links Gehalt planen, Verschieben, Fazit, Änderungen; rechts Chart und Monatsliste). Verschieben (`mvH`) legt eine Einmal-Änderung 0 im Ursprungsmonat und eine geplante Buchung (`pmv`) im Zielmonat an; Pfeile ◀ ▶ ändern den Zielmonat. Erhöhungen/Änderungen = Felder „später“.
