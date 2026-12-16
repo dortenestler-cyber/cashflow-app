@@ -105,15 +105,15 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='680 (16.12.)';
-const REL='1.54',REL_B=680;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
+const APP_VER='681 (16.12.)';
+const REL='1.55',REL_B=681;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
 function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach(t=>{if(t&&!A.includes(t)&&t.toLowerCase().replace(/[?]/g,'')!=l.replace(/[?]/g,'').trim())A.push(t)});
   if(/heute noch ausgeben|tagesbudget/.test(l))add('Was kommt diese Woche?','Wie war mein Tag?','Wofür habe ich diesen Monat am meisten ausgegeben?');
   else if(/wof(ü|u)r .*meisten|größte[nr]? (ausgabe|posten|kategorie)|top[- ]?kategorie/.test(l))add('Vergleich zum Vormonat','Größte Ausgaben diesen Monat','Welche Abos habe ich?');
   else if(/vergleich|vormonat/.test(l))add('Wofür habe ich diesen Monat am meisten ausgegeben?','Größte Ausgaben letzten Monat','Was darf ich heute noch ausgeben?');
-  else if(/monatsbilanz|monatsabschluss|wie (läuft|lief) (der|mein) monat/.test(l))add('Vergleich zum Vormonat',aiOn()?'KI-Rückblick':'Wofür habe ich diesen Monat am meisten ausgegeben?','Was kommt diese Woche?');
+  else if(/monatsbilanz|monatsabschluss|wie (läuft|lief) (der|mein) monat/.test(l))add('Vergleich zum Vormonat',aiOn()?'Auswertung':'Wofür habe ich diesen Monat am meisten ausgegeben?','Was kommt diese Woche?');
   else if(/\babos?\b|vertr(a|ä)g/.test(l))add('Was kommt diese Woche?',aiOn()?'Welches Abo könnte ich kündigen?':'Größte Ausgaben diesen Monat');
   else if(/abgebucht|fällig|was kommt|anstehend|demnächst/.test(l))add('Wie steht mein Puffer?','Was darf ich heute noch ausgeben?','Welche Abos habe ich?');
   else if(/puffer/.test(l))add('Was kommt diese Woche?','Monatsbilanz');
@@ -124,7 +124,7 @@ function fuFor(q){const l=String(q||'').toLowerCase(),A=[],add=(...x)=>x.forEach
   else if(/ausgegeben|wie ?viel|such|buchungen|größte|teuerste/.test(l))add('und im Vormonat?','Vergleich zum Vormonat','Wofür habe ich diesen Monat am meisten ausgegeben?');
   else add('Was darf ich heute noch ausgeben?','Was kommt diese Woche?');
   if(aiOn()&&A.length<3)add('Wo kann ich sparen?');return A.slice(0,3)}
-function fuGo(t){if(t=='KI-Rückblick'){aiReview();return}if(t=='Journal: '){const i=$('aqI');if(i){i.value=t;i.focus()}return}if(t=='Wunsch entscheiden'){asstOpen=false;renderAsst();tab='wish';wishV='Wünsche';render();return}asstAsk(t)}
+function fuGo(t){if(t=='KI-Rückblick'||t=='Auswertung'){aiReview();return}if(t=='Journal: '){const i=$('aqI');if(i){i.value=t;i.focus()}return}if(t=='Wunsch entscheiden'){asstOpen=false;renderAsst();tab='wish';wishV='Wünsche';render();return}asstAsk(t)}
 /* ---------- Penny: Avatar C (Monokel, Fliege, Börsennadel) mit Stimmungen ---------- */
 const PNYCOL={plus:'#A9D4B8',ausgeglichen:'#DCC48C',gruebelt:'#DDB896',minus:'#D99A9A'};
 const PNSYM={plus:'#A9D4B8',ausgeglichen:'#8FC1A6',gruebelt:'#DCC48C',minus:'#D99A9A'};
@@ -267,7 +267,7 @@ function asstExtra(l){const P=period(0),PP=period(-1),D=864e5,td=new Date();td.s
   if(/^wie war (mein|der|dein) tag|tagesbilanz|heute ausgegeben|was habe ich heute/.test(l)){const L=outE(P,e=>e.t>=T).sort((a,b)=>b.t-a.t),s=sum(L),ins=S.exp.filter(e=>e.type=='in'&&!isPlan(e)&&e.t>=T),J=(S.journal||[]).filter(j=>j.t>=T);
     return{h:`<div class="a-big">${eur(s)}</div><p class="a-s">Heute ausgegeben · ${L.length} Buchung${L.length==1?'':'en'}${ins.length?' · '+eur(sum(ins))+' Einnahmen':''}${J.length?' · '+J.length+' Journal-Eintr'+(J.length==1?'ag':'äge'):''}.</p>${L.length?`<div class="alist">${L.slice(0,8).map(aRow).join('')}</div>`:'<p>Heute noch nichts ausgegeben. 👍</p>'}`,a:[['Journal-Eintrag',()=>{asstOpen=true;renderAsst();setTimeout(()=>{const i=$('aqI');if(i){i.value='Journal: ';i.focus()}},50)}]]}}
   if(/monatsbilanz|monatsabschluss|bilanz (für )?(den |diesen )?monat|wie (läuft|lief) (der|mein) monat/.test(l)){const inn=sum(S.exp.filter(e=>e.type=='in'&&!isPlan(e)&&inP(e,P))),B=BUDG.filter(b=>!isK(b)&&!isTabu(b)).map(b=>({b,c:calc(b)})),used=B.reduce((s,x)=>s+x.c.used,0),bud=B.reduce((s,x)=>s+x.c.total,0),V=vaultAccs(),sav=sum(S.exp.filter(e=>!isPlan(e)&&inP(e,P)&&e.type=='tr'&&V.includes(e.to)&&!V.includes(e.b))),fix=sum(outE(P,e=>isK(e.b)&&isRecE(e)));
-    return{h:`<div class="a-big">${eur(Math.max(0,bud-used))}</div><p class="a-s">Noch frei in deinen Budgets · ${P.label}, Tag ${P.idx} von ${P.len}.</p><div class="mmcard">${row('Einnahmen',eur(inn))}${row('Fixkosten bezahlt',eur(fix))}${row('Budgets verbraucht',eur(used)+' von '+eur(bud))}${row('Ins Vermögen',eur(sav))}${B.map(x=>row(esc(SHORT[x.b]||x.b),eur(x.c.rest),'übrig')).join('')}</div>`,a:[['Finanzbericht',()=>{tab='more';setView='report';render()}]].concat(aiOn()?[['KI-Rückblick',()=>aiReview()]]:[])}}
+    return{h:`<div class="a-big">${eur(Math.max(0,bud-used))}</div><p class="a-s">Noch frei in deinen Budgets · ${P.label}, Tag ${P.idx} von ${P.len}.</p><div class="mmcard">${row('Einnahmen',eur(inn))}${row('Fixkosten bezahlt',eur(fix))}${row('Budgets verbraucht',eur(used)+' von '+eur(bud))}${row('Ins Vermögen',eur(sav))}${B.map(x=>row(esc(SHORT[x.b]||x.b),eur(x.c.rest),'übrig')).join('')}</div>`,a:[['Finanzbericht',()=>{tab='more';setView='report';render()}]].concat(aiOn()?[['Auswertung',()=>aiReview()]]:[])}}
   if(/vergleich.*vormonat|(im )?vergleich zum letzten monat|mehr als (im )?letzte[nm] monat/.test(l)){const n=P.idx,cur=outE(P,e=>BUDG.includes(e.b)),prev=outE(PP,e=>BUDG.includes(e.b)&&e.t<PP.s.getTime()+n*D),a=sum(cur),b=sum(prev),by={};cur.forEach(e=>{by[e.c]=(by[e.c]||0)+e.a});prev.forEach(e=>{by[e.c]=(by[e.c]||0)-e.a});
     const L=Object.entries(by).filter(x=>Math.abs(x[1])>=1).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,5),d=a-b;
     return{h:`<div class="a-big" style="color:${d>0?'var(--bad)':'var(--ok)'}">${d>0?'+':'−'}${eur(Math.abs(d))}</div><p class="a-s">Erste ${n} Tage: ${eur(a)} jetzt gegenüber ${eur(b)} im ${PP.label} (Budgets, ohne Fixkosten).</p>${L.length?`<div class="mmcard">${L.map(([k,v])=>row(esc(k),(v>0?'+':'−')+eur(Math.abs(v)),v>0?'mehr als im Vormonat':'weniger als im Vormonat')).join('')}</div>`:''}`}}
@@ -557,12 +557,6 @@ function looseDone(tgt){const x=tgt&&(S.loose||[]).find(z=>z.id==tgt.id);if(x&&!
 function aiTrip(j,t){const sh=shopS(),A=(j.artikel||[]).filter(x=>x&&x.name&&x.preis>0);if(!A.length)return;t=t&&t<=Date.now()?t:Date.now();
   sh.trips=sh.trips||[];sh.trips.unshift({id:uid(),t,store:j.haendler||'Einkauf',bids:[],items:A.map(x=>({n:x.name,q:x.menge||1,p:aiR2(x.preis)})),est:aiR2(j.summe),act:aiR2(j.summe),spont:0,ru:0,scan:true});sh.trips=sh.trips.slice(0,60);
   A.forEach(x=>{const k=x.name.toLowerCase().trim();sh.prices[k]=aiR2(x.preis);phAdd(k,x.preis,t)});save()}
-async function aiReview(){const c=aiCfg(),m={q:'KI-Monatsrückblick',h:`<p class="a-s aq-pf">${penny('gruebelt',22)} Penny schreibt deinen Rückblick …</p>`};PTHINK=true;AQ.msgs.push(m);if(AQ.msgs.length>20)AQ.msgs.shift();asstOpen=true;renderAsst();aiScroll();
-  const P=period(0),PP=period(-1),rg=X=>({von:ymd(X.s.getTime()),bis:ymd(X.e.getTime()-1)});
-  const D={stand:aiTools.budget_status(),dieser_monat:aiTools.spend_summary(Object.assign({gruppe:'kategorie'},rg(P))),vormonat_gleicher_zeitraum:aiTools.spend_summary({gruppe:'kategorie',von:ymd(PP.s.getTime()),bis:ymd(PP.s.getTime()+Math.max(0,P.idx-1)*864e5)}),vormonat_gesamt:aiTools.spend_summary(Object.assign({gruppe:'kategorie'},rg(PP))),einnahmen:aiTools.spend_summary(Object.assign({typ:'einnahmen',gruppe:'keine'},rg(P))),abos:aiTools.subscriptions(),demnaechst:aiTools.upcoming({tage:14}),wuensche:aiTools.wishes()};
-  try{let t=await aiOnce(c.deep,[{type:'text',text:AISYS+'\n\n'+pnKnowTxt()+'Schreib einen kurzen Monatsrückblick für den laufenden Finanzmonat (höchstens 8 Sätze plus eine Liste mit 2 bis 3 konkreten Hebeln mit Euro-Betrag). Vergleiche mit dem gleichen Zeitraum im Vormonat. Sei ehrlich, aber ermutigend.\n\nDaten:\n'+JSON.stringify(Object.assign({name:uName()||undefined,monatssummen:pSaldo()},D))}],null,3000,'medium');
-    m.f=['Wo kann ich sparen?','Vergleich zum Vormonat','Was kommt diese Woche?'];t=t.replace(/\n?\s*\[\s*weiter\s*:[^\]]*\]\s*/gi,'\n').trim();const mm=t.match(/\[\s*mood\s*:\s*(plus|ausgeglichen|minus)\s*\]/i);m.h=aiMd(t.replace(/\n?[ \t]*\[\s*mood\s*:[^\]]*\][ \t]*/gi,'').trim())+`<p class="a-s aq-pf">${penny(mm?mm[1].toLowerCase():pMood(),20)} Penny${aiUse().usd>=c.lim*.8?' · KI-Limit: '+usd(aiUse().usd)+' von '+usd(c.lim):''}</p>`}
-  catch(e){m.h=`<p>${esc(aiErr(e))}</p>`}PTHINK=false;renderAsst();aiScroll()}
 /* ---------- Kategorie-Regeln je Händler (lernend) ---------- */
 function ruleFor(n){const k=bKey(n);if(!k||k.length<2)return null;const R=S.catRules||{};if(R[k])return R[k];const hit=Object.keys(R).filter(x=>x.length>=3&&(k.startsWith(x+' ')||x.startsWith(k+' '))).sort((a,b)=>b.length-a.length)[0];return hit?R[hit]:null}
 function ruleLearn(n,c,b){const k=bKey(n);if(!k||k.length<2||!c||/sonst/i.test(c))return;S.catLearn=S.catLearn||{};S.catRules=S.catRules||{};const L=S.catLearn[k];

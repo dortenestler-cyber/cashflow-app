@@ -533,7 +533,7 @@ function pennyTalk(kind){const ai=!!aiCfg().on,sr=(a,b,c)=>`<div class="srow"><d
      +(R.good.length?`<p class="a-s">Gut: ${esc(R.good.join('; '))}</p>`:'')+(R.bad.length?`<p class="a-s">Nicht so gut: ${esc(R.bad.join('; '))}</p>`:'')
      +`<p class="a-s">Einnahmen ${eur(A.I1)} · Ausgaben ${eur(A.O1)} · Vermögen ${eur(A.saved)} (${Math.round(A.quote*100)} %)${R.top.length?' · Größte Posten: '+R.top.slice(0,3).map(([c,v])=>esc(c)+' '+eur(v)).join(', '):''}</p>`;
     ctx=`Monatsrückblick ${R.p.label}: `+R.bs.map(x=>`${x.b} ${eur(x.c.used)} von ${eur(x.c.total)}`).join('; ')+`. Gut: ${R.good.join('; ')||'–'}. Nicht so gut: ${R.bad.join('; ')||'–'}. Größte Posten: ${R.top.map(([c,v])=>c+' '+eur(v)).join(', ')}. Einnahmen ${eur(A.I1)}, Ausgaben ${eur(A.O1)}, Vermögen ${eur(A.saved)}, Fixkosten ${eur(A.fix)}.${note?' Notiz: '+note:''}`;
-    f=ai?['KI-Rückblick','Was sollte ich nächsten Monat anders machen?','Vergleich zum Vormonat']:['Vergleich zum Vormonat','Monatsbilanz','Was kommt demnächst?']}
+    f=ai?['Auswertung','Was sollte ich nächsten Monat anders machen?','Vergleich zum Vormonat']:['Vergleich zum Vormonat','Monatsbilanz','Was kommt demnächst?']}
   else if(kind=='year'){const y=yrY||new Date().getFullYear(),D=yearData(y),nm=D.ms.length||1;q='Jahr '+y+' besprechen';
     h=`<p><b>Dein Jahr ${y}</b></p>`+sr('Einnahmen',eur0(D.inc),'Ø '+eur0(D.inc/nm)+' pro Monat')+sr('Ausgaben',eur0(D.out),'Ø '+eur0(D.out/nm)+' pro Monat · Fixkosten '+eur0(D.fix))+sr('Unterm Strich',eur0(D.inc-D.out),'')
      +(D.cats.length?`<p class="a-s">Größte Kategorien: ${D.cats.slice(0,3).map(([c,v])=>esc(c)+' '+eur0(v)).join(', ')}</p>`:'');
