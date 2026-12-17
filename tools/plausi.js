@@ -123,6 +123,11 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const y=U.sp.find(x=>x.n=='Yoga');if(!y||y.single!=18||y.st.length!=2||y.kw!='Yoga')o.push('Neue Sportart: '+JSON.stringify(U.sp));else{const r2=uscSiri('Training Yoga Loft');if(!r2.ok||!U.vis.some(v=>v.sp==y.id&&v.st=='Loft'||v.sp==y.id))o.push('Siri erkennt neue Sportart nicht')}
     U.vis.push({id:'z1',d:'2026-12-01',sp:'s1',st:'X'});uscSetSheet();document.querySelector('[data-ucdel="0"]').click();document.getElementById('ucOk').click();if(!U.sp.some(x=>x.id=='s1'))o.push('Sportart mit Besuchen wurde entfernt');
     uscSetSheet();const di=U.sp.findIndex(x=>x.n=='Yoga');U.vis=U.vis.filter(v=>v.sp!=y.id);uscSetSheet();document.querySelector('[data-ucdel="'+di+'"]').click();document.getElementById('ucOk').click();if(U.sp.some(x=>x.n=='Yoga'))o.push('Sportart ohne Besuche nicht entfernt');U.sp=JSON.parse(sp0);U.vis=[]}
+    /* v698: Fazit über den Verlauf – laufender Monat zählt nicht, Summe und Urteil */
+    {const put=(m,a,f)=>{for(let i=0;i<a;i++)U.vis.push({id:uid(),d:m+'-'+String(i+1).padStart(2,'0'),sp:'s1',st:'B'});for(let i=0;i<f;i++)U.vis.push({id:uid(),d:m+'-'+String(i+10).padStart(2,'0'),sp:'s2',st:'F'})};
+    put('2026-07',0,10);put('2026-08',6,9);put('2026-09',6,8);put('2026-10',7,10);put('2026-11',5,6);put('2026-12',3,1);const F=uscFazit(0);
+    if(!F||F.n!=5||F.win!=4||Math.abs(F.sum-69.45)>0.005||F.amp!='g')o.push('Fazit: '+JSON.stringify(F&&{n:F.n,win:F.win,sum:F.sum,amp:F.amp}));if(!/Fazit/.test(uscCardHtml(0)))o.push('Fazit fehlt in Karte');U.vis=[];
+    put('2026-10',1,2);put('2026-11',2,1);const F2=uscFazit(0);if(!F2||F2.amp!='r')o.push('Fazit bei Verlust nicht rot');U.vis=[]}
     /* v695: Charts im Verlauf */ add('s1',3);add('s2',2);if(!/Besuche je Monat/.test(uscChartsHtml(0))||!/Ersparnis je Monat/.test(uscCardHtml(0)))o.push('USC-Charts fehlen');U.vis=[];
     if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
