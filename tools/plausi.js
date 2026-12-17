@@ -111,7 +111,7 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     U.vis=[];if(uscCalc(0))o.push('ohne Besuche keine Rechnung');
     const r=siriApplyOne('Training Bouldern Steinbock Nürnberg');if(!r.ok||U.vis.length!=1||!U.vis[0].open||U.vis[0].st!='Steinbock Nürnberg'||U.vis[0].sp!='s1')o.push('Siri-Besuch: '+JSON.stringify(U.vis));
     siriApplyOne('Training Bouldern Steinbock Nürnberg');if(U.vis.length!=1)o.push('Doppelter Besuch am Tag/Studio zählt zweimal');if(uscCalc(0))o.push('offener Besuch darf nicht zählen');
-    U.on=true;if(!/Urban Sports Club/.test(uscCardHtml(0)))o.push('Karte fehlt');
+    U.on=true;{const ms=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-2+i,1);return{s:d.getTime(),l:'m'+i,ll:'M'+i}});if(!/Urban Sports Club/.test(uscVerlaufHtml(ms,[])))o.push('Karte fehlt');if(!/Monat für Monat|Noch keine Besuche/.test(uscView()))o.push('Seite Monate fehlt')}
     /* v696: Filiale als Dropdown – angelegte + besuchte Filialen je Sportart, „Neue Filiale“ wird gemerkt */
     U.sp[0].st=['Steinbock Nürnberg'];U.vis.push({id:'x1',d:'2026-12-02',sp:'s1',st:'Steinbock Fürth'},{id:'x2',d:'2026-12-03',sp:'s2',st:'Fair Fitness'});
     if(JSON.stringify(uscStudios('s1'))!=JSON.stringify(['Steinbock Nürnberg','Steinbock Fürth']))o.push('Filialen: '+JSON.stringify(uscStudios('s1')));
@@ -126,9 +126,9 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     /* v698: Fazit über den Verlauf – laufender Monat zählt nicht, Summe und Urteil */
     {const put=(m,a,f)=>{for(let i=0;i<a;i++)U.vis.push({id:uid(),d:m+'-'+String(i+1).padStart(2,'0'),sp:'s1',st:'B'});for(let i=0;i<f;i++)U.vis.push({id:uid(),d:m+'-'+String(i+10).padStart(2,'0'),sp:'s2',st:'F'})};
     put('2026-07',0,10);put('2026-08',6,9);put('2026-09',6,8);put('2026-10',7,10);put('2026-11',5,6);put('2026-12',3,1);const F=uscFazit(0);
-    if(!F||F.n!=5||F.win!=4||Math.abs(F.sum-69.45)>0.005||F.amp!='g')o.push('Fazit: '+JSON.stringify(F&&{n:F.n,win:F.win,sum:F.sum,amp:F.amp}));if(!/Fazit/.test(uscCardHtml(0)))o.push('Fazit fehlt in Karte');U.vis=[];
+    if(!F||F.n!=5||F.win!=4||Math.abs(F.sum-69.45)>0.005||F.amp!='g')o.push('Fazit: '+JSON.stringify(F&&{n:F.n,win:F.win,sum:F.sum,amp:F.amp}));{const ms=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({s:d.getTime(),l:'m',ll:'M'})}const h=uscVerlaufHtml(ms,[]);if(!/Fazit/.test(h)||!/Monate im Plus/.test(h))o.push('Fazit/Kacheln fehlen in Karte');if(!/Club lohnt sich/.test(uscMonthHtml(-1)))o.push('Monatsdetail fehlt')}U.vis=[];
     put('2026-10',1,2);put('2026-11',2,1);const F2=uscFazit(0);if(!F2||F2.amp!='r')o.push('Fazit bei Verlust nicht rot');U.vis=[]}
-    /* v695: Charts im Verlauf */ add('s1',3);add('s2',2);if(!/Besuche je Monat/.test(uscChartsHtml(0))||!/Ersparnis je Monat/.test(uscCardHtml(0)))o.push('USC-Charts fehlen');U.vis=[];
+    /* v695: Charts im Verlauf */ add('s1',3);add('s2',2);{const M=[-1,0].map(o=>({o,l:'x'}));if(!/Besuche je Monat/.test(uscChart(M,'bes'))||!/Ersparnis/.test(uscChart(M,'spar'))||!/<svg/.test(uscChart(M,'pv')))o.push('USC-Charts fehlen')}U.vis=[];
     if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
     [-2,-3,-4,-5,-6,-7].forEach(v=>{mk(v,50);S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(v).s.getTime()+864e5})});mk(-1,150,'plzx');S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5});S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
