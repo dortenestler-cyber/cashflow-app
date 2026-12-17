@@ -112,6 +112,12 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const r=siriApplyOne('Training Bouldern Steinbock Nürnberg');if(!r.ok||U.vis.length!=1||!U.vis[0].open||U.vis[0].st!='Steinbock Nürnberg'||U.vis[0].sp!='s1')o.push('Siri-Besuch: '+JSON.stringify(U.vis));
     siriApplyOne('Training Bouldern Steinbock Nürnberg');if(U.vis.length!=1)o.push('Doppelter Besuch am Tag/Studio zählt zweimal');if(uscCalc(0))o.push('offener Besuch darf nicht zählen');
     U.on=true;if(!/Urban Sports Club/.test(uscCardHtml(0)))o.push('Karte fehlt');
+    /* v696: Filiale als Dropdown – angelegte + besuchte Filialen je Sportart, „Neue Filiale“ wird gemerkt */
+    U.sp[0].st=['Steinbock Nürnberg'];U.vis.push({id:'x1',d:'2026-12-02',sp:'s1',st:'Steinbock Fürth'},{id:'x2',d:'2026-12-03',sp:'s2',st:'Fair Fitness'});
+    if(JSON.stringify(uscStudios('s1'))!=JSON.stringify(['Steinbock Nürnberg','Steinbock Fürth']))o.push('Filialen: '+JSON.stringify(uscStudios('s1')));
+    uscAddSheet();document.getElementById('ucSel').value='__neu';document.getElementById('ucSel').onchange();document.getElementById('ucSt').value='Steinbock Erlangen';document.getElementById('ucD').value='2026-12-05';document.getElementById('ucOk').click();
+    if(!U.vis.some(v=>v.st=='Steinbock Erlangen'&&v.d=='2026-12-05')||!U.sp[0].st.includes('Steinbock Erlangen'))o.push('Neue Filiale nicht gemerkt');
+    uscAddSheet();document.getElementById('ucSel').value='Steinbock Fürth';document.getElementById('ucD').value='2026-12-06';document.getElementById('ucOk').click();if(!U.vis.some(v=>v.st=='Steinbock Fürth'&&v.d=='2026-12-06'))o.push('Filiale aus Liste nicht übernommen');U.vis=[];U.sp[0].st=[];
     /* v695: Charts im Verlauf */ add('s1',3);add('s2',2);if(!/Besuche je Monat/.test(uscChartsHtml(0))||!/Ersparnis je Monat/.test(uscCardHtml(0)))o.push('USC-Charts fehlen');U.vis=[];
     if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
