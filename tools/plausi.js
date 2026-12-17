@@ -111,10 +111,6 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     U.vis=[];if(uscCalc(0))o.push('ohne Besuche keine Rechnung');
     const r=siriApplyOne('Training Bouldern Halle Nord');if(!r.ok||U.vis.length!=1||!U.vis[0].open||U.vis[0].st!='Halle Nord'||U.vis[0].sp!='s1')o.push('Siri-Besuch: '+JSON.stringify(U.vis));
     siriApplyOne('Training Bouldern Halle Nord');if(U.vis.length!=1)o.push('Doppelter Besuch am Tag/Studio zählt zweimal');if(uscCalc(0))o.push('offener Besuch darf nicht zählen');
-    /* v693: Screenshot-Nacherfassung – KI-Antwort → Vorschläge, Doppelte und Zukunft nicht vorausgewählt */
-    const R=uscShotRows({besuche:[{datum:'2026-11-03',studio:'Halle Süd',sportart:'Bouldern'},{datum:'2026-11-04',studio:'Studio Mitte Nürnberg',sportart:'Fitness'},{datum:'2026-12-17',studio:'Halle Nord',sportart:'Bouldern'},{datum:'2026-12-30',studio:'Halle Süd',sportart:'Bouldern'},{datum:'2026-11-05',studio:'Yoga Loft',sportart:'Yoga'}]});
-    if(R.length!=5||!R[0].ok||R[0].sp!='s1'||R[1].sp!='s2'||R[2].dup!==true||R[3].ok||R[4].ok)o.push('Screenshot-Vorschläge falsch: '+JSON.stringify(R));
-    uscShotSheet(R);document.getElementById('ucOk').click();if(U.vis.filter(v=>!v.open).length!=2)o.push('Screenshot-Übernahme: '+U.vis.length+' Besuche');U.vis=U.vis.filter(v=>v.open);
     U.on=true;if(!/Urban Sports Club/.test(uscCardHtml(0)))o.push('Karte fehlt');
     if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
@@ -476,6 +472,7 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   /* 11.12.2026 Feste Entscheidungen (FESTE-ENTSCHEIDUNGEN.md): statische Wächter */
   {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[];const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n')+rd('index.html');
    if(/Gehalt verteilen/i.test(all))bad.push('„Gehalt verteilen“ ist wieder da (Entscheidung 1)');
+   if(/uscShot/.test(all))bad.push('USC-Screenshot-Nacherfassung ist wieder da (Entscheidung 26)');
    if(/'Dein Monatsrückblick '/.test(all))bad.push('Alter Monatsrückblick-Hinweis ist wieder da (Entscheidung 27)');
    if(!/id="aZins"/.test(rd('js/07-more.js'))&&!/aZins/.test(rd('js/07-more.js')))bad.push('Zinsen nicht mehr anpassbar (Entscheidung 2)');
    if(!/carryAll2/.test(rd('js/02-core-state.js')))bad.push('Migration carryAll2 fehlt (Entscheidung 5)');

@@ -31,7 +31,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 22 | Flow und Gönn dir sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
 | 23 | Planänderungen: eine Liste (`S.planChg`) für Budgets, Fixkosten, Einnahmen, Rücklagen, Vermögen. Kein „Entwurf“, nur Schalter aktiv/aus. Rücklagen-Rate nicht direkt änderbar (Posten ändern, Rate folgt). | 14.12.2026 | R |
 | 24 | Sparziele haben ein eigenes Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen). „Zurücklegen“ bucht dorthin; Sinking Funds bleibt für Sonstiges. | 14.12.2026 | R |
-| 26 | Ausnahme zu 16: Screenshots vom Urban-Sports-Club-Check-in-Verlauf gehen wie der Kassenbon als Bild an die KI (Nacherfassen, `uscShot`); übernommen wird erst nach Bestätigung in der Vorschau. | 17.12.2026 | R |
+| 26 | Keine Screenshot-Nacherfassung für Urban Sports Club (am 17.12. eingebaut und auf Wunsch wieder entfernt); Besuche nur per Kurzbefehl, Siri oder Tipp. Regel 16 gilt ohne Ausnahme. | 17.12.2026 | S |
 | 27 | Der alte Penny-Hinweis „Dein Monatsrückblick“ am Monatsanfang bleibt entfernt (Eins rein, eins raus für den Urban-Sports-Club-Check); „Penny bewertet“ ersetzt ihn. | 17.12.2026 | S |
 | 25 | Es gibt keinen Jahresplaner mehr: Termin-Posten sind Sparziele mit Zieldatum (einmalig oder jährlich), Verteilen betrifft nur das Konto „Ziele“. | 14.12.2026 | R |
 
