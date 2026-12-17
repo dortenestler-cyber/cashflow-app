@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-16
+Zuletzt aktualisiert: 2026-12-17
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.59.2 (Build 687, 17.12.): Wunsch Nutzer – Heute-Chart (`hbChart`) bezieht den Plan auf das echte Monatsbudget (`calc(b).total` summiert: Budget + Übertrag + Zugänge), nicht mehr nur `S.budgets`. Test „Heute-Chart: Plan = echtes Monatsbudget“.
 Patch 1.59.1 (Build 686, 16.12.): Bug – Kontodetail-Kopf: eingeblendeter Verlaufs-Text („Dieser Monat …“, `.hbgi.hbon`) überlappte den Betrag; Kopf bekommt dann mehr Platz (`css/app.css`, v685). Test in plausi (Kontodetail-Kopf überlappt).
 Release 1.59 (Build 685, 16.12.): Penny-Bericht erscheint nach „Bericht erstellen" als Vorschau direkt in Einstellungen › Berichte › Penny-Bericht (`ANA_PREV`, Block `.anaprev`), darunter „Drucken / als PDF sichern" (`printDoc`) und „Vorschau schließen"; Änderung von Zeitraum, Konto oder Schaltern verwirft die Vorschau. Test erweitert.
 Release 1.58 (Build 684, 16.12.): Penny-Bericht (PDF) jetzt in Einstellungen › Berichte (neue Gruppe `g:berichte` mit Penny-Bericht, Finanzbericht, Dein Jahr; Seite `anaRepView`, eigener Zeitraum `ANA_R`: Monat/Quartal/Jahr/Frei, Konto, Schalter Vermögen/Ausblick/KI/alle Buchungen). Im Rückblick › Finanzbericht bleibt nur ein Link dorthin. PDF enthält jetzt Ausblick auf Ziele und „Wie kam es dazu?“ (Schalter `ANA_O.ausb`). Test „Penny-Bericht in Einstellungen › Berichte".
