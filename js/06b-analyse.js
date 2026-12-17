@@ -2,9 +2,12 @@
    Rechnet die App selbst, ohne KI. Liest nur: Archiv (MoneyControl) fließt als Zeitreihe ein, ändert aber nie Salden. */
 let ANA_ACC=null;
 function anaRows(s,e){const h=histT(),L=RX().filter(x=>x.t>=s&&x.t<e&&x.t>=h);let A=[];try{A=archIn(s,e)}catch(x){}const R=L.concat(A);return ANA_ACC?R.filter(x=>x.b==ANA_ACC):R}
+/* v688: Rückzahlungen (rfOf) mindern die Ausgabe der Ursprungsbuchung und zählen nicht zusätzlich als Einnahme */
+function anaRf(x){return x.type=='out'?S.exp.reduce((t,y)=>t+(y.rfOf==x.id?y.a:0),0):0}
+function anaRfIn(x){return x.type=='in'&&x.rfOf&&S.exp.some(y=>y.id==x.rfOf&&y.type=='out')}
 function anaMon(o){const p=period(o),R=anaRows(p.s.getTime(),p.e.getTime()),m={p,inc:0,out:0,cat:{},fix:{},n:{},has:false,arch:false};
-  R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b)))return;m.has=true;if(x.t<histT())m.arch=true;
-    if(x.type=='in')m.inc+=x.a;else if(x.type=='out'){m.out+=x.a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+x.a;m.n[c]=(m.n[c]||0)+1;if(isFixE(x))m.fix[c]=(m.fix[c]||0)+x.a}});return m}
+  R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b))||anaRfIn(x))return;m.has=true;if(x.t<histT())m.arch=true;
+    if(x.type=='in')m.inc+=x.a;else if(x.type=='out'){const a=Math.max(0,x.a-anaRf(x));m.out+=a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+a;m.n[c]=(m.n[c]||0)+1;if(isFixE(x))m.fix[c]=(m.fix[c]||0)+a}});return m}
 /* Normalwert aus bis zu 12 vollen Monaten davor (App + Archiv); n = Anzahl Monate mit Daten */
 function anaNorm(o){const M=[];for(let i=1;i<=12;i++){const m=anaMon(o-i);if(m.has&&m.out>0)M.push(m)}
   const av={},cats=new Set();M.forEach(m=>Object.keys(m.cat).forEach(c=>cats.add(c)));
@@ -12,9 +15,9 @@ function anaNorm(o){const M=[];for(let i=1;i<=12;i++){const m=anaMon(o-i);if(m.h
   const q=M.filter(m=>m.inc>0).map(m=>(m.inc-m.out)/m.inc);
   return{n:M.length,arch:M.filter(m=>m.arch).length,cat:av,inc:M.length?M.reduce((s,m)=>s+m.inc,0)/M.length:0,out:M.length?M.reduce((s,m)=>s+m.out,0)/M.length:0,q:q.length?q.reduce((s,x)=>s+x,0)/q.length:null}}
 function anaSpan(s,e){const R=anaRows(s,e),m={s,e,inc:0,out:0,tr:0,cat:{},fix:{},n:{},it:{},ini:[],fixL:{},acc:{}};
-  R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b)))return;
+  R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b))||anaRfIn(x))return;
     if(x.type=='in'){m.inc+=x.a;m.ini.push(x)}
-    else if(x.type=='out'){m.out+=x.a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+x.a;m.n[c]=(m.n[c]||0)+1;(m.it[c]=m.it[c]||[]).push(x);if(x.b)m.acc[x.b]=(m.acc[x.b]||0)+x.a;if(isFixE(x)){m.fix[c]=(m.fix[c]||0)+x.a;const k=x.n||c;m.fixL[k]=(m.fixL[k]||0)+x.a}}
+    else if(x.type=='out'){const rf=anaRf(x);if(rf>0)x=Object.assign({},x,{a:Math.max(0,x.a-rf)});m.out+=x.a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+x.a;m.n[c]=(m.n[c]||0)+1;(m.it[c]=m.it[c]||[]).push(x);if(x.b)m.acc[x.b]=(m.acc[x.b]||0)+x.a;if(isFixE(x)){m.fix[c]=(m.fix[c]||0)+x.a;const k=x.n||c;m.fixL[k]=(m.fixL[k]||0)+x.a}}
     else if(x.type=='tr')m.tr+=x.a});return m}
 function anaMonOff(t){for(let o=3;o>=-120;o--){const p=period(o);if(p.s.getTime()<=t&&t<p.e.getTime())return o}return 0}
 function anaPackSpan(s,e,label){const o0=anaMonOff(s),mo=Math.max(1,Math.round((e-s)/(30.44*864e5))),cur=anaSpan(s,e),one=mo==1&&Math.abs(period(o0).e.getTime()-e)<2*864e5,
