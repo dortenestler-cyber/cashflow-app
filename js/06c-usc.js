@@ -58,7 +58,7 @@ function uscMonthHtml(off){const U=uscGet(),C=uscCalc(off),m=uscMonth(off);if(!C
    ${list?`<div class="anas">Besuche (${uscVisits(off,false).length})</div>${list}`:''}</div>`}
 const uscOff=t=>{const d=new Date(t);return (d.getFullYear()-now.getFullYear())*12+d.getMonth()-now.getMonth()};
 let USC_M='bes';
-function uscVerlaufHtml(ms,lab){const U=uscGet(),hd=`<div class="dch"><i class="c2"></i><b>Urban Sports Club</b><span style="display:flex;gap:14px">${U.on?`<button class="link" data-set="usc">Monate</button>`:''}<button class="link" data-usc="set">Einstellungen</button></span></div>`;
+function uscVerlaufHtml(ms,lab){const U=uscGet(),hd=`<div class="dch"><i class="c2"></i><b>Urban Sports Club</b><span style="display:flex;gap:14px">${U.on&&setView!='usc'?`<button class="link" data-set="usc">Monate</button>`:''}<button class="link" data-usc="set">Einstellungen</button></span></div>`;
   if(!U.on)return `<div class="dcard">${hd}<div class="mmcard"><div class="srow" style="color:var(--muted);font-size:13px">Prüft, ob sich die Mitgliedschaft lohnt: Kosten je Besuch und je Sportart gegen Einzelkarte oder Monatskarte. Unter „Einstellungen“ einrichten.</div></div></div>`;
   const M=ms.map(m=>({o:uscOff(m.s),l:m.l,ll:m.ll})),C=M.map(m=>uscCalc(m.o)),full=C.filter((c,i)=>c&&M[i].o<0),T=(l,v)=>`<div class="dt">${l}<b>${v}</b></div>`;
   const sum=uscR2(full.reduce((a,c)=>a+c.saving,0)),vis=full.reduce((a,c)=>a+c.N,0),fee=full.reduce((a,c)=>a+c.fee,0),nF=full.length;
@@ -75,11 +75,15 @@ function uscVerlaufHtml(ms,lab){const U=uscGet(),hd=`<div class="dch"><i class="
    ${F?`<div class="dgrp">Fazit</div><div class="anaf"><i class="ana-${F.amp}"></i><div><b>${esc(F.verd)}</b><span>${F.L.map(esc).join('<br>')}</span></div></div>`:''}
    <button class="btn soft" data-usc="add" style="margin-top:12px">+ Besuch erfassen</button></div>`}
 let USC_MO=null;
-function uscView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({o:-i,ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
+/* v700: Detailseite wie Ladeübersicht – Karte über 12 Monate (Jahresverlauf), Jahre im Vergleich, Monat für Monat mit aufklappbarem Detail */
+function uscView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({o:-i,s:d.getTime(),l:d.toLocaleDateString('de-DE',{month:'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
+  while(ms.length>2&&!uscCalc(ms[0].o))ms.shift();
+  const lab=ms.map((m,i)=>({i,t:m.l})).filter((x,i)=>ms.length<=7||i%2==0||i==ms.length-1),U=uscGet();
+  const ys={};U.vis.filter(v=>!v.open).forEach(v=>{ys[String(v.d).slice(0,4)]=1});const YR=Object.keys(ys).sort().reverse().map(y=>{let sav=0,N=0,fee=0,k=0;for(let mo=0;mo<12;mo++){const o=(+y-n.getFullYear())*12+mo-n.getMonth();if(o>0)break;const c=uscCalc(o);if(c){N+=c.N;fee+=c.fee;k++;if(o<0)sav+=c.saving}}return{y,N,fee,k,sav:uscR2(sav)}}).filter(x=>x.N);
+  const yH=YR.length?`<div class="sec"><div class="sh">Jahre</div><div class="group">${YR.map(x=>`<div class="cell plain"><div class="t"><div>${x.y}</div><div class="s">${x.N} Besuche in ${x.k} ${x.k==1?'Monat':'Monaten'} · ${eur(x.fee/x.N)} je Besuch</div></div><b style="color:${x.sav>=0?'var(--accent)':'var(--bad)'}">${x.sav>=0?'+':''}${eur(x.sav)}</b></div>`).join('')}</div></div>`:'';
   const rows=ms.slice().reverse().map(m=>{const c=uscCalc(m.o);if(!c)return '';const op=USC_MO===m.o;
     return `<button class="cell" data-usc="mo:${m.o}" style="width:100%;text-align:left"><div class="t"><div>${m.ll}</div><div class="s">${c.rows.filter(r=>r.c).map(r=>esc(r.sp.n)+' '+r.c+(r.sp.lim?'/'+r.sp.lim:'')).join(' · ')} · ${eur(c.fee/c.N)} je Besuch</div></div><b style="color:${c.saving>=0?'var(--accent)':'var(--bad)'}">${c.saving>=0?'+':''}${eur(c.saving)}</b></button>${op?`<div class="cell plain" style="display:block">${uscMonthHtml(m.o)}</div>`:''}`}).join('');
-  return `${appbar({title:'Urban Sports Club',back:'setBack',noGear:true})}${uscOpenHtml()}${rows?`<div class="sec"><div class="sh">Monat für Monat</div><div class="group">${rows}</div></div><div class="note">Tippen auf einen Monat zeigt die Aufteilung des Beitrags je Sportart und die Besuche.</div>`:'<div class="note">Noch keine Besuche erfasst.</div>'}
-   <button class="btn soft" data-usc="add" style="margin-top:12px">+ Besuch erfassen</button>`}
+  return `${appbar({title:'Urban Sports Club',back:'setBack',noGear:true})}${uscVerlaufHtml(ms,lab)}${yH}${rows?`<div class="sec"><div class="sh">Monat für Monat</div><div class="group">${rows}</div></div><div class="note">Tippen auf einen Monat zeigt die Aufteilung des Beitrags je Sportart und die Besuche.</div>`:''}`}
 let USC_VIEW='W';
 /* v695: Verlauf 6 Monate – Besuche je Sportart (gestapelt) und Ersparnis je Monat (Wunsch Dodo 17.12.2026) */
 const USC_COL=['var(--accent)','var(--warn)','var(--blue)','var(--bad)'];
