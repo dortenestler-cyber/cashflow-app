@@ -78,6 +78,7 @@ async function siriNewKey(){const b=crypto.getRandomValues(new Uint8Array(24)),k
 /* Einen gesprochenen Satz ohne Rückfrage übernehmen. Liefert {ok,lab} oder {ok:false,why} */
 function siriApplyOne(txt){const v=String(txt||'').trim(),l=v.toLowerCase();if(!v)return{ok:false,why:'leer'};
   if(/^(notbremse|impuls|ich habe (gerade )?(einen )?(kauf)?impuls|hilfe,? ich will)/.test(l)){S.urgePend=Date.now();return{ok:true,lab:'Kurz warten beim Öffnen'}}
+  if(/^(training|besuch|check-?in)\b/.test(l))return uscSiri(v);
   if(isShopVoice(v)){const a=shopVoice(v);return a&&a.length?{ok:true,lab:'Einkaufsliste: '+a.join(', ')}:{ok:false,why:'Einkaufsliste nicht erkannt'}}
   if(JRX.test(l)){const j=jParse(v);S.journal=S.journal||[];S.journal.push(j);return{ok:true,lab:'Journal: '+(j.txt||'').slice(0,40)}}
   if(/^(wunsch|ich wünsche mir|wunschliste|auf die wunschliste)/.test(l)){const n0=(S.wish||[]).length,okW=vWish(l,v);if(okW&&(S.wish||[]).length>n0)return{ok:true,lab:'Wunsch: '+S.wish[0].n};$('sheetRoot').innerHTML='';return{ok:false,why:'Wunsch ohne Preis'}}
@@ -396,6 +397,14 @@ const SIRI_GUIDE=[
   'Aktion *Inhalte von URL abrufen*: Adresse von Kurzbefehl 8 einfügen. *Mehr anzeigen* › Methode *POST*, Anfragetext *JSON*, *Neues Feld* › *Text*, Schlüssel „txt“, Wert: „Beleg: “ und direkt dahinter die Variable *Text aus Bild*.',
   'Benutzen: Bon fotografieren oder Screenshot › Teilen › *An CashFlow*. CashFlow legt dir die Buchung beim Öffnen zum Bestätigen vor.',
   'PDF-Rechnungen brauchen keinen Kurzbefehl: in CashFlow unter Belege & Gewährleistung *Aus Ordner* tippen und das PDF in Dateien wählen.']],
+ ['Kurzbefehl 9 · Training (Urban Sports Club, automatisch)',[
+  'Je Studio oder Filiale eine eigene Automation: Kurzbefehle-App › Tab *Automation* › *+* › *Ankunft*.',
+  'Ort wählen (z. B. die Filiale), *Sofort ausführen* an, „Bei Ausführung benachrichtigen“ aus › Weiter › *Neuer leerer Kurzbefehl*.',
+  'Aktion *Text*: „Training Bouldern Steinbock Nürnberg“ (erst Sportart, dann Filiale; so heißt der Besuch später in der Liste).',
+  'Aktion *URL codieren* – ins Feld nur die Variable *Text*.',
+  'Zweite Aktion *Text* – Adresse von Kurzbefehl 1, *URL-codierter Text* direkt dahinter.',
+  'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion.',
+  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Ausgaben › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.']],
  ['Aufräumen',[
   'Alte Kurzbefehle mit der Aktion „In Zwischenablage kopieren“ löschen.',
   'Klappt etwas nicht: unten auf dieser Seite „Stand abrufen“ testen. Kommt ein Text, laufen Schlüssel und Funktion.']]];
@@ -406,6 +415,7 @@ const SG_BASE=n=>[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],
 const SIRI_MOCK={1:SG_BASE(1),2:SG_BASE(7),
  3:[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],['t','Text\n{3}[URL-codierter Text]',1],['o','[Text] öffnen',2]],
  4:[['w','Automation: Wenn ich mit einer Karte bezahle · Sofort ausführen'],['t','Text\nApple Pay [Händler] [Betrag] · Karte: [Karte] · [Aktuelles Datum]'],['u','URL codieren [Text]'],['t','Text\n{4}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
+ 6:[['w','Automation: Ankunft bei Steinbock Nürnberg · Sofort ausführen'],['t','Text\nTraining Bouldern Steinbock Nürnberg'],['u','URL codieren [Text]'],['t','Text\n{1}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
  5:[['w','Im Share-Sheet anzeigen · Eingabe: Bilder'],['x','Text aus [Kurzbefehl-Eingabe] extrahieren'],['g','Inhalte von {8p} abrufen\nMethode: POST · Anfragetext: JSON\ntxt: Beleg: [Text aus Bild]',3]]};
 const SG_NOTE={1:'Adresse einmal einsetzen, die blaue Marke direkt dahinter (kein Leerzeichen).',2:'Ins URL-Feld nur die Variable „Text“, keine Adresse.',3:'Ins Feld die Adresse ohne Text dahinter. Den Beleg-Text schickst du als JSON-Feld „txt“ (Methode POST).'};
 function siriMockHtml(L){const pill=v=>`<span style="display:inline-block;background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue);border-radius:7px;padding:0 7px;margin:1px 0;white-space:nowrap">${esc(v)}</span>`;
@@ -462,11 +472,18 @@ function siriHtml(){const sk=siriGet(),skk=sk?sk.k:'DEIN-SCHLUESSEL',u=siriFnUrl
      ${step(2,'„Text aus Bild extrahieren“','Aus Kurzbefehl-Eingabe.')}
      ${step(3,'„Inhalte von URL abrufen“','Adresse oben einfügen. „Mehr anzeigen“ › Methode POST, Anfragetext JSON, neues Feld „Text“, Schlüssel txt, Wert: „Beleg: “ + Variable „Text aus Bild“.')}${siriMockHtml(SIRI_MOCK[5])}</div>
      <div class="note">Bon fotografieren oder Bestellbestätigung als Screenshot › Teilen › „An CashFlow“. CashFlow sucht Summe, Händler und Datum und legt dir die Buchung beim Öffnen zum Bestätigen vor. Screenshots aus der Lade-App mit kWh erkennt CashFlow als einzelne Ladungen und bietet dir die Sammelabrechnung an. PDF-Rechnungen ohne Kurzbefehl unter Belege &amp; Gewährleistung › „Aus Ordner“. Braucht die Funktion „push“ ab v8 (Einstellungen › Supabase-Einrichtung).</div></div>`],
+['9','dumbbell','Training (Urban Sports Club)','Besuch automatisch bei Ankunft erfassen',`<div class="sec"><div class="sh">Kurzbefehl 9 · Training (Ort-Automation)</div><div class="group">${cp('siT',u+'?op=siri&k='+encodeURIComponent(skk)+'&txt=')}</div><div class="mmcard">
+     ${step(1,'Kurzbefehle › Automation › + › Ankunft','Ort der Filiale wählen, „Sofort ausführen“ an, „Bei Ausführung benachrichtigen“ aus. Pro Studio oder Filiale eine eigene Automation.')}
+     ${step(2,'„Text“','Training Bouldern Steinbock Nürnberg (Sportart, dann Filiale).')}
+     ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2.')}
+     ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, direkt dahinter „URL-codierter Text“. (Die Adresse ist dieselbe wie bei Kurzbefehl 1.)')}
+     ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen.')}${siriMockHtml(SIRI_MOCK[6])}</div>
+     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Ausgaben › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div></div>`],
 ['cal','calendar','Kalender-Abo','Abbuchungen im iPhone-Kalender',`<div class="sec"><div class="sh">Kalender-Abo</div><div class="group">${cp('siC',u+'?op=siri&k='+encodeURIComponent(skk)+'&m=ics')}</div><div class="mmcard">
      ${step(1,'iPhone-Einstellungen › Apps › Kalender › Kalenderaccounts','„Account hinzufügen“ › „Andere“ › „Kalenderabo hinzufügen“.')}
      ${step(2,'Adresse oben einfügen','Abbuchungen ab 20 €, Einnahmen, geplante Buchungen, Kündigungsfristen und Wunsch-Wartezeiten der nächsten 60 Tage erscheinen als ganztägige Termine. Aktualisiert sich alle paar Stunden.')}</div>
      <div class="note">Beträge stehen nur drin, wenn unter Mitteilungen „Beträge in Mitteilungen“ an ist.</div></div>`]];
-    const ord=['1','7','3','4','8','cal'],L=ord.map(k=>SC.find(x=>x[0]==k)).filter(Boolean),cur=SC.find(x=>x[0]==siriSel);
+    const ord=['1','7','3','4','9','8','cal'],L=ord.map(k=>SC.find(x=>x[0]==k)).filter(Boolean),cur=SC.find(x=>x[0]==siriSel);
     if(cur)return `<button class="link" data-sisel="" style="padding:4px 0 12px">‹ Alle Kurzbefehle</button>${cur[4]}`;
     return L.length?`<div class="sec"><div class="sh">Kurzbefehle</div><div class="group">${L.map(([k,ic,n,sub])=>`<button class="cell" data-sisel="${k}"><div class="ico" style="background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)">${I(ic,18)}</div><div class="t"><div>${/^\d$/.test(k)?k+' · ':''}${n}</div><div class="s">${sub}</div></div><span class="chev">›</span></button>`).join('')}</div><div class="note">Reihenfolge: zuerst 1, 7 und 4, den Rest bei Bedarf.</div></div>`:''})()}
    ${sk&&!siriSel?`   <div class="sec"><div class="sh">Testen</div><div class="group"><button class="cell plain" id="siTst" style="color:var(--blue)">Stand abrufen, wie Siri ihn vorliest</button><button class="cell plain" id="siPull" style="color:var(--blue)">Siri-Ablage jetzt abholen</button></div><div class="note" id="siOut"></div></div>`:''}
