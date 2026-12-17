@@ -219,6 +219,14 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     S.planDist={on:true,mode:'eur',rows:[{t:T[0],a:100}],from:pkey(period(2)),to:pkey(period(2))};const C=ausModel(true);if(Math.abs(C.L[2].dsum-100)>.01||C.L[3].dsum)o.push('nur ein Monat / Betrag');
     if(ausModel(false).L[12].E!=B.L[12].E)o.push('ohne Änderungen nicht neutral');
     S.rec=OR;if(OD)S.planDist=OD;else delete S.planDist;return o.join('; ')})()`);
+  /* v690: „bis“ bei „später“ begrenzt die Änderung, danach gilt wieder der aktuelle Betrag (kein Ende-Eintrag mit 0) */
+  await REG('Später + bis: danach wieder aktueller Betrag (v690)','2026-12-10T12:00',`(()=>{const o=[],pa=pufAcc(),OR=S.rec.slice(),OC=S.planChg;S.planChg=[];S.rec.push({id:'zz4',type:'in',b:pa.n,c:'',a:3200,n:'Testgehalt',day:1,every:1,start:'2026-01-01'});
+    tab='wish';wishV='Zukunft';zukV='Chg';cxO=2;render();const ch=(sel,v)=>{const e=document.querySelector(sel);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
+    ch('[data-cxe="r:zz4"]','2');ch('[data-cxa="r:zz4"]','4590');
+    if((S.planChg||[]).some(c=>c.end))o.push('Ende-Eintrag trotz später');const c=(S.planChg||[]).find(c=>c.t=='zz4');if(!c||c.a!==4590||!c.to)o.push('keine begrenzte Änderung');
+    else{if(Math.abs(recA(pcRec('zz4'),period(2))-4590)>.005)o.push('Monat 2 nicht 4590');if(Math.abs(recA(pcRec('zz4'),period(3))-3200)>.005)o.push('Monat 3 nicht wieder 3200: '+recA(pcRec('zz4'),period(3)))}
+    S.planChg=[];render();ch('[data-cxa="r:zz4"]','4590');ch('[data-cxe="r:zz4"]','2');const d=(S.planChg||[]).find(c=>c.t=='zz4'&&!c.end);if((S.planChg||[]).some(c=>c.end)||!d||!d.to)o.push('bis nach später ändert nicht die Änderung');
+    cxO=0;S.rec=OR;S.planChg=OC;return o.join('; ')})()`);
   await REG('Simulator entfernt','2026-12-10T12:00',`(()=>{const o=[];if(typeof simHtml!='undefined'||typeof bindSim!='undefined'||typeof SIM!='undefined')o.push('Simulator-Reste');tab='wish';wishV='Zukunft';zukV='Sim';render();if(zukV!='Aus')o.push('zukV Sim nicht umgeleitet');setView='budgets';tab='more';render();if($('toSim')){$('toSim').click();if(tab!='wish'||zukV!='Aus')o.push('toSim führt nicht zum Ausblick')}return o.join('; ')})()`);
   await REG('Budget-Restübertrag','2026-12-02T09:00',`(()=>{const o=[];S.since=period(-1).s.getTime();S.carryAll1=false;S.accts.forEach(a=>{if(a.kind=='budget')a.rest='umbuchen'});ensureFlags();S.accts.filter(a=>a.kind=='budget'&&!isStock(a.n)&&a.rolle!='vermoegen').forEach(a=>{if(!isCarry(a))o.push(a.n+' überträgt nicht');const c=calc(a.n,0),v=calc(a.n,-1);if(Math.abs((c.carry||0)-v.rest)>0.005)o.push(a.n+': Übertrag '+c.carry+' statt '+v.rest)});return o.join('; ')})()`);
   /* v646: alle Budgets übertragen den Rest (Migration carryAll2); Korrektur vom 01.10. fließt in den Dezember-Bestand */
