@@ -1,4 +1,4 @@
-/* ---------- Urban Sports Club: lohnt sich die Mitgliedschaft? (v691) ----------
+/* ---------- Urban Sports Club: lohnt sich die Mitgliedschaft? (v692) ----------
    S.usc = {on,fee,sp:[{id,n,kw,lim,single,month}],vis:[{id,d,sp,st,open?}]}.
    Besuche sind keine Buchungen (nicht in cls()/planned()), liegen nur lokal. Nutzer pflegt Beitrag, Limits, Einzel-/Monatspreis selbst. */
 const USC_DEF=()=>({on:false,fee:59,sp:[{id:'s1',n:'Bouldern',kw:'bouldern, boulder, steinbock',lim:8,single:14.9,month:75},{id:'s2',n:'Fitness',kw:'fitness, fair fitness',lim:31,single:0,month:12.99}],vis:[]});
