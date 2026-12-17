@@ -102,6 +102,17 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const rest=anaPack(-2);if(rest.flags.some(x=>x.k=='cat'&&x.c=='PlausiRest'))o.push('normaler Monat darf keine Auffälligkeit haben');
     if(!/Penny bewertet/.test(anaCardHtml(-1)))o.push('Karte fehlt');
     if(before!==JSON.stringify([calc(b).rest,calc(b,-1).rest,S.exp.length]))o.push('Analyse hat Salden oder Buchungen verändert');return o.join('; ')})()`);
+  /* v691: Urban Sports Club – Kosten je Sportart, Limits, Siri-Besuch (Besuche sind keine Buchungen) */
+  await REG('Urban Sports Club: Wert, Anteile, Limit, Siri-Besuch (v691)','2026-12-17T10:00',`(()=>{const o=[],U=uscGet(),b4=[calc(BUDG[0]).rest,S.exp.length],add=(sp,n)=>{for(let i=0;i<n;i++)U.vis.push({id:uid(),d:'2026-12-'+String(i%28+1).padStart(2,'0'),sp,st:'T'+i})},ck=(l,a,e)=>{if(Math.abs(a-e)>0.005)o.push(l+' '+a+' statt '+e)};
+    add('s1',6);add('s2',9);let C=uscCalc(0);ck('Wert',C.V,87.99);ck('Ersparnis',C.saving,28.99);ck('Anteil Bouldern',C.rows[0].share,50.29);ck('je Besuch Bouldern',C.rows[0].pvW,8.38);ck('Anteil Fitness',C.rows[1].share,8.71);ck('nach Besuchen',C.rows[0].pvB,3.93);
+    U.vis=[];add('s1',3);add('s2',1);C=uscCalc(0);ck('3 Besuche Wert',C.V,57.69);if(C.saving>=0)o.push('3 Besuche dürfen sich nicht lohnen');
+    U.vis=[];add('s1',4);add('s2',1);C=uscCalc(0);ck('4 Besuche Wert',C.V,72.59);if(C.saving<=0)o.push('4 Besuche müssen sich lohnen');
+    U.vis=[];add('s1',10);add('s2',1);C=uscCalc(0);ck('Limit 8: Wert gedeckelt',C.V,87.99);if(C.rows[0].extra!=2)o.push('Zusatzbesuche');if(!C.tips.some(t=>/teurer/.test(t)))o.push('Hinweis über dem Limit fehlt');
+    U.vis=[];if(uscCalc(0))o.push('ohne Besuche keine Rechnung');
+    const r=siriApplyOne('Training Bouldern Steinbock Nürnberg');if(!r.ok||U.vis.length!=1||!U.vis[0].open||U.vis[0].st!='Steinbock Nürnberg'||U.vis[0].sp!='s1')o.push('Siri-Besuch: '+JSON.stringify(U.vis));
+    siriApplyOne('Training Bouldern Steinbock Nürnberg');if(U.vis.length!=1)o.push('Doppelter Besuch am Tag/Studio zählt zweimal');if(uscCalc(0))o.push('offener Besuch darf nicht zählen');
+    U.on=true;if(!/Urban Sports Club/.test(uscCardHtml(0)))o.push('Karte fehlt');
+    if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
     [-2,-3,-4,-5,-6,-7].forEach(v=>{mk(v,50);S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(v).s.getTime()+864e5})});mk(-1,150,'plzx');S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5});S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
     if(!anaPack(-1).flags.some(x=>x.k=='cat'&&x.c=='PlausiElek'))o.push('ohne Rückzahlung muss Auffälligkeit da sein');
