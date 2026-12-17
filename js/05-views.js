@@ -633,7 +633,7 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
    <div class="kpis"><div class="kpi">Summe<b>${eur0(sum)}</b></div><div class="kpi">Ø / Monat<b>${eur0(avg)}</b></div><div class="kpi">Buchungen<b>${L.length}</b></div><div class="kpi">Vorperiode<b class="${prev&&sum>prev?'out':prev?'in':''}"${prev?'':' style="font-size:13px;color:var(--muted)"'}>${prev?(sum>=prev?'+':'−')+Math.abs(Math.round((sum/prev-1)*100))+' %':'zu wenig Daten'}</b></div></div>
    <div class="sec"><div class="sh">${esc(D.c||(q?'„'+D.q+'“':'Alle Ausgaben'))} pro Monat</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,flat:true,h:170,tipLab:i=>ms[i].ll,tipName:''})}</div></div></div>
    ${top.length?`<div class="dcard"><div class="dch"><i class="c2"></i><b>Wofür genau</b><span>${L.length} Buchungen</span></div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)} <small style="color:var(--muted);font-weight:400;font-size:12px">· ${sum?Math.round(v.v/sum*100):0} %</small></b></div><div class="bar" style="height:6px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
-   ${chHtml}`}
+   ${chHtml}${uscVerlaufHtml(ms,lab)}`}
 const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Ausg','Ausgaben',[['Monat','Ausgaben']]],['Trends','Verlauf',[['Verlauf','Verlauf']]]];
 const repGrp=v=>(REPG.find(g=>g[2].some(x=>x[0]==v))||REPG[0])[0];
 function repSub(){const g=REPG.find(x=>x[0]==repGrp(repV));return g&&g[2].length>1?`<div class="seg subseg" id="repV">${g[2].map(([v,l])=>`<button class="${repV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`:''}
@@ -674,7 +674,7 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const insDay=vMx>=0&&v[vMx]>0?'Teuerster Tag: '+dLab(vMx)+' mit '+eur0(v[vMx])+(nOv?' · an '+nOv+' '+(nOv==1?'Tag':'Tagen')+' über dem Tagesbudget':''):'';
     const insCat=(()=>{const t=parts[0];if(!t||!tot)return '';const pp=period(off-1),pv=RX().filter(e=>inP(e,pp)&&!isPlan(e)&&e.type=='out'&&e.b==t.b&&e.c==t.c&&kOk(e,kf)).reduce((a,e)=>a+e.a,0),d=pv>0?Math.round((t.v/pv-1)*100):null;return esc(t.c)+' ist der größte Posten: '+pc(t.v/tot)+' der Ausgaben'+(d==null||off==0?'':' · '+(d>0?'+':'')+d+' % zum Vormonat')})();
     const insl=t=>t?`<div class="insl">${t}</div>`:'';
-    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off)+uscCardHtml(off):''}
+    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off):''}
     <div class="sec"><div class="sh">Ausgabenkurve${kf!='Alle'?' · '+kf:''}</div>${insl(insCurve)}${cumChart(bs,off,col,kf)}</div>
     <div class="mmsum1"><span>Einmalig <b>${eur0(bs===bs0?tU-tR:usedSum(bs0,off,'Einmalig'))}</b></span><span>Wiederkehrend <b>${eur0(tR)}</b></span><span>${repB=='Alle'||!isK(repB)?'Budget':'Fix geplant'} <b>${eur0(repB=='Alle'||!isK(repB)?budOf(bs0):recPlan(bs,off))}</b></span></div>
     ${repB=='Alle'?noteOnce('repAlle','Nur deine Monatsbudgets. Fixkosten vom Eingangskonto und Sinking Funds (Bestand) zählen hier nicht mit. Wähle oben ein Konto, um sie zu sehen.'):''}
