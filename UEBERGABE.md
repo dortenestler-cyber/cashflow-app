@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.61.6 (Build 698, 17.12.): Wunsch Nutzer – USC-Karte: Fazit über den Verlauf (`uscFazit`, volle Monate der letzten 6, laufender Monat zählt nicht): Ersparnis gesamt/Ø, Monate mit Plus, Ø Besuche je Sportart, schwächster Monat, Tendenz, Urteil grün/gelb/rot. Ersetzt die Zeile „Letzte 3 Monate“. Test im USC-Block.
 Patch 1.61.5 (Build 697, 17.12.): Wunsch Nutzer – USC-Einstellungen: Sportarten hinzufügen, umbenennen, entfernen (nur ohne Besuche), je Sportart Filialen; Sheet arbeitet mit Entwurf und speichert erst bei „Fertig“. Test im USC-Block.
 Patch 1.61.4 (Build 696, 17.12.): Wunsch Nutzer – USC „Besuch erfassen“: Filiale als Dropdown (`uscStudios`: in Einstellungen angelegte `sp.st` + besuchte), „Neue Filiale …“ blendet Feld ein und merkt sie in `sp.st`; Einstellungen haben je Sportart „Filialen (Komma)“. Test im USC-Block.
 Patch 1.61.3 (Build 695, 17.12.): Wunsch Nutzer – Urban-Sports-Club-Karte mit Charts (`uscChartsHtml`): Besuche je Monat gestapelt nach Sportart und Ersparnis je Monat (± um 0), jeweils 6 Monate bis zum gewählten Monat. Test im USC-Block.

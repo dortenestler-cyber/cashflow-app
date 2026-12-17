@@ -22,6 +22,18 @@ function uscCalc(off){const U=uscGet(),vs=uscVisits(off,false);if(!vs.length)ret
   rows.forEach(r=>{if(r.c>0&&r.sp.lim>0&&r.c<r.sp.lim&&!r.sp.single&&r.sp.month>0&&rows.every(x=>x===r||!x.c))tips.push(`Nur ${r.sp.n}: direkt kostet es ${eur(r.sp.month)}, im Club ${eur(fee)}.`)});
   return{rows,V,N,fee,saving,tips,label:uscMonth(off).label}}
 function uscAltTxt(r){const sp=r.sp;if(sp.single>0&&(!(sp.month>0)||sp.single*r.n<=sp.month))return r.n+' × '+eur(sp.single);return (sp.single>0?'Monatskarte ':'Direktvertrag ')+eur(sp.month)+(sp.single>0?' ('+r.n+' × '+eur(sp.single)+' = '+eur(sp.single*r.n)+')':'')}
+/* v698: Fazit über den Verlauf (6 Monate bis off, laufender Monat zählt nicht mit) – reine Rechnung, kein KI-Aufruf */
+function uscFazit(off){const U=uscGet(),M=[];for(let o=off-5;o<=off;o++){if(o==0)continue;const C=uscCalc(o);if(C)M.push({o,C,lab:new Date(now.getFullYear(),now.getMonth()+o,1).toLocaleDateString('de-DE',{month:'long'})})}
+  if(!M.length)return null;const n=M.length,sum=uscR2(M.reduce((a,m)=>a+m.C.saving,0)),win=M.filter(m=>m.C.saving>=0).length,avg=uscR2(sum/n),L=[];
+  L.push(`Über ${n} ${n==1?'Monat':'Monate'}: Ersparnis ${sum>=0?'+':'−'}${eur(Math.abs(sum))} (Ø ${avg>=0?'+':'−'}${eur(Math.abs(avg))} im Monat). In ${win} von ${n} Monaten hat sich der Club gelohnt.`);
+  const per=U.sp.map((sp,j)=>({sp,a:Math.round(M.reduce((a,m)=>a+((m.C.rows[j]||{}).c||0),0)/n*10)/10})).filter(x=>x.a>0);
+  if(per.length)L.push('Im Schnitt '+per.map(x=>`${x.sp.n} ${String(x.a).replace('.',',')}${x.sp.lim>0?' von '+x.sp.lim:''}`).join(', ')+' Besuche im Monat.');
+  const worst=M.reduce((a,m)=>m.C.saving<a.C.saving?m:a,M[0]),best=M.reduce((a,m)=>m.C.saving>a.C.saving?m:a,M[0]);
+  if(n>1&&worst.C.saving<0){const r=worst.C.rows.filter(x=>x.c).map(x=>x.sp.n+' '+x.c).join(', ');L.push(`Schwächster Monat: ${worst.lab} (${eur(worst.C.saving)}, ${r||'kaum Besuche'}).`)}
+  if(n>=4){const h=Math.floor(n/2),t=a=>a.reduce((x,m)=>x+m.C.N,0)/a.length,a1=t(M.slice(0,h)),a2=t(M.slice(-h));if(Math.abs(a2-a1)>=1)L.push(`Tendenz: ${a2>a1?'mehr':'weniger'} Besuche als in den Monaten davor (Ø ${String(Math.round(a1*10)/10).replace('.',',')} → ${String(Math.round(a2*10)/10).replace('.',',')}).`)}
+  const amp=sum>=0&&win>=n/2?'g':sum>=0?'y':'r',verd=amp=='g'?'Behalten: Der Club rechnet sich.':amp=='y'?'Knapp: Insgesamt im Plus, aber in mehreren Monaten nicht. Regelmäßiger hingehen oder Stufe prüfen.':'Lohnt sich derzeit nicht. Kündigung oder eine kleinere Stufe prüfen.';
+  if(off==0)L.push('Der laufende Monat zählt erst am Monatsende mit.');
+  return{amp,verd,L,sum,win,n}}
 function uscSaving3(){let s=0,n=0;for(let o=-1;o>=-3;o--){const c=uscCalc(o);if(c){s+=c.saving;n++}}return n?{s:uscR2(s),n}:null}
 function uscDup(id,d,st){return uscGet().vis.some(v=>v.sp==id&&v.d==d&&String(v.st||'').toLowerCase()==String(st||'').toLowerCase())}
 function uscAdd(spId,st,d,open){if(uscDup(spId,d,st))return false;uscGet().vis.push({id:uid(),d,sp:spId,st:String(st||'').trim(),...(open?{open:true}:{})});return true}
@@ -48,7 +60,7 @@ function uscCardHtml(off){const U=uscGet();
    <div class="anas">Wert der Besuche ${eur(C.V)} · Ersparnis <strong>${C.saving>=0?'+':''}${eur(C.saving)}</strong></div>
    ${C.tips.length?`<div class="anas">Penny</div>${C.tips.map(t=>`<div class="anaf"><i class="ana-y"></i><div><span>${esc(t)}</span></div></div>`).join('')}`:''}
    ${uscChartsHtml(off)}
-   ${S3?`<div class="anas">Letzte ${S3.n} Monate: Ersparnis ${S3.s>=0?'+':''}${eur(S3.s)}</div>`:''}${opH}${list?`<details style="margin-top:8px"><summary class="anas" style="cursor:pointer">Besuche im Monat (${uscVisits(off,false).length})</summary>${list}</details>`:''}
+   ${(()=>{const F=uscFazit(off);return F?`<div class="anas">Fazit</div><div class="anaf"><i class="ana-${F.amp}"></i><div><b>${esc(F.verd)}</b><span>${F.L.map(esc).join('<br>')}</span></div></div>`:S3?`<div class="anas">Letzte ${S3.n} Monate: Ersparnis ${S3.s>=0?'+':''}${eur(S3.s)}</div>`:''})()}${opH}${list?`<details style="margin-top:8px"><summary class="anas" style="cursor:pointer">Besuche im Monat (${uscVisits(off,false).length})</summary>${list}</details>`:''}
    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn soft" data-usc="add">+ Besuch</button><button class="btn soft" data-usc="set">Einstellungen</button></div>
    <div class="anap">Besuchslimit und Preise stehen unter Einstellungen. Alle Daten bleiben auf dem Gerät.</div></div></div>`}
 let USC_VIEW='W';
