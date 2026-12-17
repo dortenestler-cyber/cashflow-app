@@ -674,7 +674,7 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const insDay=vMx>=0&&v[vMx]>0?'Teuerster Tag: '+dLab(vMx)+' mit '+eur0(v[vMx])+(nOv?' · an '+nOv+' '+(nOv==1?'Tag':'Tagen')+' über dem Tagesbudget':''):'';
     const insCat=(()=>{const t=parts[0];if(!t||!tot)return '';const pp=period(off-1),pv=RX().filter(e=>inP(e,pp)&&!isPlan(e)&&e.type=='out'&&e.b==t.b&&e.c==t.c&&kOk(e,kf)).reduce((a,e)=>a+e.a,0),d=pv>0?Math.round((t.v/pv-1)*100):null;return esc(t.c)+' ist der größte Posten: '+pc(t.v/tot)+' der Ausgaben'+(d==null||off==0?'':' · '+(d>0?'+':'')+d+' % zum Vormonat')})();
     const insl=t=>t?`<div class="insl">${t}</div>`:'';
-    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off):''}
+    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off)+uscCardHtml(off):''}
     <div class="sec"><div class="sh">Ausgabenkurve${kf!='Alle'?' · '+kf:''}</div>${insl(insCurve)}${cumChart(bs,off,col,kf)}</div>
     <div class="mmsum1"><span>Einmalig <b>${eur0(bs===bs0?tU-tR:usedSum(bs0,off,'Einmalig'))}</b></span><span>Wiederkehrend <b>${eur0(tR)}</b></span><span>${repB=='Alle'||!isK(repB)?'Budget':'Fix geplant'} <b>${eur0(repB=='Alle'||!isK(repB)?budOf(bs0):recPlan(bs,off))}</b></span></div>
     ${repB=='Alle'?noteOnce('repAlle','Nur deine Monatsbudgets. Fixkosten vom Eingangskonto und Sinking Funds (Bestand) zählen hier nicht mit. Wähle oben ein Konto, um sie zu sehen.'):''}
