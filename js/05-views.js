@@ -403,7 +403,7 @@ function kindLim(bs,o,kf){const b=budOf(bs),rp=recPlan(bs,o),hasB=bs.some(x=>!is
 const usedSum=(bs,o,kf)=>{const p=period(o);return RX().reduce((s,e)=>s+(inP(e,p)&&!isPlan(e)?used(e,bs,kf):0),0)};
 const budOf=bs=>bs.reduce((s,b)=>s+(S.budgets[b]||0),0);
 const budNow=(bs,o=0)=>o==0?bs.reduce((s,b)=>s+(typeof fundWait=='function'&&fundWait(period(0),b)?Math.max(calc(b).total,0):(S.budgets[b]||0)),0):budOf(bs);
-function hbChart(bs){const{p,v}=dayVals(bs,0),lim=budNow(bs)||0,n=p.len,W=330,H=130,pt=16,pb=20,k=Math.min(p.idx,n);let c=0;const cum=v.map(x=>c+=x).slice(0,k),sp=cum.length?cum[cum.length-1]:0,mx=Math.max(lim,...cum,1),X=i=>i/(n-1)*W,Y=x=>H-pb-x/mx*(H-pb-pt);
+function hbChart(bs){const{p,v}=dayVals(bs,0),lim=Math.max(bs.reduce((q,b)=>q+calc(b).total,0),0),/* v687: echtes Monatsbudget inkl. Übertrag, Zugängen */ n=p.len,W=330,H=130,pt=16,pb=20,k=Math.min(p.idx,n);let c=0;const cum=v.map(x=>c+=x).slice(0,k),sp=cum.length?cum[cum.length-1]:0,mx=Math.max(lim,...cum,1),X=i=>i/(n-1)*W,Y=x=>H-pb-x/mx*(H-pb-pt);
   const d=cum.length?'M0 '+Y(0)+' L'+cum.map((x,i)=>X(i).toFixed(1)+' '+Y(x).toFixed(1)).join(' L'):'',lx=X(Math.max(k-1,0)),ly=Y(sp),pl=lim*k/n,df=Math.round(sp-pl),f=x=>`${x.getDate()}.${x.getMonth()+1}.`;
   hbChart.d={cum,n,W,s:p.s,Y,H,pt,pb};
   return `<div class="hb-ch" id="hbCh"><svg viewBox="-4 0 ${W+8} ${H}" width="100%" role="img" aria-label="Ausgaben im Monatsverlauf: ${eur0(sp)} ausgegeben, Plan bis heute ${eur0(pl)}">
