@@ -357,7 +357,7 @@ function tcInit(){if(window.__tc)return;window.__tc=1;
       if(again&&f==null){window.__gOpen=null;window.__tcBar=null;tcHide();return}
       tcHide();const k=gg.querySelector('.gmk');if(k){const a=Math.PI*(d-.5)/g.len,r1=60,r2=96;k.setAttribute('x1',(100+r1*Math.cos(a)).toFixed(1));k.setAttribute('y1',(92-r1*Math.sin(a)).toFixed(1));k.setAttribute('x2',(100+r2*Math.cos(a)).toFixed(1));k.setAttribute('y2',(92-r2*Math.sin(a)).toFixed(1));k.style.display=''}
       const br=gg.getBoundingClientRect();tcPlace(gTip(g,d),br.left+br.width/2,br.top+4,br.bottom);tcCur=gg;window.__gOpen=gg;window.__tcBar=gg;return}
-    const d=e.target.closest&&e.target.closest('[data-tip]:not(.bar)');if(d&&d.closest('svg,.ana-wd')){tcHide();tcPlace(d.dataset.tip,e.clientX,e.clientY);tcCur=d;return}
+    const d=e.target.closest&&e.target.closest('[data-tip]:not(.bar)');if(d&&d.closest('svg,.ana-wd,.anach,.sf-dots')){tcHide();tcPlace(d.dataset.tip,e.clientX,e.clientY);tcCur=d;return}
     const b=hit(e.clientX,e.clientY);if(b){const r=b.getBoundingClientRect();tcHide();tcPlace(barTip(b),Math.max(r.left,Math.min(r.right,e.clientX)),r.top);tcCur=b;window.__tcBar=b;return}tcHide()},true);
   document.addEventListener('click',e=>{if(window.__tcBar&&(window.__tcBar.classList.contains('gg')?e.target.closest&&e.target.closest('svg.gg'):hit(e.clientX,e.clientY))){e.stopPropagation();e.preventDefault()}window.__tcBar=null},true);
   document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.tc');if(t&&(tcDrag||e.pointerType=='mouse'))tcShow(t,e.clientX,e.clientY);else if(e.pointerType=='mouse'&&tcCur&&tcCur.classList&&tcCur.classList.contains('tc')&&!tcDrag)tcHide()},{passive:true});
