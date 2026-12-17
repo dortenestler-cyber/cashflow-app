@@ -77,6 +77,7 @@ function bind(){try{repTidy()}catch(e){}{const main=!setView&&!curB;if(main){bin
   document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{off=+b.dataset.mo;listV='Täglich';render();scrollTo(0,0)});
   document.querySelectorAll('#repB button').forEach(b=>b.onclick=()=>{repB=b.dataset.f;render()});
   document.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>{const[x,c,t]=b.dataset.dc.split('|');drill={k:'cat',b:x,c,type:t||'out'};yOff=period(off).m.getFullYear()-period(0).m.getFullYear();render();scrollTo(0,0)});
+  document.querySelectorAll('[data-yy]').forEach(b=>b.onclick=()=>{yOff=+b.dataset.yy-period(0).m.getFullYear();render();scrollTo(0,0)});
   document.querySelectorAll('[data-dsub]').forEach(b=>b.onclick=()=>{drill=Object.assign({},drill,{sc:b.dataset.dsub});render();scrollTo(0,0)});
   on('toYear',()=>{drill={k:'year'};yOff=period(off).m.getFullYear()-period(0).m.getFullYear();render();scrollTo(0,0)});
   on('drBack',()=>{if(drill&&drill.sc){drill=Object.assign({},drill);delete drill.sc}else{drill=null;if(repV=='Jahr')repV='Monat'}render()});
