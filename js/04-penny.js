@@ -93,7 +93,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   {const R=S.exp.filter(e=>e.due&&isPlan(e)&&hasDoc(e)&&artOf(e)=='rech'&&ymdD(e.due)-Date.now()<=3*864e5);if(R.length)t.push({sev:'info',sv:'docs',ttl:R.length>1?R.length+' Rechnungen bald fällig':'Rechnung bald fällig',txt:R.map(e=>`${esc(e.n||e.c||'Rechnung')} ${eur(e.a)} am ${dTT(e.due)}`).join(', ')})}
   samTips(t);try{vmTips(t)}catch(e){}try{rlTips(t)}catch(e){}
   ctrSoon(30).forEach(x=>{const dl=x.dl,dd=x.d.toLocaleDateString('de-DE');if(x.k=='frist'&&dl>0)t.push({sev:'warn',act:'ctr',cid:x.c.id,ttl:`Kündigungsfrist ${x.n}`,txt:`Noch ${dl} Tage bis ${dd}. Willst du verlängern?`});else if(x.k!='frist'&&x.c)t.push({sev:'info',act:'ctr',cid:x.c.id,ttl:`${x.n} endet am ${dd}`,txt:x.k=='cancel'?'Gekündigt. Danach wandert er ins Archiv.':'Läuft aus. Verlängern oder auslaufen lassen?'})});
-  if(P.idx<=5){const R=reviewData(-1);if(R.bs.some(x=>x.c.used>0))t.push({sev:'info',act:'review',ttl:'Dein Monatsrückblick '+period(-1).label,txt:`${R.good.length} Dinge liefen gut${R.bad.length?', '+R.bad.length+' nicht so gut':''}. Schau ihn dir an.`})}
+  /* v693: alter Hinweis „Dein Monatsrückblick“ entfernt (Eins rein, eins raus für den Urban-Sports-Club-Check, Dodo 17.12.2026) */
   if(CANFILE&&S.exp.length&&(!S.lastBak||Date.now()-S.lastBak>7*864e5))t.push({sev:'info',act:'bak',ttl:'Zeit für eine Sicherung',txt:S.lastBak?'Deine letzte Sicherung ist über eine Woche alt.':'Du hast noch nie eine Sicherung gespeichert. Leg sie in iCloud Drive ab.'});
   if(pufAcc()){const P0=period(0),ko=S.exp.filter(e=>inP(e,P0)&&!isPlan(e)&&e.b==pufAcc().n&&e.type=='out'&&!isRecE(e)&&KONSUM.some(k=>(e.c||'').includes(k)));if(ko.length)t.push({sev:'warn',ttl:`Konsum aus ${pufAcc().n}`,txt:`${ko.length} einmalige Konsum-Ausgabe${ko.length>1?'n':''} (${eur(ko.reduce((s,e)=>s+e.a,0))}) liefen übers Eingangskonto statt über Gönn dir. Das schmälert deinen Puffer.`})}
   if(syOn()&&!S.rkAt)t.push({sev:'warn',act:'rk',ttl:'Notfall-Schlüssel fehlt',txt:'Vergisst du das Sync-Passwort, sind deine Online-Daten nicht mehr lesbar. Ein Notfall-Schlüssel und eine automatische Monats-Sicherung verhindern das.'});
@@ -105,7 +105,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='692 (17.12.)';
+const APP_VER='693 (17.12.)';
 const REL='1.61',REL_B=692;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
