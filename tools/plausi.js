@@ -100,6 +100,11 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     const rest=anaPack(-2);if(rest.flags.some(x=>x.k=='cat'&&x.c=='PlausiRest'))o.push('normaler Monat darf keine Auffälligkeit haben');
     if(!/Penny bewertet/.test(anaCardHtml(-1)))o.push('Karte fehlt');
     if(before!==JSON.stringify([calc(b).rest,calc(b,-1).rest,S.exp.length]))o.push('Analyse hat Salden oder Buchungen verändert');return o.join('; ')})()`);
+  await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
+    [-2,-3,-4,-5,-6,-7].forEach(v=>{mk(v,50);S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(v).s.getTime()+864e5})});mk(-1,150,'plzx');S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5});S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
+    if(!anaPack(-1).flags.some(x=>x.k=='cat'&&x.c=='PlausiElek'))o.push('ohne Rückzahlung muss Auffälligkeit da sein');
+    S.exp.push({id:uid(),type:'in',b,c:'Erstattung',a:100,n:'Rückzahlung',t:period(-1).s.getTime()+5*864e5,rfOf:'plzx'});if(typeof RX.v!='undefined')RX.v=null;if(typeof DV!='undefined')DV++;
+    const A=anaPack(-1);if(A.flags.some(x=>x.k=='cat'&&x.c=='PlausiElek'))o.push('zurückgezahlte 100 € zählen noch als Ausgabe');if(Math.abs(A.inc-3000)>.01)o.push('Rückzahlung darf nicht zusätzlich Einnahme sein: '+A.inc);return o.join('; ')})()`);
   await REG('Penny Auswertung: Zahlenprüfung, PDF, Cache','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x));S.hist='2020-01-01';
     S.exp.push({id:uid(),type:'out',b,c:'PlausiX',a:120,n:'Alpha Lokal',t:period(-1).s.getTime()+3*864e5},{id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:2000,n:'Gehalt',t:period(-1).s.getTime()+864e5});
     const P=period(-1),A=anaPackSpan(P.s.getTime(),P.e.getTime(),P.label),before=JSON.stringify([calc(b).rest,S.exp.length]),d={x:{summe:120,vorperiode:80}};
