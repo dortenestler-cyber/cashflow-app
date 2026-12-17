@@ -476,6 +476,7 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   /* 11.12.2026 Feste Entscheidungen (FESTE-ENTSCHEIDUNGEN.md): statische Wächter */
   {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[];const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n')+rd('index.html');
    if(/Gehalt verteilen/i.test(all))bad.push('„Gehalt verteilen“ ist wieder da (Entscheidung 1)');
+   if(/'Dein Monatsrückblick '/.test(all))bad.push('Alter Monatsrückblick-Hinweis ist wieder da (Entscheidung 27)');
    if(!/id="aZins"/.test(rd('js/07-more.js'))&&!/aZins/.test(rd('js/07-more.js')))bad.push('Zinsen nicht mehr anpassbar (Entscheidung 2)');
    if(!/carryAll2/.test(rd('js/02-core-state.js')))bad.push('Migration carryAll2 fehlt (Entscheidung 5)');
    if(!fs.existsSync(path.join(ROOT,'FESTE-ENTSCHEIDUNGEN.md'))||!/FESTE-ENTSCHEIDUNGEN/.test(rd('CLAUDE.md')))bad.push('Liste oder Verweis in CLAUDE.md fehlt');
