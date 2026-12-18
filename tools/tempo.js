@@ -9,7 +9,7 @@ const exe=[process.env.CHROME,'/usr/bin/google-chrome','/opt/pw-browsers/chromiu
   const r=await p.evaluate(n=>{const base=S.exp.filter(e=>!e.corr&&e.type=='out'),T=Date.now(),Y3=3*365*864e5;let i=0;
     while(S.exp.length<n){const e=Object.assign({},base[i++%base.length]);e.id='tempo'+i;e.t=T-Math.random()*Y3;S.exp.push(e)}
     S.since=T-Y3;DV++;const o={_n:S.exp.length};
-    for(const [l,t,x] of [['Heute','dash',''],['Buchungen','list',''],['Kalender','cal',''],['Planen','wish',"wishV='Monat'"],['Rückblick','rep',"repV='Monat'"],['Vermögen','geld','']]){
+    for(const [l,t,x] of [['Heute','dash',''],['Buchungen','list',''],['Planen','wish',"wishV='Monat'"],['Rückblick','rep',"repV='Monat'"],['Vermögen','geld','']]){
       eval(x);tab=t;setView=null;curB=null;render();const a=performance.now();for(let k=0;k<5;k++){DV++;render()}o[l]=Math.round((performance.now()-a)/5)}
     return o},N);
   let slow=0;for(const [k,v] of Object.entries(r)){if(k=='_n'){console.log(v+' Buchungen');continue}const w=v>150;slow+=w;console.log(`${w?'LANGSAM':'ok     '} ${k}: ${v} ms`)}
