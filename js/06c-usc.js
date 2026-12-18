@@ -127,7 +127,8 @@ function uscSetSheet(){const U=uscGet(),num=v=>{const n=parseFloat(String(v).rep
    document.querySelectorAll('[data-ucdel]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.ucdel,n=cnt(D[i].id);if(n){toast(D[i].n+' hat '+n+' Besuche und bleibt. Besuche zuerst löschen.');return}D.splice(i,1);draw()});
    $('ucOk').onclick=()=>{read();U.fee=fee;D.forEach(s=>{if(!s.kw)s.kw=s.n});U.sp=D;U.on=true;save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}};
   draw()}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-usc]');if(!b)return;const k=b.dataset.usc,U=uscGet(),[a,id]=k.split(':');
+/* v708: Zeile „Urban Sports Club“ in Einstellungen › Buchen & Kategorien öffnet die Einstellungen (Wunsch Dodo 18.12.) */
+document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-act="uscSet"]')){uscSetSheet();return}const b=ev.target.closest&&ev.target.closest('[data-usc]');if(!b)return;const k=b.dataset.usc,U=uscGet(),[a,id]=k.split(':');
   if(a=='v'){USC_VIEW=id;render();return}if(a=='m'){USC_M=id;render();return}if(a=='mo'){USC_MO=USC_MO===+id?null:+id;render();return}if(a=='add'){uscAddSheet();return}if(a=='set'){uscSetSheet();return}
   const ix=U.vis.findIndex(v=>v.id==id);if(ix<0)return;
   if(a=='ok'){delete U.vis[ix].open;save();render();toast('Besuch bestätigt.')}
