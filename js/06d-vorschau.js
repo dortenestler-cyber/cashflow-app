@@ -5,7 +5,7 @@
 let vsMore=0;
 const VS_AVG=100,VS_ONE=2000,VS_NC=/^\s*(ohne kategorie|keine kategorie|unkategorisiert)\s*$/i,
   VS_NO=/barauslage|bargeld|ausgleich|korrektur|fix|versicher|abo|miete|steuer|gehalt|spar|umbuch|darlehen|kredit|rate\b/i,
-  VS_KON=/auto|kfz|elektronik|technik|reise|urlaub|kleidung|schuhe|möbel|wohnen|haushalt|geschenk|hobby|sport|garten|fahrrad|computer/i,
+  VS_KON=/auto|kfz|elektronik|technik|reise|urlaub|kleidung|schuhe|möbel|wohnen|geschenk|hobby|garten|fahrrad|computer/i,VS_ALLTAG=/lebensmittel|nebenkosten|restaurant|essen|caf[eé]|drogerie|tanken|kraftstoff|handy|internet|strom|gas|wasser|heizung|supermarkt|haushalt|sport/i,
   VS_GN=/kleid|schuh|hobby|sport|geschenk/i;
 const VS_MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 function vsRows(){const out=[],h=histT();
@@ -14,12 +14,9 @@ function vsRows(){const out=[],h=histT();
   return out.filter(e=>!(e.c&&VS_NO.test(e.c)))}
 const vsMed=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
 const vsPots=()=>{const sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,za=typeof zielAcc=='function'?zielAcc():null;return[sa,gn,za].filter((x,i,a)=>x&&a.indexOf(x)==i)};
-/* Vorbelegung: Konto der letzten 12 Monate entscheidet über an/aus, der Name über den Topf; ohne App-Buchungen nur der Name */
-function vsDefault(c){const sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,za=typeof zielAcc=='function'?zielAcc():null,t0=Date.now()-365*864e5,cnt={};
-  (S.exp||[]).forEach(e=>{if(e.c==c&&cls(e).aus&&!cls(e).plan&&e.t>=t0)cnt[e.b]=(cnt[e.b]||0)+1});
-  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],mine=[sa,gn,za].includes(top),on=top?mine:VS_KON.test(c);
-  let pot=/reise|urlaub/i.test(c)?(za||sa):VS_GN.test(c)?gn:/auto|kfz|elektronik|technik|möbel|wohnen|haushalt|computer|fahrrad|garten/i.test(c)?sa:(mine?top:top||sa);
-  return{on,pot:pot||sa||gn||''}}
+/* Vorbelegung nach Name (Alltag, Fixes und Laufendes aus; Konsum an). Das Konto taugt nicht: Vieles wird über Flow gebucht. Topf immer einer der vorhandenen. */
+function vsDefault(c){const sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,za=typeof zielAcc=='function'?zielAcc():null,on=VS_KON.test(c)&&!VS_ALLTAG.test(c);
+  const pot=/reise|urlaub/i.test(c)?(za||sa):VS_GN.test(c)?(gn||sa):(sa||gn||za);return{on,pot:pot||''}}
 function vsCfg(c){const d=vsDefault(c),u=(S.vsCfg||{})[c]||{};return{on:u.on==null?d.on:!!u.on,pot:u.pot&&vsPots().includes(u.pot)?u.pot:d.pot}}
 function vsModel(){const Y=new Date().getFullYear(),rows=vsRows();if(!rows.length)return null;
   const y0=Math.min(...rows.map(e=>new Date(e.t).getFullYear())),from=Math.max(Y-3,y0),ys=[];for(let y=from;y<=Y-1;y++)ys.push(y);
@@ -44,14 +41,20 @@ function vsHtml(){const M=vsModel(),Y=new Date().getFullYear();
   if(!M)return `<div class="sec"><div class="sh">Größere Ausgaben</div><div class="tip">Noch zu wenig Vorjahre für eine Vorschau. Ab einem vollen Vorjahr mit Käufen erscheint sie hier.</div></div>`;
   const yr=M.ys.length>1?M.ys[0]+'–'+M.ys[M.ys.length-1]:String(M.ys[0]),mx=Math.max(...M.proj.map(x=>x.bal),1),sn=esc(SHORT[M.sa]||M.sa||''),vis=vsMore?M.C:M.C.slice(0,8),
     opts=c=>vsPots().map(p=>`<option value="${esc(p)}" ${p==c.pot?'selected':''}>${esc(SHORT[p]||p)}</option>`).join('');
-  return `<div class="sec"><div class="sh"><span>Reicht ${sn||'Sinking Funds'}?</span><span class="a-s">nächste 6 Monate</span></div>
+  return `<div class="sec" style="text-align:left"><div class="sh"><span>Reicht ${sn||'Sinking Funds'}?</span><span class="a-s">nächste 6 Monate</span></div>
    ${M.sa?`<div class="vst"><div class="kpi">Soll pro Monat<b>${eur0(M.soll)}</b><span>typische Ausgaben ÷ 12</span></div><div class="kpi">Fließt zu<b>${eur0(M.zuf)}</b><span>Ø letzte 6 Monate</span></div><div class="kpi">${M.soll-M.zuf>0.5?'Lücke':'Überschuss'}<b class="${M.soll-M.zuf>0.5?'out':''}">${eur0(Math.abs(M.soll-M.zuf))}</b><span>pro Monat</span></div></div>
    <div class="mmcard" style="margin-top:8px;padding:12px 14px 8px"><div class="vsc">${M.proj.map(x=>`<div class="${x.bal<0?'bad':''}" title="${x.lab}: ${eur0(x.bal)}" style="height:${x.bal<0?3:Math.max(3,Math.round(x.bal/mx*100))}%"><b>${eur0(x.bal)}</b></div>`).join('')}</div><div class="vsl6">${M.proj.map(x=>`<span>${x.lab}</span>`).join('')}</div>
     <div class="a-s" style="margin-top:6px">Bestand am Monatsende, mit Zuführung und typischen Ausgaben aus ${sn}. ${M.gap>0?`<b>Im ${M.low.lab} fehlen voraussichtlich ${eur0(Math.ceil(M.gap/50)*50)}.</b> Einmal zuführen, danach Regelrate ${eur0(M.soll)} (Regel 4).`:'Der Bestand reicht in den nächsten 6 Monaten.'}</div></div>`:`<div class="tip">Es gibt kein Sinking-Konto.</div>`}
    ${M.soon.some(s=>s.L.length)?`<div class="sh" style="margin-top:10px"><span>Demnächst erwartet</span><span class="a-s">aus ${yr}</span></div><div class="mmcard">${M.soon.filter(s=>s.L.length).map(s=>`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>${esc(s.lab)}</span><span></span><b>${eur0(s.sum)}</b></div><div class="a-s">${s.L.length?s.L.map(g=>esc(g.c)+' ca. '+eur0(g.m[s.mi])).join(' · '):'nichts Größeres'}</div></div>`).join('')}</div>`:''}
+   <div class="note"><button class="link" data-set="vorschau">Auswahl der Kategorien ändern ›</button> Es wird nichts gebucht oder zugewiesen.</div></div>`}
+function vsView(){const M=vsModel();
+  const yr=M?(M.ys.length>1?M.ys[0]+'–'+M.ys[M.ys.length-1]:String(M.ys[0])):'';
+  if(!M)return `${appbar({title:'Größere Ausgaben',back:'setBack',noGear:true,slim:true})}<div class="sec"><div class="tip">Noch zu wenig Vorjahre.</div></div>`;
+  const vis=vsMore?M.C:M.C.slice(0,8),opts=c=>vsPots().map(p=>`<option value="${esc(p)}" ${p==c.pot?'selected':''}>${esc(SHORT[p]||p)}</option>`).join('');
+  return `${appbar({title:'Größere Ausgaben',back:'setBack',noGear:true,slim:true})}<div class="sec" style="text-align:left">
    <div class="sh" style="margin-top:10px"><span>Meine größeren Ausgaben</span><span class="a-s">typisches Jahr nach ${yr}</span></div><div class="mmcard">${vis.map(g=>`<div class="vscr ${g.on?'':'o'}"><b>${esc(g.c)}</b><select data-vsp="${esc(g.c)}" aria-label="Topf für ${esc(g.c)}">${opts(g)}</select><span class="vsa">${eur0(g.typ)}</span><input type="checkbox" class="switch" data-vso="${esc(g.c)}" ${g.on?'checked':''} aria-label="${esc(g.c)} zählt"></div>`).join('')}
     ${M.C.length>8?`<div class="vsmore" data-vsmore="1">${vsMore?'Weniger anzeigen ▴':'Weitere '+(M.C.length-8)+' Kategorien anzeigen ▾'}</div>`:''}</div>
-   <div class="note">Vorbelegt nach dem Konto, über das die Kategorie heute läuft (Flow und Fixkosten aus), du änderst es hier. Barauslage, Ausgleichsbuchungen, Versicherungen, Abos und Miete zählen nie. Betrag: Median der Jahressummen ${yr} aus allen Buchungen der Kategorie, Einzelposten ab ${eur0(VS_ONE)} getrennt. Es wird nichts gebucht oder zugewiesen.</div>
+   <div class="note">Vorbelegt nach dem Namen (Lebensmittel, Nebenkosten, Sport und anderes Laufendes sind aus), du änderst es hier. Barauslage, Ausgleichsbuchungen, Versicherungen, Abos und Miete zählen nie. Betrag: Median der Jahressummen ${yr} aus allen Buchungen der Kategorie, Einzelposten ab ${eur0(VS_ONE)} getrennt. Es wird nichts gebucht oder zugewiesen.</div>
    ${M.one.length||M.unc.n?`<div class="mmcard" style="margin-top:8px">${M.one.length?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Einmalige Spitzen (nicht eingerechnet)</span><span></span><b>${M.one.length} Posten</b></div><div class="a-s">${M.one.sort((a,b)=>b.a-a.a).slice(0,4).map(o=>esc(o.c)+' '+o.y+': '+eur0(o.a)).join(' · ')}</div></div>`:''}${M.unc.n?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Ohne Kategorie (nicht eingerechnet)</span><span></span><b>${eur0(M.unc.sum)}</b></div><div class="a-s">${M.unc.n} Buchungen, in Buchungen zuordnen</div></div>`:''}</div>`:''}</div>`}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vsmore]')){vsMore=vsMore?0:1;render()}});
 document.addEventListener('change',e=>{const t=e.target,o=t.dataset&&t.dataset.vso,p=t.dataset&&t.dataset.vsp,c=o||p;if(!c)return;S.vsCfg=S.vsCfg||{};const u=S.vsCfg[c]=S.vsCfg[c]||{};if(o)u.on=t.checked;else u.pot=t.value;save();render()});
