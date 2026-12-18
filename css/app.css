@@ -1691,3 +1691,6 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 
 /* v714: Rücklagen am Rechner in zwei Spalten (wie Auswertung) */
 @media(min-width:900px){.sec.rl-cols{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}.rl-cols>.sh,.rl-cols>.note,.rl-cols>#rlBalF{grid-column:1/-1}.rl-cols>.mmcard{margin:0}}
+
+.vsc{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:120px;padding-top:16px}.vsc div{position:relative;background:var(--fill);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 35%,transparent)}.vsc div.bad{background:color-mix(in srgb,var(--bad) 40%,transparent)}.vsc b{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:10px;font-weight:400;color:var(--muted);white-space:nowrap}.vsl6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;font-size:11px;color:var(--muted);text-align:center;margin-top:3px}
+.vscr{display:grid;grid-template-columns:1fr auto 64px 52px;gap:8px;align-items:center;padding:9px 14px;border-top:1px solid var(--sep);font-size:14px}.vscr:first-child{border-top:0}.vscr.o{color:var(--muted)}.vscr select{font-size:12px;border-radius:7px;border:0;background:var(--fill);padding:4px 6px;color:inherit}.vsa{text-align:right}
