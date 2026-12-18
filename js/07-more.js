@@ -54,7 +54,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
 function moreTools(){const{c2}=MC;return [
  ['ru','coins','Wechselgeld',c2],['debts','target',(S.debts||[]).some(d=>!d.done)?'Schuldenfrei':'Kredit eintragen',c2],
  ['pension','umbrella','Alters­vorsorge',c2]].filter(t=>featOn(t[0].replace(/^[~]/,'')))}
-const TOOLX={shop:['shop','cart','Einkaufszettel'],report:['report','book','Finanzbericht'],import:['import','export','Import'],yearrev:['yearrev','sparkle','Dein Jahr'],lade:['lade','bolt','Ladeübersicht'],tax:['tax','receipt','Steuer'],archiv:['archiv','book','Archiv Money Control'],docs:['docs','shield','Belege']};
+const TOOLX={shop:['shop','cart','Einkaufszettel'],report:['report','book','Finanzbericht'],import:['import','export','Import'],yearrev:['yearrev','sparkle','Dein Jahr'],lade:['lade','bolt','Ladeübersicht'],tax:['tax','receipt','Steuer'],archiv:['archiv','book','Archiv Money Control'],vorschau:['vorschau','target','Größere Ausgaben'],docs:['docs','shield','Belege']};
 function toolBar(keys,bare){const M=Object.assign({},TOOLX,Object.fromEntries(moreTools().map(t=>[t[0],t])));
   const L=keys.filter(k=>M[k]&&featOn(k));if(!L.length)return '';const bt=L.map(k=>{const[,ico,l,,b]=M[k];return `<button class="chip" data-setgo="${k}">${I(ico,14)} ${String(l).replace(/­/g,'')}${b?` <span class="cnt">${b}</span>`:''}</button>`}).join('');if(bare)return bt;return `<div class="sec tbsec"><div class="sh"><span>Weitere Werkzeuge</span></div><div class="toolbar">${L.map(k=>{const[,ico,l,,b]=M[k];return `<button class="chip" data-setgo="${k}">${I(ico,14)} ${String(l).replace(/­/g,'')}${b?` <span class="cnt">${b}</span>`:''}</button>`}).join('')}</div></div>`}
 const moreCell=(k,ico,l,s,c)=>{const act=k[0]=='@',attr=act?`data-act="${k.slice(1)}"`:`data-set="${k}"`;
@@ -111,7 +111,7 @@ function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return v
   if(k=='car')return carView(back);
   if(k=='vz')return viewVz(back);
   if(k=='ru')return viewRu();
-  if(k=='sam')return samView();if(k=='lade')return ladeView();if(k=='usc')return uscView();if(k=='sal')return salView();if(String(k).startsWith('samp:'))return samPView(k.slice(5));if(String(k).startsWith('kkp:'))return kkPView(k.slice(4));
+  if(k=='sam')return samView();if(k=='lade')return ladeView();if(k=='usc')return uscView();if(k=='sal')return salView();if(k=='vorschau')return vsView();if(String(k).startsWith('samp:'))return samPView(k.slice(5));if(String(k).startsWith('kkp:'))return kkPView(k.slice(4));
   if(k=='accts')return back+`<h1 class="lt">Konten</h1></div><div class="sec"><div class="sh">Bankkonten</div><div class="group">${S.accts.map((a,i)=>a.kind!='konto'||a.rolle=='ruecklage'?'':`<div class="cell" style="flex-wrap:wrap">
     <button class="cell" data-ae="${i}" style="padding:0;flex:1;min-width:0;min-height:0"><div class="ico" style="background:color-mix(in srgb,${a.col} 16%,transparent);color:${a.col}">${I(a.kind=='konto'?'wallet':'gauge')}</div>
      <div class="t"><div>${esc(a.n)}</div><div class="s">${a.kind=='konto'?'Kontostand · '+(WH(a.n)?MASK:eur(calc(a.n).rest))+(rateNow(a.n)?' · '+String(rateNow(a.n)).replace('.',',')+' % Zinsen':'')+((p=>p.length?' · davon in Töpfen '+eur0(p.reduce((s,x)=>s+Math.max(calc(x.n).rest,0),0)):'')(S.accts.filter(x=>x.kind=='budget'&&x.bank==a.n))):'Topf · '+eur0(budFor(a.n,period(0)))+' im Monat'+(a.bank?' · liegt auf '+esc(a.bank):'')}${a.vis?'':' · ausgeblendet'}${a.kind=='budget'&&!a.tot?' · nicht im Gesamt':''}</div></div><span class="chev">›</span></button>
