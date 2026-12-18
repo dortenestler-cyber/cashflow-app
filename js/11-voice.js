@@ -529,7 +529,7 @@ let notifPend=null;function notifFlush(){const n=notifPend;notifPend=null;if(n)s
 function notifOpen(n){if(!n)return;{const k=String(n.tag||'')+'|'+(n.title||'')+'|'+(n.body||'');if(k==notifLast&&Date.now()-notifLastAt<8000)return;if(!(pinActive()&&$('lockRoot').innerHTML)){notifLast=k;notifLastAt=Date.now()}}if(pinActive()&&$('lockRoot').innerHTML){notifPend=n;return}const tag=String(n.tag||'');$('sheetRoot').innerHTML='';setView=null;posView=null;
   if(/^brief/.test(tag)){AQ.msgs.push({q:'',h:briefCard(n.title,n.body),a:[['Buchungen von heute',()=>{tab='list';render()}],['Depot ansehen',()=>{tab='geld';render()}]]});tab='dash';render();ASH='full';asstOpen=true;asstNew=[];renderAsst();setTimeout(()=>{const s=document.querySelector('#asstRoot .apop-b'),c=[...document.querySelectorAll('#asstRoot .brf')].pop();if(s&&c)s.scrollTop=c.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-8},80);return}
   const id=tag.replace(/^[a-z]+-/,'');
-  if(/^pay(-|$)/.test(tag)||tag=='stale'){tab='dash';render();setTimeout(()=>siriPull(true),200);return}
+  if(/^(pay|siri)(-|$)/.test(tag)||tag=='stale'){/* v706: Siri-Mitteilung holt den Eintrag ab */tab='dash';render();setTimeout(()=>siriPull(true),200);return}
   let go=null,gl='Öffnen';
   if(/^due-/.test(tag)){gl='Zahlung ansehen';go=()=>{const i=(S.rec||[]).findIndex(r=>r.id==id);tab='more';setView='rec';render();if(i>=0)setTimeout(()=>openRec(i),200)}}
   else if(/^ctr-/.test(tag)){gl='Vertrag ansehen';go=()=>{const i=(S.contracts||[]).findIndex(c=>c.id==id);tab='rep';repV='Verträge';render();if(i>=0)setTimeout(()=>openContract(i),200)}}
