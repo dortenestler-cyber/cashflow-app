@@ -612,7 +612,8 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
    <div class="sec"><div class="sh">${esc(D.c||(q?'„'+D.q+'“':'Alle Ausgaben'))} pro Monat</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,flat:true,h:170,tipLab:i=>ms[i].ll,tipName:''})}</div></div></div>
    ${top.length?`<div class="dcard"><div class="dch"><i class="c2"></i><b>Wofür genau</b><span>${L.length} Buchungen</span></div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)} <small style="color:var(--muted);font-weight:400;font-size:12px">· ${sum?Math.round(v.v/sum*100):0} %</small></b></div><div class="bar" style="height:6px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
    ${chHtml}${uscVerlaufHtml(ms,lab)}`}
-const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Ausg','Ausgaben',[['Monat','Ausgaben']]],['Trends','Verlauf',[['Verlauf','Verlauf']]]];
+/* v709: Reiter Ausgaben und Verlauf zu „Auswertung“ gebündelt (Unterreiter 12 Monate / Monat) */
+const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Trends','Auswertung',[['Verlauf','12 Monate'],['Monat','Monat']]]];
 const repGrp=v=>(REPG.find(g=>g[2].some(x=>x[0]==v))||REPG[0])[0];
 function repSub(){const g=REPG.find(x=>x[0]==repGrp(repV));return g&&g[2].length>1?`<div class="seg subseg" id="repV">${g[2].map(([v,l])=>`<button class="${repV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`:''}
 /* ---------- Wiederkehrende Ausgaben aller Konten: bereinigter 12-Monats-Richtwert ---------- */
@@ -652,18 +653,18 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const insDay=vMx>=0&&v[vMx]>0?'Teuerster Tag: '+dLab(vMx)+' mit '+eur0(v[vMx])+(nOv?' · an '+nOv+' '+(nOv==1?'Tag':'Tagen')+' über dem Tagesbudget':''):'';
     const insCat=(()=>{const t=parts[0];if(!t||!tot)return '';const pp=period(off-1),pv=RX().filter(e=>inP(e,pp)&&!isPlan(e)&&e.type=='out'&&e.b==t.b&&e.c==t.c&&kOk(e,kf)).reduce((a,e)=>a+e.a,0),d=pv>0?Math.round((t.v/pv-1)*100):null;return esc(t.c)+' ist der größte Posten: '+pc(t.v/tot)+' der Ausgaben'+(d==null||off==0?'':' · '+(d>0?'+':'')+d+' % zum Vormonat')})();
     const insl=t=>t?`<div class="insl">${t}</div>`:'';
-    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off):''}
+    return head+kseg+`
     <div class="sec"><div class="sh">Ausgabenkurve${kf!='Alle'?' · '+kf:''}</div>${insl(insCurve)}${cumChart(bs,off,col,kf)}</div>
     <div class="mmsum1"><span>Einmalig <b>${eur0(bs===bs0?tU-tR:usedSum(bs0,off,'Einmalig'))}</b></span><span>Wiederkehrend <b>${eur0(tR)}</b></span><span>${repB=='Alle'||!isK(repB)?'Budget':'Fix geplant'} <b>${eur0(repB=='Alle'||!isK(repB)?budOf(bs0):recPlan(bs,off))}</b></span></div>
     ${repB=='Alle'?noteOnce('repAlle','Nur deine Monatsbudgets. Fixkosten vom Eingangskonto und Sinking Funds (Bestand) zählen hier nicht mit. Wähle oben ein Konto, um sie zu sehen.'):''}
     <div class="sec"><div class="sh">Pro Tag</div>${insl(insDay)}<div class="chartbox">${barChart({vals:v,col,hi:off==0?p.idx-1:null,tipLab:i=>dayAt(p.s.getTime(),i).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}),tipName:'Ausgaben',ref:lim&&kf!='Wiederkehrend'&&(repB=='Alle'||!isK(repB))?{v:lim/p.len,label:'Tagesbudget '+eur0(lim/p.len)}:null,labels:[0,9,19,p.len-1].filter(i=>i<p.len).map(i=>({i,t:dayAt(p.s.getTime(),i).getDate()+'.'}))})}</div></div>
     ${repB=='Alle'?hgSection(p,kf):''}
-    <div class="sec"><div class="sh">Nach Kategorie</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
+    <div class="sec"><div class="sh">Kategorien im Monat</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
      ${parts.length?`<div class="group">${parts.map(x=>`<button class="cell" data-dc="${esc(x.b)}|${esc(x.c)}"><div class="ico" style="background:${x.col};color:#fff">${x.ico}</div><div class="t"><div>${esc(x.k)}</div><div class="bar"><i style="width:${(x.v/tot*100).toFixed(0)}%;background:${x.col}"></i></div></div><div class="v">${eur(x.v)}<div class="s">${Math.round(x.v/tot*100)} %</div></div><span class="chev">›</span></button>`).join('')}</div>`:''}</div>
     ${topN.length?`<div class="sec"><div class="sh">Größte Ausgaben</div><div class="mmcard">${topN.map(([k,x],i)=>`<div class="srow"><div class="srow-h"><span>${i+1}. ${esc(k)}</span><span class="s" style="color:var(--muted);font-size:12px">${x.n}×</span><span class="out">${eur(x.v)}</span></div></div>`).join('')}</div></div>`:''}
     ${Object.keys(pBy).length?`<div class="sec"><div class="sh">Mit Personen</div><div class="group">${Object.entries(pBy).map(([k,val])=>`<div class="cell plain"><div class="t">${esc(k)}</div><div class="v">${eur(val)}</div></div>`).join('')}</div></div>`:''}`}
   if(repV=='Analyse'){S.revOff=off;let bud='';{const sv=repV;repV='Budget';const s=viewRep();repV=sv;const i=s.indexOf('<div class="sec"><div class="sh">Budget gegen Ist');if(i>=0)bud=s.slice(i)}
-    return head+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv'])}
+    return head+(repB=='Alle'&&off<=0?anaCardHtml(off):'')+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv'])}
   if(repV=='Jahr'){drill={k:'year'};return viewYear(bs)}
   if(repV=='Budget'){const B=bs.filter(b=>!isK(b));const rows=B.map(b=>{const c=calc(b,off);let y=0,yb=0;for(let o=off-11;o<=off;o++){const cc=calc(b,o);y+=cc.used;yb+=cc.total}return{b,c,y,yb}});
     const mx=Math.max(...rows.map(r=>Math.max(r.c.used,r.c.total)),1),W=330,bh=14,gap=34,H=rows.length*gap+16;
