@@ -44,6 +44,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Erfolge feiern · Funktionen ein-/ausblenden']]],
  'g:data':['Daten & Sync','repeat',c6,[
   ['export','export','Backup','Sichern und wiederherstellen'],
+  ['archiv','book','Archiv (MoneyControl)',(()=>ARCH?ARCH.rows.length+' alte Buchungen · Kategorien zuordnen':'Alte Buchungen ansehen, Kategorien zuordnen')()],
   ['sync','repeat','Online-Sync',syOn()?'Verbunden · '+esc(SY.email||''):'iPhone und PC mit denselben Daten']]],
  'g:help':['Hilfe','book',c6,[
   ['usage','chart','Nutzung',(()=>{const n=Object.keys(useAllDev().sum).length;return cwDue()?'Änderungsfenster: jetzt auswerten':n+' Bereiche genutzt · Fenster '+cwNext().toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})})()],
