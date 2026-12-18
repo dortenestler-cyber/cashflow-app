@@ -22,14 +22,12 @@ const fCell=f=>`<button class="cell" data-fgo="${f[3]}"><div class="t"><div>${es
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fgo]');if(!t)return;e.preventDefault();fgo(t.dataset.fgo)});
 function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
  'g:buchen':['Buchen & Kategorien','wallet',c1,[
-  ['accts','wallet','Konten','Anlegen, anpassen, Zinsen'],
-  ['vz','piggy','Vermögen zählt …',(()=>{try{const C=vzCand();return C.filter(c=>vzOn(c.id)).length+' von '+C.length+' im Vermögensaufbau'}catch(e){return 'Aufbau und Reserven'}})()],
+  ['accts','wallet','Konten','Anlegen, Zinsen · Finanzmonat · Vermögen zählt …'],
   ['budgets','gauge','Monatsbudgets',BUDG.map(b=>eur0(S.budgets[b]||0)).join(' · ')],
   ['cats','grid','Kategorien','Anlegen, umbenennen, Bereiche, aufräumen'],
   ['car','bolt','Auto',(()=>{const c=curCar();return c?c.n+(carLast(c)?' · '+Math.round(carLast(c).km).toLocaleString('de-DE')+' km':''):'Kilometerstand, Akku, Wechsel'})()],
   ['rec','repeat','Wiederkehrende Buchungen',(()=>{const n=(S.rec||[]).filter(r=>!r.paused).length;return n+' aktiv · Fixkosten, Abos, Verträge'})()],
-  ['fav','star','Favoriten',S.fav.length+' Schnellbuchungen'],
-  ['month','calendar','Finanzmonat',S.startLW?'Letzter Werktag':'Beginnt am '+S.start+'.']]],
+  ['fav','star','Favoriten',S.fav.length+' Schnellbuchungen']]],
  'g:schutz':['Schutz & Sicherheit','lock',c3,[
   ['rules','lock','Meine Regeln','Konsum, Wartezeit, Notfallbremse, Tabu, Restgeld'],
   ['pin','lock','PIN & '+bioName(),pinActive()?(bioGet()?bioName()+' aktiv':'PIN aktiv'):'Aus']]],
@@ -38,8 +36,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['report','book','Finanzbericht','Monat, Quartal, Jahr, Auszug'],
   ['yearrev','sparkle','Dein Jahr','Jahresrückblick und Trend über Jahre']]],
  'g:asst':['Assistent & Mitteilungen','bell',c4,[
-  ['ai','sparkle','Penny (KI)',aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':S.ai&&S.ai.on?'Auf diesem Gerät nicht aktiv · Online-Sync anmelden':'Aus · Claude für freie Fragen'],
-  ['push','bell','Mitteilungen',pushOn()?'Aktiv auf diesem Gerät':'Aus'],
+  ['push','bell','Mitteilungen',(pushOn()?'Aktiv auf diesem Gerät':'Aus')+' · Penny (KI): '+(aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':'Aus')],
   ['siri','mic','Siri & Kurzbefehle',siriGet()?'Eingerichtet'+((S.siriPend||[]).length?' · '+S.siriPend.length+' prüfen':''):'Ohne App öffnen eintragen und fragen'],
   ['@asstShow','sparkle','Hinweise des Assistenten','Auch bereits gesehene Hinweise anzeigen']]],
  'g:look':['Aussehen','palette',c5,[
@@ -103,7 +100,10 @@ function setupHtml(){const st=SETUP.st||{},lab=v=>v===true?['Aktuell','ok','chec
      <div class="setup-a"><button class="btn soft" data-setcp="${x.k}">${I('copy',16)} ${x.w=='SQL'?'SQL':'Code'} kopieren</button><button class="btn soft" data-setsh="${x.k}" aria-label="Anzeigen">${I('eye',16)}</button></div>
      <pre class="setup-code" id="setpre-${x.k}" hidden></pre></div></div>`}).join('')}
    <div class="note">Supabase findest du unter supabase.com › dein Projekt. Den Secret Key brauchst du nirgends, nur den Publishable Key in der App.</div>`}
-function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const back=`<div class="lthead"><button class="back" id="setBack">‹ ${setParent?'Zurück':setFrom&&setFrom!='more'?({wish:'Planen',rep:'Rückblick',list:'Buchungen',dash:'Heute',geld:'Vermögen'})[setFrom]||'Zurück':'Einstellungen'}</button>`;
+/* v704: Finanzmonat + Vermögen zählt … liegen auf der Seite Konten, Penny (KI) auf der Seite Mitteilungen; alte Namen leiten dorthin */
+function viewSetSub(k){viewSet.raw=1;try{return viewSet(k)}finally{viewSet.raw=0}}
+function viewSetComp(main,subs){return viewSetSub(main)+subs.map(([k,t])=>`<div class="sec"><div class="sh">${t}</div></div>`+viewSetSub(k).replace(/^<div class="lthead">[\s\S]*?<\/h1><\/div>/,'')).join('')}
+function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return viewSetComp('accts',[['month','Finanzmonat'],['vz','Vermögen zählt …']]);if(k=='push'||k=='ai')return viewSetComp('push',[['ai','Penny (KI)']])}if(String(k).startsWith('g:'))return viewMoreGroup(k);const back=`<div class="lthead"><button class="back" id="setBack">‹ ${setParent?'Zurück':setFrom&&setFrom!='more'?({wish:'Planen',rep:'Rückblick',list:'Buchungen',dash:'Heute',geld:'Vermögen'})[setFrom]||'Zurück':'Einstellungen'}</button>`;
   if(k=='cfg')return viewCfg();
   if(k=='anarep')return anaRepView(back);
   if(k=='car')return carView(back);
