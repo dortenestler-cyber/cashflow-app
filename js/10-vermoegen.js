@@ -863,7 +863,7 @@ function vDeposit(l){if(!EINRX.test(l))return false;
   $('sheetRoot').innerHTML='';openEinzahlung({amt:amtIn(l),to:gl?'goal:'+gl.id:dh?'dep:'+dh.id:a&&vaultAccs().includes(a)?'acc:'+a:null,src:her||/von außen/.test(l)?'__ext':a&&!isTabu(a)?a:null,her});return true}
 function maybeAskPuf(force){const p=pufAcc();if(!p||$('sheetRoot').innerHTML||$('lockRoot').innerHTML||!S.onb)return;const k=pkey(period(0));S.pufAsk=S.pufAsk||{};if(S.pufAsk[k]&&!force)return;const ex=pufExcess();if(ex<50){if(force)openPufMove();return}
   const mark=()=>{S.pufAsk[k]=1;save()},v=vermAcc(),sk=ALL.includes('Sinking Funds')?'Sinking Funds':null,h1=Math.round(ex/2*100)/100;
-  showAnswer('Monatsabschluss',`<b>${eur(ex)} übrig</b><p>Dein Puffer liegt nach allen Fixkosten über 1.000 €. Wohin soll der Überschuss?</p>`,[
+  showAnswer('Puffer',`<b>${eur(ex)} übrig</b><p>Dein Puffer liegt nach allen Fixkosten über 1.000 €. Wohin soll der Überschuss?</p>`,[
     ['Alles in den Vermögensaufbau',()=>{mark();pufMoveDo([[v,ex]])}],
     ...(sk?[['Halb Vermögensaufbau, halb Sinking Funds',()=>{mark();pufMoveDo([[v,h1],[sk,ex-h1]])}]]:[]),
     ['Selbst aufteilen',()=>{mark();openPufMove()}],['Bleibt im Puffer',()=>{mark();tell('Alles klar, der Überschuss bleibt im Puffer.')}]]);

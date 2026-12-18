@@ -314,7 +314,7 @@ function clipActs(d){const recs=d.recs||[],dups=d.dups||[],open=d.open||[],acts=
  if(d.shop)acts.push(['Zettel öffnen',()=>{prevTab=tab;tab='more';setView='shop';render();scrollTo(0,0)}]);
  return acts}
 ACTREB.clip=clipActs;
-ACTREB.kommt=()=>[['Was kommt diese Woche',()=>{asstOpen=false;curB=null;setView=null;tab='wish';wishV='Monat';render();renderAsst();scrollTo(0,0)}]];
+ACTREB.kommt=()=>[['Was kommt diese Woche',()=>{asstOpen=false;curB=null;setView=null;tab='list';listV='Prognose';off=0;render();renderAsst();scrollTo(0,0)}]];
 const CLIPPFX=/^(apple ?pay\b|buchung\s*:|einkauf(?:sliste|szettel)?\s*:)/i;
 Object.assign(TIPFN,{
  clipGo:async()=>{clipAsk=false;let t='';try{t=await navigator.clipboard.readText()}catch(e){}return TIPFN.clipRun((t||'').trim())},
@@ -538,7 +538,7 @@ function notifOpen(n){if(!n)return;{const k=String(n.tag||'')+'|'+(n.title||'')+
   else if(/^wish-/.test(tag)){gl='Wunsch ansehen';go=()=>{tab='wish';wishV='Wünsche';render();const i=(S.wish||[]).findIndex(w=>w.id==id);if(i>=0)setTimeout(()=>openKaufCheck(i),200)}}
   else if(/^rg-/.test(tag)){gl='Buchung ansehen';go=()=>{const e=S.exp.find(x=>x.id==id);tab='list';render();if(e)setTimeout(()=>openSheet(e),200)}}
   else if(tag=='chk'){gl='Check-in starten';go=()=>{tab='dash';render();setTimeout(()=>openCheckin(),200)}}
-  else if(/^(sal|close)-/.test(tag)){gl='Monatsabschluss';go=()=>{tab='wish';wishV='Monat';setView=null;render()}}
+  else if(/^(sal|close)-/.test(tag)){gl='Planen';go=()=>{tab='wish';wishV='Zukunft';setView=null;render()}}
   else if(/^b80-/.test(tag)){const b=tag.split('-')[1];gl='Was darf ich noch ausgeben?';go=()=>{tab='dash';setView=null;curB=BUDG.includes(b)?b:null;render();setTimeout(()=>asstAsk('Was darf ich heute noch ausgeben?'),250)}}
   else if(/^abo-/.test(tag)){gl='Abos ansehen';go=()=>{tab='more';setView='abos';render()}}
   else if(/^goal-/.test(tag)){gl='Ziele ansehen';go=()=>{tab='wish';render()}}
