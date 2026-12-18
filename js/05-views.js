@@ -247,7 +247,7 @@ function heroFree(N){const b=N.free,[w,c]=eur(Math.abs(b)).split(','),sg=x=>(x<0
 function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).filter(e=>inP(e,p));
   const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v626: Sinking Funds (Bestand) steht nicht in der Buchungsliste und nicht im Kopf */;
   if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);/* v647: Sinking-Buchungen stehen wieder in der Liste (Bestandsbuchung), nur die Kopfrechnung lässt sie weg */
-  if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
+  if(q=='#lade')L=L.filter(e=>e.kwh>0||isCharge(e));else if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
@@ -320,7 +320,7 @@ function tcShow(el,cx,cy){const o=TCR[el.dataset.tc];if(!o)return;const svg=el.q
   const g=el.querySelector('.tc-g'),er=el.getBoundingClientRect(),bw=(o.bw||0)*sc;let px,py;
   if(o.ys){const gy=oy+o.ys[bi]*sc;g.style.cssText=`display:block;left:${ox-er.left}px;width:${o.W*sc}px;top:${gy-er.top-bw/2-3}px;height:${bw+6}px`;g.className='tc-g band';px=cx;py=gy-bw/2}
   else{const gx=ox+o.xs[bi]*sx;g.style.cssText=`display:block;left:${gx-er.left-(bw?bw/2+2:1)}px;width:${bw?bw+4:2}px;top:${oy+o.y1*sy-er.top}px;height:${(o.y0-o.y1)*sy}px`;g.className='tc-g'+(bw?' band':'');px=gx;py=oy+o.y1*sy}
-  tcPlace(typeof o.tips=='function'?o.tips(bi):o.tips[bi],px,py);tcCur=el;if(o.pick)try{o.pick(bi)}catch(e){}}
+  o.last=bi;tcPlace(typeof o.tips=='function'?o.tips(bi):o.tips[bi],px,py);tcCur=el;if(o.pick)try{o.pick(bi)}catch(e){}}
 function barTip(bar){if(bar.dataset.tip)return bar.dataset.tip;const row=bar.closest('.cell,.srow,.dep,.slide,.card,button,li')||bar.parentElement;
   const lab=row.querySelector('.t>div:first-child,.srow-h>span:first-child,.lbl,.t b,b,strong');const lt=lab?lab.textContent.trim().slice(0,40):'';
   let am='';const walk=n=>{if(am||n===bar||bar.contains(n))return;if(n.nodeType==3){const m=n.textContent.match(/[−+-]?\s?\d[\d.]*(,\d+)?\s?€/);if(m&&!(lab&&lab.contains(n)))am=m[0]}else n.childNodes.forEach(walk)};walk(row);
@@ -340,6 +340,8 @@ function tcInit(){if(window.__tc)return;window.__tc=1;
     const b=hit(e.clientX,e.clientY);if(b){const r=b.getBoundingClientRect();tcHide();tcPlace(barTip(b),Math.max(r.left,Math.min(r.right,e.clientX)),r.top);tcCur=b;window.__tcBar=b;return}tcHide()},true);
   document.addEventListener('click',e=>{if(window.__tcBar&&(window.__tcBar.dataset&&window.__tcBar.dataset.tipx?e.target.closest&&e.target.closest('[data-tipx]')==window.__tcBar:window.__tcBar.classList.contains('gg')?e.target.closest&&e.target.closest('svg.gg'):hit(e.clientX,e.clientY))){e.stopPropagation();e.preventDefault()}window.__tcBar=null},true);
   document.addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.tc');if(t&&(tcDrag||e.pointerType=='mouse'))tcShow(t,e.clientX,e.clientY);else if(e.pointerType=='mouse'&&tcCur&&tcCur.classList&&tcCur.classList.contains('tc')&&!tcDrag)tcHide()},{passive:true});
+  /* v716: Doppelklick auf Monatsbalken öffnet die Buchungen des Monats */
+  document.addEventListener('dblclick',e=>{const t=e.target.closest&&e.target.closest('.tc'),o=t&&TCR[t.dataset.tc];if(o&&o.go&&o.last!=null){tcHide();o.go(o.last)}});
   document.addEventListener('pointerup',()=>tcDrag=false);document.addEventListener('pointercancel',()=>tcDrag=false);
   addEventListener('scroll',()=>{if(tcCur)tcHide()},{passive:true,capture:true});addEventListener('resize',tcHide)}
 function axLabels(L,y,lo,hi){const w=l=>String(l.t).length*6.4+4,box=l=>{const x=l.a=='start'?l.x:l.a=='end'?l.x-w(l):l.x-w(l)/2;return[x,x+w(l)]};
@@ -362,7 +364,7 @@ function lineChart({series,n,labels,refs=[],h=170,w=chWb(),top,tipLab,tips,marks
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||''),named=series.filter(s=>s.name),main=series.find(s=>s.dot||s.area)||series[series.length-1];
   const tp=tips||Array.from({length:n},(_,i)=>{const rows=(named.length?named:[main]).filter(s=>s.pts[i]!=null).map(s=>tcRow(s.name||'',s.pts[i],named.length>1?s.col:''));return rows.length?tcHead(TL(i))+rows.join('')+(tipAdd?tipAdd(i)||'':''):null});
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:Array.from({length:n},(_,i)=>sx(i)),tips:tp,y0,y1:yt,pick})}
-function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const W=chWb(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
+function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName,go}){const W=chWb(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
   const mx=top||nice(Math.max(1,...vals,ref?ref.v:0)*1.08),sy=v=>y0-v/mx*(y0-yt),gw=(x1-x0)/n,bw=Math.max(2,gw*.62);let g='';
   [0,.5,1].forEach(f=>{const v=mx*f;g+=`<line x1="${x0}" x2="${x1}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}" stroke="var(--sep)" stroke-width=".7"/><text x="${x0-5}" y="${(sy(v)+3).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--muted)">${kfmt(v)}</text>`});
   vals.forEach((v,i)=>{if(v<=0)return;const x=x0+i*gw+(gw-bw)/2,over=ref&&!flat&&v>ref.v;g+=`<rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0-sy(v)).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${over?'var(--bad)':col}" opacity="${hi==null||hi==i?1:.6}"/>`});
@@ -370,7 +372,7 @@ function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName}){const 
   if(ref)g+=`<line x1="${x0}" x2="${x1}" y1="${sy(ref.v).toFixed(1)}" y2="${sy(ref.v).toFixed(1)}" stroke="var(--fg)" stroke-dasharray="4 3" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(sy(ref.v)-4).toFixed(1)}" text-anchor="${la}" font-size="10" style="fill:var(--fg);paint-order:stroke;stroke:var(--bg,#fff);stroke-width:3px">${ref.label}</text>`;
   labels.forEach(l=>g+=`<text x="${(x0+l.i*gw+gw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${l.t}</text>`);
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||'');
-  return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
+  return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{go,W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
 const isRecE=e=>!!(e.rid||e.tpl);
 let repK='Alle';const kOk=(e,kf)=>!kf||kf=='Alle'||(kf=='Wiederkehrend')==isRecE(e);
 const used=(e,bs,kf)=>!isCorrE(e)&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
@@ -498,7 +500,7 @@ function viewCatYear(d){const Y=period(0).m.getFullYear()+yOff,ms=[];
   for(let m=0;m<12;m++){const o=monthOff(Y,m),pp=period(o),L=o>0?[]:RX().filter(e=>inP(e,pp)&&e.b==d.b&&e.c==d.c&&e.type==d.type&&(!d.sc||e.sc==d.sc));const AL=o>0||d.sc||typeof archIn!='function'?[]:archIn(pp.s.getTime(),pp.e.getTime()).filter(e=>e.type==d.type&&e.c==d.c);/* v689: Archiv-Buchungen vor Datenbeginn, nur lesend */ms.push({m,o,fut:o>0,v:L.reduce((s,e)=>s+e.a,0)+AL.reduce((s,e)=>s+e.a,0),n:L.length+AL.length,an:AL.length,L:L.concat(AL)})}
   const ds0=dataStart(),vis=ms.filter(r=>!r.fut&&(period(r.o).e.getTime()>ds0||r.o==0||(typeof ARCH!='undefined'&&ARCH&&ARCH.rows.length&&period(r.o).e.getTime()>ARCH.rows[0].t))),/* v609: nur Monate ab Datenbeginn bis heute, keine leeren Zukunftsmonate */tot=ms.reduce((s,r)=>s+r.v,0),el=vis.length||1,avg=tot/el,col=COL[d.b]||'var(--blue)',subs={};
   ms.forEach(r=>r.L.forEach(e=>{if(e.sc)subs[e.sc]=(subs[e.sc]||0)+e.a}));const cur=ms.find(r=>r.o==0);
-  return yearHead(Y,esc(d.c)+(d.sc?' › '+esc(d.sc):'')+` (${Y})`,esc(d.b)+(d.type=='in'?' · Einnahmen':' · Ausgaben'))+`<div class="chartbox cb-scn">${S.scnOff?'':`<div class="cbg-scn">${scene(scnPick(d.c,d.b,d.type))}</div>`}${barChart({vals:vis.map(r=>r.v),col:'var(--blue)',flat:true,hi:cur?vis.indexOf(cur):null,tipLab:i=>MN[vis[i].m]+' '+Y,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,labels:vis.map((r,i)=>({i,t:MN[r.m].slice(0,3)})),h:190})}</div>
+  return yearHead(Y,esc(d.c)+(d.sc?' › '+esc(d.sc):'')+` (${Y})`,esc(d.b)+(d.type=='in'?' · Einnahmen':' · Ausgaben'))+`<div class="chartbox cb-scn">${S.scnOff?'':`<div class="cbg-scn">${scene(scnPick(d.c,d.b,d.type))}</div>`}${barChart({go:i=>{off=vis[i].o;tab='list';listV='Täglich';flt=d.b;q=d.sc||d.c;tflt=d.type;wk=null;drill=null;render();scrollTo(0,0)},vals:vis.map(r=>r.v),col:'var(--blue)',flat:true,hi:cur?vis.indexOf(cur):null,tipLab:i=>MN[vis[i].m]+' '+Y,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,labels:vis.map((r,i)=>({i,t:MN[r.m].slice(0,3)})),h:190})}</div>
   <div class="mmcard"><div class="srow"><div class="srow-h"><span>Gesamt</span><span></span><b style="color:var(--in)">${eur(tot)}</b></div></div><div class="srow"><div class="srow-h"><span>Durchschnitt pro Monat</span><span></span><b style="color:var(--in)">${eur(avg)}</b></div></div>
    <div class="srow"><div class="srow-h"><span>Buchungen</span><span></span><span>${ms.reduce((s,r)=>s+r.n,0)}</span></div></div>${ms.some(r=>r.an)?'<div class="note">Enthält Buchungen aus dem MoneyControl-Archiv (nur Ansicht, ohne Einfluss auf Salden).</div>':''}</div>
   ${Object.keys(subs).length&&!d.sc?`<div class="sec"><div class="sh">Unterkategorien</div><div class="mmcard">${Object.entries(subs).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button class="yrow" data-dsub="${esc(k)}"><span>${esc(k)}</span><span class="ym"></span><b>${eur(v)}</b><span class="chev">›</span></button>`).join('')}</div></div>`:''}
