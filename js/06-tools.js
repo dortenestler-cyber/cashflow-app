@@ -673,7 +673,7 @@ const yeY=()=>{const o=yeTarget();return new Date(period(o==null?0:o).s.getTime(
 function yeSt(){const y=yeY();S.ye=S.ye||{};return S.ye[y]=S.ye[y]||{s:{}}}
 function yeBud(){return BUDG.filter(b=>!isK(b)&&!isTabu(b)&&!isStock(b)).map(b=>{let u=0,n=0;for(let o=-11;o<=0;o++){if(period(o).e.getTime()<dataStart())continue;u+=calc(b,o).used;n++}const avg=n?u/n:0,cur=S.budgets[b]||0,sug=Math.max(10,Math.round(avg*1.05/10)*10);return{b,cur,avg,sug,n}})}
 function viewYearEnd(emb){const o=yeTarget(),P=period(o),pk=pkey(P),Y=yeY(),st=yeSt(),done=(S.closeDone||{})[pk],ok=k=>!!st.s[k];
-  const step=(k,n,t,body)=>`<div class="mmcard clst${ok(k)?' ye-ok':''}"><div class="clst-h"><span class="clst-n">${ok(k)?'✓':n}</span><b>${t}</b>${ok(k)?'':`<button class="link ye-chk" data-yeok="${k}">Erledigt</button>`}</div>${body}</div>`;
+  const step=(k,n,t,body)=>ok(k)?'':`<div class="mmcard clst"><div class="clst-h"><span class="clst-n">${n}</span><b>${t}</b><button class="link ye-chk" data-yeok="${k}">Erledigt</button></div>${body}</div>`;/* v713: erledigte Schritte verschwinden aus der Übersicht */
   const B=yeBud(),diff=B.filter(x=>x.n>=3&&Math.abs(x.sug-x.cur)>=10);
   const A=aboList(),ay=A.reduce((s,x)=>s+x.year,0);
   let rl='';try{const ra=rlAccN();if(ra&&rlRecs().length){const G=rlGapNow(),R=rlMonthly();rl=`<div class="ns-f" style="margin:6px 0"><span>Regelrate <b>${eur0(R)}/Monat</b></span><span>${G>=1?`<b class="out">Lücke ${eur0(G)}</b>`:'<b class="in">reicht</b>'}</span></div>`}}catch(e){}
