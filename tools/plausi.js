@@ -227,6 +227,13 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     return o.join('; ')})()`);
   /* v666: Simulator entfernt – alte Verweise führen zu Planen › Zukunft › Ausblick, Monatsbudgets-Seite rendert ohne Fehler */
   await REG('Rückblick Verlauf: Kategorie getippt zeigt nur deren Verlauf im Chart, ✕ schaltet zurück (v667)','2026-12-14T12:00',`(()=>{const o=[],t0=tab,r0=repV,d0=S.devSel;tab='rep';repV='Verlauf';setView=null;curB=null;drill=null;const e=S.exp.find(x=>x.type=='out'&&x.c&&!isPlan(x)&&!isCorrE(x));if(!e)return 'keine Ausgabe';S.devSel={r:'1y',c:e.c,q:''};render();const a=$('vlChart');if(!a)o.push('kein Chart');else{if(!a.querySelector('[data-cfx]'))o.push('Chip fehlt');if(!a.querySelector('[data-cfl]'))o.push('Link fehlt')}const b=document.querySelector('[data-cfx]');if(b)b.click();if(document.querySelector('[data-cfx]'))o.push('Filter nicht aufgehoben');tab=t0;repV=r0;S.devSel=d0;return o.join('; ')})()`);
+  /* v709 (Release 1.67): Rückblick gebündelt – zwei Reiter (Monat, Auswertung), Kategorien/Größte Posten nicht doppelt */
+  await REG('Rückblick gebündelt: Reiter Monat + Auswertung (12 Monate/Monat), Größte Posten und Kategorienliste nicht doppelt (v709)','2026-12-14T12:00',`(()=>{const o=[],t0=tab,r0=repV;tab='rep';setView=null;curB=null;drill=null;
+    if(REPG.length!=2||REPG[1][1]!='Auswertung'||REPG[1][2].length!=2)o.push('Reiter nicht gebündelt');
+    repV='Analyse';render();let h=$('app').innerHTML;if(/Größte Posten/.test(h))o.push('Größte Posten noch im Monat');if(/>Ausgaben nach Kategorie</.test(h))o.push('Kategorien noch im Monat');
+    repV='Monat';render();h=$('app').innerHTML;if(!/Kategorien im Monat/.test(h))o.push('Kategorien im Monat fehlt');if(!/id="repV"/.test(h))o.push('Unterreiter fehlt');
+    repV='Verlauf';render();h=$('app').innerHTML;if(!/Kategorien im Trend/.test(h))o.push('Kategorien im Trend fehlt');if(!/>12 Monate</.test(h))o.push('12 Monate fehlt');
+    tab=t0;repV=r0;return o.join('; ')})()`);
   /* v668: Änderungen-Seite – bekannte Enden (Kündigung/Enddatum) als Liste, Übernehmen legt Ende-Änderung an; Hinzufügen-Knöpfe */
   await REG('Änderungen-Seite: bekannte Enden übernehmen (v668)','2026-12-10T12:00',`(()=>{const o=[],pa=pufAcc(),OR=S.rec.slice(),OC=S.planChg;S.planChg=[];const r={id:'zz1',type:'out',b:pa.n,c:'Sonstiges',a:50,n:'Testabo',day:3,every:1,start:'2026-01-01',end:'2027-08-15'};S.rec.push(r);
     let k=cxKnown().find(x=>x.r.id=='zz1');if(!k)o.push('Enddatum nicht angeboten');else{if(period(k.v).m.getMonth()!=7)o.push('Endmonat '+k.v);const el=document.createElement('i');el.dataset.cxk='zz1:'+k.v;document.body.appendChild(el);el.click();el.remove();
