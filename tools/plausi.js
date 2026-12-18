@@ -523,6 +523,8 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   {runs++;const c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8');const m=c.match(/\n\.sheet\{position:fixed[^}]*\}/);if(!m||!/max-height:calc\(100% - 8px - env\(safe-area-inset-top/.test(m[0])){fail++;console.log('FEHLER  [REG v650] .sheet muss unten an die Statusleiste begrenzt sein (max-height mit safe-area-inset-top)')}}
   /* v660: Konto-Farben (Variante A) bleiben: Tab, Kennzahlen-Streifen */
   {runs++;const v=fs.readFileSync(path.join(ROOT,'js/05-views.js'),'utf8'),c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8');if(!/kpis kpis-ac/.test(v)||!/dhero \.bal,body\.mm \.view\.detail \.dhero \.grest\{color:var\(--ac\)/.test(c)||!/#accSw button\.on\{color:var\(--ac/.test(c)){fail++;console.log('FEHLER  [Farbe] Konto-Farben (v660) fehlen')}}
+  /* v711: Auswertung am Rechner in zwei Spalten (CSS-Spalten statt Raster mit leerer linker Spalte) */
+  {runs++;const c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8'),r=fs.readFileSync(path.join(ROOT,'js/08-render.js'),'utf8');if(!/\.view\.rv-cols\{display:block!important;columns:2/.test(c)||!/classList\.toggle\('rv-cols'/.test(r)){fail++;console.log('FEHLER  [Auswertung] zweispaltige Verteilung am Rechner fehlt (v711)')}}
   /* 11.12.2026 Feste Entscheidungen (FESTE-ENTSCHEIDUNGEN.md): statische Wächter */
   {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[];const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n')+rd('index.html');
    if(/Gehalt verteilen/i.test(all))bad.push('„Gehalt verteilen“ ist wieder da (Entscheidung 1)');
