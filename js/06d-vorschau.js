@@ -1,49 +1,57 @@
-/* ---------- v702: Jahresvorschau größerer Ausgaben (Planen › Zukunft › Ausblick, darunter) ----------
-   Konsum je Kategorie: typisches Jahr (Median der Vorjahre, ohne Einzelposten ≥ 2.000 € und ohne „Ohne Kategorie“) (App + MoneyControl-Archiv), Verbrauch dieses Jahr, Saison je Monat und Topf-Vorschlag.
-   Nur Auswertung und Vorschlag: bucht nichts, weist nichts zu, fließt nicht in Ausblick oder Budgets (Feste Entscheidungen 3, 4, 14). */
-let vsY=0,vsMore=0;/* 0 = dieses Jahr, 1 = nächstes Jahr */
-const VS_MIN=50,VS_AVG=150,VS_ONE=2000,VS_NC=/^\s*(ohne kategorie|keine kategorie|unkategorisiert)\s*$/i,VS_NO=/fix|versicher|abo|miete|steuer|gehalt|spar|umbuch|darlehen|kredit|rate\b/i;
+/* ---------- v702/v722: Rücklagenbedarf „Größere Ausgaben“ (Planen › Zukunft › Ausblick, darunter) ----------
+   Nutzer wählt einmal, welche Kategorien „größere Ausgaben“ sind und aus welchem Topf sie kommen (S.vsCfg). Daraus: typisches Jahr je Kategorie
+   (Median der Vorjahre inkl. MoneyControl-Archiv, Einzelposten ≥ 2.000 € getrennt), Soll je Monat, Zuführung (Ø der letzten 6 Monate) und Bestand-Verlauf
+   des Sinking-Kontos. Nur Auswertung und Vorschlag: bucht nichts, weist nichts zu, fließt nicht in Ausblick oder Budgets (Feste Entscheidungen 3, 4, 14). */
+let vsMore=0;
+const VS_AVG=100,VS_ONE=2000,VS_NC=/^\s*(ohne kategorie|keine kategorie|unkategorisiert)\s*$/i,
+  VS_NO=/barauslage|bargeld|ausgleich|korrektur|fix|versicher|abo|miete|steuer|gehalt|spar|umbuch|darlehen|kredit|rate\b/i,
+  VS_KON=/auto|kfz|elektronik|technik|reise|urlaub|kleidung|schuhe|möbel|wohnen|haushalt|geschenk|hobby|sport|garten|fahrrad|computer/i,
+  VS_GN=/kleid|schuh|hobby|sport|geschenk/i;
+const VS_MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 function vsRows(){const out=[],h=histT();
   (S.exp||[]).forEach(e=>{const c=cls(e);if(c.aus&&!c.plan&&!c.rid&&!c.rf&&e.t>=h)out.push(e)});
   if(typeof archIn=='function'&&ARCH)archIn(0,h).forEach(e=>{if(cls(e).aus&&!e.rid)out.push(e)});
-  return out.filter(e=>e.a>=VS_MIN&&!(e.c&&VS_NO.test(e.c)))}
+  return out.filter(e=>!(e.c&&VS_NO.test(e.c)))}
 const vsMed=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+const vsPots=()=>{const sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,za=typeof zielAcc=='function'?zielAcc():null;return[sa,gn,za].filter((x,i,a)=>x&&a.indexOf(x)==i)};
+/* Vorbelegung: Konto der letzten 12 Monate entscheidet über an/aus, der Name über den Topf; ohne App-Buchungen nur der Name */
+function vsDefault(c){const sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,za=typeof zielAcc=='function'?zielAcc():null,t0=Date.now()-365*864e5,cnt={};
+  (S.exp||[]).forEach(e=>{if(e.c==c&&cls(e).aus&&!cls(e).plan&&e.t>=t0)cnt[e.b]=(cnt[e.b]||0)+1});
+  const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],mine=[sa,gn,za].includes(top),on=top?mine:VS_KON.test(c);
+  let pot=/reise|urlaub/i.test(c)?(za||sa):VS_GN.test(c)?gn:/auto|kfz|elektronik|technik|möbel|wohnen|haushalt|computer|fahrrad|garten/i.test(c)?sa:(mine?top:top||sa);
+  return{on,pot:pot||sa||gn||''}}
+function vsCfg(c){const d=vsDefault(c),u=(S.vsCfg||{})[c]||{};return{on:u.on==null?d.on:!!u.on,pot:u.pot&&vsPots().includes(u.pot)?u.pot:d.pot}}
 function vsModel(){const Y=new Date().getFullYear(),rows=vsRows();if(!rows.length)return null;
-  const y0=Math.min(...rows.map(e=>new Date(e.t).getFullYear())),yB=vsY?Y:Y-1,from=Math.max(Y-3+vsY,y0),ys=[];for(let y=from;y<=yB;y++)ys.push(y);
+  const y0=Math.min(...rows.map(e=>new Date(e.t).getFullYear())),from=Math.max(Y-3,y0),ys=[];for(let y=from;y<=Y-1;y++)ys.push(y);
   if(!ys.length)return null;
-  const G={},one=[],unc={n:0,sum:0};
-  rows.forEach(e=>{const d=new Date(e.t),y=d.getFullYear(),m=d.getMonth(),inY=ys.includes(y)||(y==Y&&!vsY);if(!inY)return;
+  const G={},one=[],unc={n:0,sum:0},n=ys.length;
+  rows.forEach(e=>{const d=new Date(e.t),y=d.getFullYear(),m=d.getMonth();if(!ys.includes(y))return;
     if(!e.c||VS_NC.test(e.c)){unc.n++;unc.sum+=e.a;return}
     if(e.a>=VS_ONE){one.push({c:e.c,y,a:e.a});return}
-    const g=G[e.c]=G[e.c]||{c:e.c,y:{},m:Array(12).fill(0),now:0};
-    if(ys.includes(y)){g.y[y]=(g.y[y]||0)+e.a;g.m[m]+=e.a}if(y==Y&&!vsY)g.now+=e.a});
-  const goals=(S.goals||[]).filter(g=>!g.done&&!g.dropped),za=typeof zielAcc=='function'?zielAcc():null,sa=typeof sinkAcc=='function'?sinkAcc():null,gn=typeof GN=='function'?GN():null,n=ys.length;
-  const L=Object.values(G).map(g=>{const typ=vsMed(ys.map(y=>g.y[y]||0)),m=g.m.map(v=>v/n),tot=m.reduce((s,v)=>s+v,0),
-      ix=m.map((v,i)=>i).sort((a,b)=>m[b]-m[a]).slice(0,3),conc=tot>0&&ix.reduce((s,i)=>s+m[i],0)/tot>=.5,ms=conc?ix.filter(i=>m[i]>0).sort((a,b)=>a-b):[],
-      gl=goals.find(x=>{const a=String(x.n||'').toLowerCase(),b=g.c.toLowerCase();return a&&(a.includes(b)||b.includes(a))}),
-      pot=gl&&za?{p:za,why:gl.n}:typ>=300&&conc&&sa?{p:sa,why:''}:{p:gn||sa||'',why:''};
-    return{c:g.c,typ,now:g.now,y:g.y,m,ms,conc,pot,rate:typ/12}}).filter(g=>g.typ>=VS_AVG).sort((a,b)=>b.typ-a.typ);
-  if(!L.length)return null;
-  const mo=Array(12).fill(0);L.forEach(g=>g.m.forEach((v,i)=>mo[i]+=v));
-  const P={};L.forEach(g=>{const k=g.pot.p,p=P[k]=P[k]||{p:k,rate:0,c:[]};p.rate+=g.rate;p.c.push(g.c+(g.pot.why?' („'+g.pot.why+'“)':''))});
-  return{Y,ys,n,L,mo,unc,one,pots:Object.values(P),tot:L.reduce((s,g)=>s+g.typ,0),now:L.reduce((s,g)=>s+g.now,0),open:L.reduce((s,g)=>s+Math.max(g.typ-g.now,0),0)}}
-const VS_MN=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
-function vsHtml(){const M=vsModel(),Y=new Date().getFullYear(),
-    sw=`<div class="seg" id="vsSeg" style="margin:0 0 8px"><button class="${vsY?'':'on'}" data-vsy="0">${Y}</button><button class="${vsY?'on':''}" data-vsy="1">${Y+1}</button></div>`;
-  if(!M)return `<div class="sec"><div class="sh">Größere Ausgaben ${Y+vsY}</div>${sw}<div class="tip">Noch zu wenig Vorjahre für eine Vorschau. Ab einem vollen Vorjahr mit Käufen ab ${VS_MIN} € erscheint sie hier.</div></div>`;
-  const mx=Math.max(...M.mo,1),srt=M.mo.map((v,i)=>i).sort((a,b)=>M.mo[b]-M.mo[a]),top=srt[0],cm=new Date().getMonth(),yr=M.ys.length>1?M.ys[0]+'–'+M.ys[M.ys.length-1]:String(M.ys[0]),
-    sch=srt.slice(0,2).sort((a,b)=>a-b),schP=Math.round(sch.reduce((s,i)=>s+M.mo[i],0)/Math.max(1,M.mo.reduce((s,v)=>s+v,0))*100),
-    ys2=g=>{const Ys=M.ys.concat(vsY?[]:[M.Y]),v=Ys.map(y=>y==M.Y&&!vsY?g.now:g.y[y]||0),m=Math.max(...v,1);return `<div class="vsy">${Ys.map((y,i)=>`<div title="${y}: ${eur0(v[i])}"><i class="${y==M.Y&&!vsY?'n':''}" style="height:${Math.max(2,Math.round(v[i]/m*34))}px"></i>${String(y).slice(2)}</div>`).join('')}</div>`},
-    vis=vsMore?M.L:M.L.slice(0,3);
-  return `<div class="sec"><div class="sh"><span>Größere Ausgaben ${Y+vsY}</span><span class="a-s">typisch nach ${yr}</span></div>${sw}
-   <div class="vst"><div class="kpi">Erwartet ${Y+vsY}<b>${eur0(M.tot)}</b><span>typisch, ohne Einmaliges</span></div>${vsY?`<div class="kpi">Pro Monat<b>${eur0(M.tot/12)}</b><span>im Schnitt</span></div>`:`<div class="kpi">Schon verbraucht<b>${eur0(M.now)}</b><span>${Math.round(M.now/Math.max(M.tot,1)*100)} % · noch ${eur0(M.open)} offen</span></div>`}<div class="kpi">Schwerpunkt<b>${sch.map(i=>VS_MN[i]).join(', ')}</b><span>${schP} % des Jahres</span></div></div>
-   <div class="sh" style="margin-top:10px"><span>Pro Kategorie</span><span class="a-s">Säulen: ${M.ys.map(y=>String(y).slice(2)).join(' · ')}${vsY?'':' · '+String(M.Y).slice(2)}</span></div><div class="mmcard">${vis.map(g=>{const q=g.now/g.typ;return `<div class="vsr"><div class="vsl1"><div class="vsn">${esc(g.c)}<span class="a-s"> typisch ${eur0(g.typ)}</span></div>
-     ${vsY?'':`<div class="vsb ${q>1?'over':''}"><i style="width:${Math.min(100,Math.round(q*100))}%"></i></div>`}
-     <div class="a-s">${vsY?'':eur0(g.now)+' verbraucht'+(q>1?' ('+Math.round(q*100)+' %)':'')+' · '}${g.conc&&g.ms.length?'Schwerpunkt '+g.ms.map(i=>VS_MN[i]).join(', '):'verteilt übers Jahr'}</div>
-     <span class="vsp">${esc(SHORT[g.pot.p]||g.pot.p)} · ${eur0(g.rate)}/Monat</span></div>${ys2(g)}</div>`}).join('')}
-    ${M.L.length>3?`<div class="vsmore" data-vsmore="1">${vsMore?'Weniger anzeigen ▴':'Weitere '+(M.L.length-3)+' Kategorien anzeigen ▾'}</div>`:''}</div>
-   <div class="note">Balken: Verbrauch dieses Jahr. Typisch ist der mittlere Jahreswert der Vorjahre ohne Einzelposten ab ${eur0(VS_ONE)}. Monate nennt die Vorschau nur, wenn mindestens die Hälfte in höchstens drei Monaten anfällt.</div>
-   ${M.one.length||M.unc.n?`<div class="sh" style="margin-top:10px">Nicht eingerechnet</div><div class="mmcard">${M.one.length?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Einmalige Spitzen</span><span></span><b>${M.one.length} Posten</b></div><div class="a-s">${M.one.sort((a,b)=>b.a-a.a).slice(0,4).map(o=>esc(o.c)+' '+o.y+': '+eur0(o.a)).join(' · ')}</div></div>`:''}${M.unc.n?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Ohne Kategorie</span><span></span><b>${eur0(M.unc.sum)}</b></div><div class="a-s">${M.unc.n} Buchungen ohne Kategorie, in Buchungen zuordnen</div></div>`:''}</div>`:''}
-   <div class="sh" style="margin-top:10px"><span>Wohin zurücklegen</span><span class="a-s">Vorschlag, nichts wird gebucht</span></div><div class="mmcard">${M.pots.map(p=>`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>${esc(SHORT[p.p]||p.p)}</span><span></span><b>${eur0(p.rate)}/Monat</b></div><div class="a-s">${p.c.map(esc).join(', ')}</div></div>`).join('')}</div>
-   <div class="sh" style="margin-top:10px"><span>Wann es anfällt</span><span class="a-s">typisches Jahr</span></div><div class="mmcard" style="padding:12px 14px 8px"><div class="vsm">${M.mo.map((v,i)=>`<div class="${i==top?'n':''}" title="${VS_MN[i]} ${eur0(v)}" style="height:${Math.max(3,Math.round(v/mx*100))}%"></div>`).join('')}</div><div class="vsl">${VS_MN.map(m=>`<span>${m}</span>`).join('')}</div></div></div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vsy]');if(b){vsY=+b.dataset.vsy;render();return}if(e.target.closest&&e.target.closest('[data-vsmore]')){vsMore=vsMore?0:1;render()}});
+    const g=G[e.c]=G[e.c]||{c:e.c,y:{},m:Array(12).fill(0)};g.y[y]=(g.y[y]||0)+e.a;g.m[m]+=e.a});
+  const C=Object.values(G).map(g=>{const typ=vsMed(ys.map(y=>g.y[y]||0)),cf=vsCfg(g.c);return{c:g.c,typ,m:g.m.map(v=>v/n),on:cf.on,pot:cf.pot}}).filter(g=>g.typ>=VS_AVG).sort((a,b)=>(b.on-a.on)||b.typ-a.typ);
+  if(!C.length)return null;
+  const sa=typeof sinkAcc=='function'?sinkAcc():null,sel=C.filter(g=>g.on),sk=sel.filter(g=>g.pot==sa);
+  /* Zuführung: echte Umbuchungen auf das Sinking-Konto, Ø der letzten 6 Monate */
+  let zuf=0,bal=0,proj=[],soon=[];
+  if(sa){let s=0,k=0;for(let o=-6;o<=-1;o++){const p=period(o);if(p.e.getTime()<=dataStart())continue;k++;S.exp.forEach(e=>{if(e.type=='tr'&&e.to==sa&&e.b!=sa&&!cls(e).corr&&!cls(e).plan&&inP(e,p))s+=e.a})}
+    zuf=k?s/k:0;bal=sinkPot().bal;let b=bal;
+    for(let o=1;o<=6;o++){const P=period(o),mi=P.m.getMonth(),ex=sk.reduce((s2,g)=>s2+g.m[mi],0);b=b+zuf-ex;proj.push({lab:VS_MN[mi],bal:b,ex})}
+    for(let o=1;o<=3;o++){const P=period(o),mi=P.m.getMonth(),L=sel.filter(g=>g.m[mi]>=30).sort((a,b2)=>b2.m[mi]-a.m[mi]);soon.push({mi,lab:P.m.toLocaleDateString('de-DE',{month:'long'}),L:L.slice(0,3),sum:sel.reduce((s2,g)=>s2+g.m[mi],0)})}}
+  const soll=sk.reduce((s,g)=>s+g.typ,0)/12,low=proj.reduce((m,x)=>x.bal<m.bal?x:m,proj[0]||{bal:0}),gap=low&&low.bal<0?-low.bal:0;
+  return{Y,ys,n,C,sa,sk,soll,zuf,bal,proj,soon,gap,low,one,unc,tot:sel.reduce((s,g)=>s+g.typ,0)}}
+function vsHtml(){const M=vsModel(),Y=new Date().getFullYear();
+  if(!M)return `<div class="sec"><div class="sh">Größere Ausgaben</div><div class="tip">Noch zu wenig Vorjahre für eine Vorschau. Ab einem vollen Vorjahr mit Käufen erscheint sie hier.</div></div>`;
+  const yr=M.ys.length>1?M.ys[0]+'–'+M.ys[M.ys.length-1]:String(M.ys[0]),mx=Math.max(...M.proj.map(x=>x.bal),1),sn=esc(SHORT[M.sa]||M.sa||''),vis=vsMore?M.C:M.C.slice(0,8),
+    opts=c=>vsPots().map(p=>`<option value="${esc(p)}" ${p==c.pot?'selected':''}>${esc(SHORT[p]||p)}</option>`).join('');
+  return `<div class="sec"><div class="sh"><span>Reicht ${sn||'Sinking Funds'}?</span><span class="a-s">nächste 6 Monate</span></div>
+   ${M.sa?`<div class="vst"><div class="kpi">Soll pro Monat<b>${eur0(M.soll)}</b><span>typische Ausgaben ÷ 12</span></div><div class="kpi">Fließt zu<b>${eur0(M.zuf)}</b><span>Ø letzte 6 Monate</span></div><div class="kpi">${M.soll-M.zuf>0.5?'Lücke':'Überschuss'}<b class="${M.soll-M.zuf>0.5?'out':''}">${eur0(Math.abs(M.soll-M.zuf))}</b><span>pro Monat</span></div></div>
+   <div class="mmcard" style="margin-top:8px;padding:12px 14px 8px"><div class="vsc">${M.proj.map(x=>`<div class="${x.bal<0?'bad':''}" title="${x.lab}: ${eur0(x.bal)}" style="height:${x.bal<0?3:Math.max(3,Math.round(x.bal/mx*100))}%"><b>${eur0(x.bal)}</b></div>`).join('')}</div><div class="vsl6">${M.proj.map(x=>`<span>${x.lab}</span>`).join('')}</div>
+    <div class="a-s" style="margin-top:6px">Bestand am Monatsende, mit Zuführung und typischen Ausgaben aus ${sn}. ${M.gap>0?`<b>Im ${M.low.lab} fehlen voraussichtlich ${eur0(Math.ceil(M.gap/50)*50)}.</b> Einmal zuführen, danach Regelrate ${eur0(M.soll)} (Regel 4).`:'Der Bestand reicht in den nächsten 6 Monaten.'}</div></div>`:`<div class="tip">Es gibt kein Sinking-Konto.</div>`}
+   ${M.soon.some(s=>s.L.length)?`<div class="sh" style="margin-top:10px"><span>Demnächst erwartet</span><span class="a-s">aus ${yr}</span></div><div class="mmcard">${M.soon.filter(s=>s.L.length).map(s=>`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>${esc(s.lab)}</span><span></span><b>${eur0(s.sum)}</b></div><div class="a-s">${s.L.length?s.L.map(g=>esc(g.c)+' ca. '+eur0(g.m[s.mi])).join(' · '):'nichts Größeres'}</div></div>`).join('')}</div>`:''}
+   <div class="sh" style="margin-top:10px"><span>Meine größeren Ausgaben</span><span class="a-s">typisches Jahr nach ${yr}</span></div><div class="mmcard">${vis.map(g=>`<div class="vscr ${g.on?'':'o'}"><b>${esc(g.c)}</b><select data-vsp="${esc(g.c)}" aria-label="Topf für ${esc(g.c)}">${opts(g)}</select><span class="vsa">${eur0(g.typ)}</span><input type="checkbox" class="switch" data-vso="${esc(g.c)}" ${g.on?'checked':''} aria-label="${esc(g.c)} zählt"></div>`).join('')}
+    ${M.C.length>8?`<div class="vsmore" data-vsmore="1">${vsMore?'Weniger anzeigen ▴':'Weitere '+(M.C.length-8)+' Kategorien anzeigen ▾'}</div>`:''}</div>
+   <div class="note">Vorbelegt nach dem Konto, über das die Kategorie heute läuft (Flow und Fixkosten aus), du änderst es hier. Barauslage, Ausgleichsbuchungen, Versicherungen, Abos und Miete zählen nie. Betrag: Median der Jahressummen ${yr} aus allen Buchungen der Kategorie, Einzelposten ab ${eur0(VS_ONE)} getrennt. Es wird nichts gebucht oder zugewiesen.</div>
+   ${M.one.length||M.unc.n?`<div class="mmcard" style="margin-top:8px">${M.one.length?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Einmalige Spitzen (nicht eingerechnet)</span><span></span><b>${M.one.length} Posten</b></div><div class="a-s">${M.one.sort((a,b)=>b.a-a.a).slice(0,4).map(o=>esc(o.c)+' '+o.y+': '+eur0(o.a)).join(' · ')}</div></div>`:''}${M.unc.n?`<div class="srow" style="display:block;padding:9px 14px"><div class="srow-h"><span>Ohne Kategorie (nicht eingerechnet)</span><span></span><b>${eur0(M.unc.sum)}</b></div><div class="a-s">${M.unc.n} Buchungen, in Buchungen zuordnen</div></div>`:''}</div>`:''}</div>`}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vsmore]')){vsMore=vsMore?0:1;render()}});
+document.addEventListener('change',e=>{const t=e.target,o=t.dataset&&t.dataset.vso,p=t.dataset&&t.dataset.vsp,c=o||p;if(!c)return;S.vsCfg=S.vsCfg||{};const u=S.vsCfg[c]=S.vsCfg[c]||{};if(o)u.on=t.checked;else u.pot=t.value;save();render()});
