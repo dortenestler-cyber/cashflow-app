@@ -680,7 +680,7 @@ function lockLines(){try{const D=depot().filter(h=>(h.qty||0)>0);if(!D.length)re
 function lockHi(){const l=lockLines();return l+`<div class="lk-hi"><div class="lk-w">Willkommen zurück${uName()?', '+esc(uName()):''}</div></div>`}
 /* Reserven & Töpfe: alles, was nicht zum Aufbau gewählt ist, mit Bestand und (wo bekannt) Ziel */
 function wRes(){const o=[];vzCand().forEach(c=>{if(vzOn(c.id))return;let v=0,z=0,sub='';
-  if(c.id=='puf'){v=balAt(c.b,Date.now());z=1000;sub='Puffer'}else if(c.id=='sink'){const q=sinkPot();v=q.bal;z=goalsAct().reduce((x,g)=>x+(+g.ziel||0),0);sub='Bestand'}
+  if(c.id=='puf'){v=balAt(c.b,Date.now());z=1000;sub='Puffer'}else if(c.id=='sink'){const q=sinkPot();v=q.bal;z=0;sub='Bestand'}
   else if(c.dep)v=depot().reduce((x,h)=>x+posVal(h),0);else{v=balAt(c.b,Date.now());sub='Sparkonto'}
   o.push(Object.assign({},c,{v,z,tag:sub}))});return o}
 function wResHtml(R,show){if(!R.length)return '';const E=x=>show?eur(x):'•••';
