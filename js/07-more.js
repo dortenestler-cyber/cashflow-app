@@ -2,15 +2,15 @@
 var setParent=null,recF='Alle',recArcF='Alle',setFrom=null,recInact=false;
 const MC={c1:'#5E9A7C',c2:'#5B8FA0',c3:'#B87575',c4:'#7F9550',c5:'#B0913F',c6:'#7E8882'};
 const FIDX=[['Tagesbudget','heute ausgeben tagesrest','Heute','t:dash'],['Töpfe','monatsbudget flow gönn rest','Heute','t:dash'],['Einkaufszettel','einkauf liste','Heute › Einkaufswagen oben','s:shop:dash'],
- ['Buchungen','liste summe suchen filter','Buchungen','t:list'],['Kalender','tage','Buchungen › Kalender','t:cal'],['Belege & Gewährleistung','beleg rechnung kassenbon garantie quittung','Buchungen › Belege','s:docs:list'],['Rückzahlungen','erstattung zurück','Buchungen › Geplant','t:list'],['Import','csv kontoauszug ordner','Buchungen › Import','s:import:list'],
+ ['Buchungen','liste summe suchen filter','Buchungen','t:list'],['Belege & Gewährleistung','beleg rechnung kassenbon garantie quittung','Buchungen › Belege','s:docs:list'],['Rückzahlungen','erstattung zurück','Buchungen › Geplant','t:list'],['Import','csv kontoauszug ordner','Buchungen › Import','s:import:list'],
  ['Monatswechsel','monatsabschluss abschluss','Planen › Monat','w:Monat'],['Was kommt','vorgemerkt geplant kreditkarte laden sammelabrechnung abbuchung fällig','Planen › Monat','w:Monat'],['Rücklagen','dauerauftrag periodisch jährlich quartal','Planen › Monat','w:Monat'],['Sammelabrechnungen verwalten','laden anbieter kreditkarte anlegen','Planen › Monat','s:sam:wish'],
  ['Wiederkehrende Buchungen','fixkosten abo vertrag dauerauftrag wiederkehrend','Einstellungen › Buchen & Kategorien','s:rec:more'],['Prognose','zukunft vorschau monats-chart','Planen › Monat','w:Monat'],['Was wäre, wenn','simulation simulator','Planen › Zukunft','z:Sim'],['Jahresplaner (jetzt in den Zielen)','jahresplaner termin weihnachten urlaub jährlich','Planen › Ziele','wz:Liste'],
  ['Ziele & Wünsche','sparziel wunsch kaufcheck sinking','Planen › Ziele & Wünsche','w:Ziele'],['Impulse','journal verzicht muster kaufimpuls','Planen › Ziele & Wünsche › Impulse','wz:Impulse'],['Schuldenfrei','kredit schulden tilgen','Planen › Ziele & Wünsche','s:debts:wish'],
  ['Vermögen & Depot','depot aktien etf tresor','Vermögen','t:geld'],['Vermögen zählt …','aufbau reserven puffer sinking vermögen auswahl comdirect gesamt','Einstellungen › Buchen & Kategorien','s:vz:g:buchen'],['Konten','konto anlegen ändern anpassen zinsen zinssatz sparkonto ausblenden','Einstellungen › Buchen & Kategorien › Konten','s:accts:g:buchen'],['Puffer & Sinking Funds','puffer sinking','Vermögen','t:geld'],['Sparkonten','tagesgeld','Vermögen › … › Sparkonten','s:ng:geld'],['Wechselgeld','aufrunden','Vermögen › … › Wechselgeld','s:ru:geld'],['Altersvorsorge','rente','Vermögen › … › Altersvorsorge','s:pension:geld'],
- ['Monatsrückblick','analyse review auswertung','Rückblick › Monat','r:Analyse'],['Ausgaben nach Kategorie','kategorien ausgaben','Rückblick › Ausgaben','r:Monat'],['Verlauf','trend entwicklung','Rückblick › Verlauf','r:Verlauf'],['Ladeübersicht','laden kwh strom auto','Rückblick › Ladeübersicht','s:lade:rep'],['Auto','auto fahrzeug kilometer kilometerstand akku kapazität wechsel','Einstellungen › Buchen & Kategorien','s:car:g:buchen'],['Steuer','steuererklärung','Rückblick › Steuer','s:tax:rep'],['Archiv Money Control','money control alt historisch','Rückblick › Archiv','s:archiv:rep'],['Finanzbericht','bericht teilen','Rückblick › Finanzbericht','s:report:rep'],['Penny-Bericht PDF','bericht pdf auswertung penny finanzbericht zeitraum','Einstellungen › Berichte','s:anarep:more'],['Dein Jahr','jahresrückblick story','Rückblick › Dein Jahr','s:yearrev:rep'],
+ ['Monatsrückblick','analyse review','Rückblick › Monat','r:Analyse'],['Ausgaben nach Kategorie','kategorien ausgaben','Rückblick › Auswertung › Monat','r:Monat'],['Auswertung','verlauf trend entwicklung','Rückblick › Auswertung › 12 Monate','r:Verlauf'],['Ladeübersicht','laden kwh strom auto','Rückblick › Ladeübersicht','s:lade:rep'],['Auto','auto fahrzeug kilometer kilometerstand akku kapazität wechsel','Einstellungen › Buchen & Kategorien','s:car:g:buchen'],['Steuer','steuererklärung','Rückblick › Steuer','s:tax:rep'],['Archiv Money Control','money control alt historisch','Rückblick › Archiv','s:archiv:rep'],['Finanzbericht','bericht teilen','Rückblick › Finanzbericht','s:report:rep'],['Penny-Bericht PDF','bericht pdf auswertung penny finanzbericht zeitraum','Einstellungen › Berichte','s:anarep:more'],['Dein Jahr','jahresrückblick story','Rückblick › Dein Jahr','s:yearrev:rep'],
  ['Kategorien','kategorie bereiche','Einstellungen › Buchen & Kategorien','s:cats:more'],['Monatsbudgets einstellen','budget höhe','Einstellungen › Buchen & Kategorien','s:budgets:more'],['Favoriten','schnellbuchung','Einstellungen › Buchen & Kategorien','s:fav:more'],['Finanzmonat','monatsbeginn','Einstellungen › Buchen & Kategorien','s:month:more'],
  ['Meine Regeln','regeln notfallbremse tabu','Einstellungen › Schutz','s:rules:more'],['PIN & Face ID','pin sperre','Einstellungen › Schutz','s:pin:more'],['Penny (KI)','ki assistent','Einstellungen › Assistent','s:ai:more'],['Mitteilungen','push benachrichtigung','Einstellungen › Assistent','s:push:more'],['Siri & Kurzbefehle','siri kurzbefehl','Einstellungen › Assistent','s:siri:more'],
- ['Darstellung','dunkel hell theme','Einstellungen › Aussehen','s:theme:more'],['Funktionen & Ansicht','profil ausblenden einblenden','Einstellungen › Aussehen','s:cfg:more'],['Backup','sicherung backup wiederherstellen','Einstellungen › Daten & Sync','s:export:more'],['Kontoauszug','auszug csv pdf drucken export konto monat saldo','Rückblick › Finanzbericht › Auszug','s:report:rep'],['Online-Sync','sync geräte','Einstellungen › Daten & Sync','s:sync:more'],['Supabase-Einrichtung','supabase sql','Einstellungen › Daten & Sync › Online-Sync','s:setup:more'],
+ ['Darstellung','dunkel hell theme','Einstellungen › Aussehen','s:theme:more'],['Funktionen & Ansicht','ausblenden einblenden funktionen','Einstellungen › Aussehen','s:cfg:more'],['Backup','sicherung backup wiederherstellen','Einstellungen › Daten & Sync','s:export:more'],['Kontoauszug','auszug csv pdf drucken export konto monat saldo','Rückblick › Finanzbericht › Auszug','s:report:rep'],['Online-Sync','sync geräte','Einstellungen › Daten & Sync','s:sync:more'],['Supabase-Einrichtung','supabase sql','Einstellungen › Daten & Sync › Online-Sync','s:setup:more'],
  ['Umbuchen','umbuchung übertrag verschieben','Vermögen › …','a:um'],['Kaufcheck','kaufimpuls impuls wartezeit','Planen › Ziele & Wünsche','a:urge'],['Nutzung','statistik genutzt','Einstellungen › Hilfe','s:usage:more'],['Sprachbefehle','sprache spracheingabe befehle','Einstellungen › Hilfe','a:vHelp2'],['Begriffe','glossar erklärung','Einstellungen › Hilfe','a:glossBtn']];
 function fgo(g){const[k,a,b]=String(g).split(':');asstOpen=false;curB=null;drill=null;setParent=null;setFrom=null;setView=null;
   if(k=='t')tab=a;else if(k=='w'){tab='wish';wishV=a}else if(k=='wz'){tab='wish';wishV='Ziele';zielV=a}else if(k=='z'){tab='wish';wishV='Zukunft';zukV=a}else if(k=='r'){tab='rep';repV=a}
@@ -22,14 +22,13 @@ const fCell=f=>`<button class="cell" data-fgo="${f[3]}"><div class="t"><div>${es
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fgo]');if(!t)return;e.preventDefault();fgo(t.dataset.fgo)});
 function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
  'g:buchen':['Buchen & Kategorien','wallet',c1,[
-  ['accts','wallet','Konten','Anlegen, anpassen, Zinsen'],
-  ['vz','piggy','Vermögen zählt …',(()=>{try{const C=vzCand();return C.filter(c=>vzOn(c.id)).length+' von '+C.length+' im Vermögensaufbau'}catch(e){return 'Aufbau und Reserven'}})()],
+  ['accts','wallet','Konten','Anlegen, Zinsen · Finanzmonat · Vermögen zählt …'],
   ['budgets','gauge','Monatsbudgets',BUDG.map(b=>eur0(S.budgets[b]||0)).join(' · ')],
   ['cats','grid','Kategorien','Anlegen, umbenennen, Bereiche, aufräumen'],
   ['car','bolt','Auto',(()=>{const c=curCar();return c?c.n+(carLast(c)?' · '+Math.round(carLast(c).km).toLocaleString('de-DE')+' km':''):'Kilometerstand, Akku, Wechsel'})()],
+  ['@uscSet','dumbbell','Urban Sports Club',(()=>{const U=uscGet();return U.on?eur0(U.fee)+'/Mon. · '+U.sp.map(x=>x.n).join(', '):'Beitrag, Sportarten, Filialen, Aufpreise'})()],
   ['rec','repeat','Wiederkehrende Buchungen',(()=>{const n=(S.rec||[]).filter(r=>!r.paused).length;return n+' aktiv · Fixkosten, Abos, Verträge'})()],
-  ['fav','star','Favoriten',S.fav.length+' Schnellbuchungen'],
-  ['month','calendar','Finanzmonat',S.startLW?'Letzter Werktag':'Beginnt am '+S.start+'.']]],
+  ['fav','star','Favoriten',S.fav.length+' Schnellbuchungen']]],
  'g:schutz':['Schutz & Sicherheit','lock',c3,[
   ['rules','lock','Meine Regeln','Konsum, Wartezeit, Notfallbremse, Tabu, Restgeld'],
   ['pin','lock','PIN & '+bioName(),pinActive()?(bioGet()?bioName()+' aktiv':'PIN aktiv'):'Aus']]],
@@ -38,13 +37,11 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['report','book','Finanzbericht','Monat, Quartal, Jahr, Auszug'],
   ['yearrev','sparkle','Dein Jahr','Jahresrückblick und Trend über Jahre']]],
  'g:asst':['Assistent & Mitteilungen','bell',c4,[
-  ['ai','sparkle','Penny (KI)',aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':S.ai&&S.ai.on?'Auf diesem Gerät nicht aktiv · Online-Sync anmelden':'Aus · Claude für freie Fragen'],
-  ['push','bell','Mitteilungen',pushOn()?'Aktiv auf diesem Gerät':'Aus'],
+  ['push','bell','Mitteilungen',(pushOn()?'Aktiv auf diesem Gerät':'Aus')+' · Penny (KI): '+(aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':'Aus')],
   ['siri','mic','Siri & Kurzbefehle',siriGet()?'Eingerichtet'+((S.siriPend||[]).length?' · '+S.siriPend.length+' prüfen':''):'Ohne App öffnen eintragen und fragen'],
   ['@asstShow','sparkle','Hinweise des Assistenten','Auch bereits gesehene Hinweise anzeigen']]],
  'g:look':['Aussehen','palette',c5,[
-  ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Schrift im Kalender · Erfolge feiern'],
-  ['cfg','grid','Funktionen & Ansicht','Profile, Ein- und Ausblenden']]],
+  ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Erfolge feiern · Funktionen ein-/ausblenden']]],
  'g:data':['Daten & Sync','repeat',c6,[
   ['export','export','Backup','Sichern und wiederherstellen'],
   ['sync','repeat','Online-Sync',syOn()?'Verbunden · '+esc(SY.email||''):'iPhone und PC mit denselben Daten']]],
@@ -104,7 +101,10 @@ function setupHtml(){const st=SETUP.st||{},lab=v=>v===true?['Aktuell','ok','chec
      <div class="setup-a"><button class="btn soft" data-setcp="${x.k}">${I('copy',16)} ${x.w=='SQL'?'SQL':'Code'} kopieren</button><button class="btn soft" data-setsh="${x.k}" aria-label="Anzeigen">${I('eye',16)}</button></div>
      <pre class="setup-code" id="setpre-${x.k}" hidden></pre></div></div>`}).join('')}
    <div class="note">Supabase findest du unter supabase.com › dein Projekt. Den Secret Key brauchst du nirgends, nur den Publishable Key in der App.</div>`}
-function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const back=`<div class="lthead"><button class="back" id="setBack">‹ ${setParent?'Zurück':setFrom&&setFrom!='more'?({wish:'Planen',rep:'Rückblick',list:'Buchungen',dash:'Heute',geld:'Vermögen'})[setFrom]||'Zurück':'Einstellungen'}</button>`;
+/* v704: Finanzmonat + Vermögen zählt … liegen auf der Seite Konten, Penny (KI) auf der Seite Mitteilungen; alte Namen leiten dorthin */
+function viewSetSub(k){viewSet.raw=1;try{return viewSet(k)}finally{viewSet.raw=0}}
+function viewSetComp(main,subs){return viewSetSub(main)+subs.map(([k,t])=>`<div class="sec"><div class="sh">${t}</div></div>`+viewSetSub(k).replace(/^<div class="lthead">[\s\S]*?<\/h1><\/div>/,'')).join('')}
+function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return viewSetComp('accts',[['month','Finanzmonat'],['vz','Vermögen zählt …']]);if(k=='push'||k=='ai')return viewSetComp('push',[['ai','Penny (KI)']])}if(String(k).startsWith('g:'))return viewMoreGroup(k);const back=`<div class="lthead"><button class="back" id="setBack">‹ ${setParent?'Zurück':setFrom&&setFrom!='more'?({wish:'Planen',rep:'Rückblick',list:'Buchungen',dash:'Heute',geld:'Vermögen'})[setFrom]||'Zurück':'Einstellungen'}</button>`;
   if(k=='cfg')return viewCfg();
   if(k=='anarep')return anaRepView(back);
   if(k=='car')return carView(back);
@@ -166,8 +166,8 @@ function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const 
    <div class="bgl">${['Gesamt',...BN].map(b=>`<button class="bgcard" data-bg="${esc(b)}" style="${bgStyle(b)}"><span>${b=='Gesamt'?'Alle Budgets':esc(b)}</span><small>${S.bg[b]&&S.bg[b].img?'Eigenes Foto':esc((GR[(S.bg[b]||{g:0}).g||0]||GR[0])[0])} ›</small></button>`).join('')}</div>`;
   if(k=='theme')return `<div><button class="back" id="setBack">‹ Einstellungen</button><h1 class="lt">Darstellung</h1></div>
    <div class="sec"><div class="sh">Erscheinungsbild</div><div class="seg" id="thSeg">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(x=>`<button class="${themeGet()==x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div></div>
-   <div class="group"><div class="cell plain"><div class="t"><div>Große Schrift im Kalender</div><div class="s">Beträge in den Tagesfeldern größer anzeigen</div></div><input type="checkbox" class="switch" id="bigCal" ${S.bigCal?'checked':''}></div>
-    <div class="cell plain"><div class="t"><div>Erfolge feiern</div><div class="s">Kurze Animation, wenn du verzichtest oder ein Ziel schaffst</div></div><input type="checkbox" class="switch" id="celeOn" ${S.cele!==false?'checked':''}></div></div>`;
+   <div class="group"><div class="cell plain"><div class="t"><div>Erfolge feiern</div><div class="s">Kurze Animation, wenn du verzichtest oder ein Ziel schaffst</div></div><input type="checkbox" class="switch" id="celeOn" ${S.cele!==false?'checked':''}></div></div>
+   <div class="group"><button class="cell" data-fgo="s:cfg:more"><div class="t"><div>Funktionen & Ansicht</div><div class="s">Ein- und Ausblenden</div></div><span class="chev">›</span></button></div>`;
   if(k=='debts'){const D=S.debts||[];
    const ML=d=>d.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),MS=d=>d.toLocaleDateString('de-DE',{month:'short',year:'numeric'});
    return back+`<h1 class="lt">Schuldenfrei</h1></div>
@@ -272,21 +272,17 @@ let catB='Flow',pickI=-1,icq='',delArm=false,resetArm=false;
 /* ---------- Konfiguration: Funktionen ein- und ausblenden ---------- */
 const FEATS=[['Tabs',[['wish','Planen',[0,1,1]],['rep','Rückblick',[0,1,1]]]],['Geld & Konten',[['accts','Konten',[1,1,1]],['budgets','Monatsbudgets',[1,1,1]],['rec','Fixkosten',[0,1,1]],['cats','Kategorien',[0,1,1]],['fav','Favoriten',[1,1,1]],['month','Finanzmonat',[0,0,1]]]],['Planen & Sparen',[['pension','Altersvorsorge',[0,1,1]],['ru','Wechselgeld',[0,0,1]],['shop','Einkaufszettel',[1,1,1]],['yplan','Jahresplaner',[0,0,1]],['debts','Schuldenfrei',[0,0,1]]]],['Buchungsfelder',[['rf','Rückzahlungen',[0,1,1]],['warr','Garantie',[0,0,1]],['tax','Steuer',[0,0,1]],['img','Beleg-Foto',[1,1,1]]]],['Extras',[['yearrev','Dein Jahr (Story)',[0,0,1]],['setup','Supabase-Einrichtung',[1,1,1]]]]];
 if(S.ru&&S.ru.on&&!(S.featO&&'ru' in S.featO)){S.featO=S.featO||{};S.featO.ru=true}
-const FEATP=['Einfach','Standard','Alles'];
 const FEATK=Object.fromEntries(FEATS.flatMap(([,l])=>l.map(([k,n,p])=>[k,{n,p}])));
-function featOn(k){if(k=='cal')return true;if(k=='proj')return false;const o=S.featO||{};if(k in o)return !!o[k];const d=FEATK[k];return d?!!d.p[S.featP==null?2:S.featP]:true}
-function viewCfg(){const P=S.featP==null?1:S.featP,hasO=Object.keys(S.featO||{}).length;
+function featOn(k){if(k=='proj')return false;const o=S.featO||{};if(k in o)return !!o[k];const d=FEATK[k];return d?!!d.p[S.featP==null?2:S.featP]:true}
+function viewCfg(){
  return appbar({title:'Funktionen',back:'setBack',noGear:true,sub:'Was in der App sichtbar ist'})+
- `<div class="sec"><div class="sh">Profil</div><div class="seg" id="fProf">${FEATP.map((n,i)=>`<button class="${P==i&&!hasO?'on':''}" data-fp="${i}">${n}</button>`).join('')}</div><div class="note">Ein Profil setzt alles auf einen Stand. Die Schalter darunter ändern das danach.</div></div>`+
- FEATS.map(([g,items])=>`<div class="sec"><div class="sh">${g}</div><div class="group">${items.map(([k,n,p])=>`<div class="cell plain"><div class="t"><div>${esc(n)}</div><div class="s">${FEATP.filter((x,i)=>p[i]).join(' · ')}</div></div><input type="checkbox" class="switch" data-fk="${k}" ${featOn(k)?'checked':''}></div>`).join('')}</div></div>`).join('')+
- `<div class="sec"><div class="group"><button class="cell" id="fReset"><div class="t"><div style="color:var(--blue)">Auf Profil zurücksetzen</div></div></button></div><div class="note">Ausgeblendet heißt nur nicht sichtbar. Deine Daten bleiben erhalten, und jede Funktion lässt sich jederzeit wieder einschalten.</div></div>`}
-function bindCfg(){document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>{S.featP=+b.dataset.fp;S.featO={};save();render()});
- document.querySelectorAll('[data-fk]').forEach(i=>i.onchange=()=>{S.featO=S.featO||{};S.featO[i.dataset.fk]=i.checked;save();render()});
- if($('fReset'))$('fReset').onclick=()=>{S.featO={};save();render()}}
+ FEATS.map(([g,items])=>`<div class="sec"><div class="sh">${g}</div><div class="group">${items.map(([k,n])=>`<div class="cell plain"><div class="t"><div>${esc(n)}</div></div><input type="checkbox" class="switch" data-fk="${k}" ${featOn(k)?'checked':''}></div>`).join('')}</div></div>`).join('')+
+ `<div class="note">Ausgeblendet heißt nur nicht sichtbar. Deine Daten bleiben erhalten, und jede Funktion lässt sich jederzeit wieder einschalten.</div>`}
+function bindCfg(){document.querySelectorAll('[data-fk]').forEach(i=>i.onchange=()=>{S.featO=S.featO||{};S.featO[i.dataset.fk]=i.checked;save();render()})}
 
 
 
-function useAll(){const L=['Heute','Buchungen','Kalender','Vermögen','Rückblick › Analyse','Rückblick › Monat','Rückblick › Verlauf','Planen › Ziele','Planen › Zukunft › Was wäre, wenn','Planen › Monat','Penny geöffnet','Buchungsmaske geöffnet'];
+function useAll(){const L=['Heute','Buchungen','Vermögen','Rückblick › Analyse','Rückblick › Monat','Rückblick › Verlauf','Planen › Ziele','Planen › Zukunft › Was wäre, wenn','Planen › Monat','Penny geöffnet','Buchungsmaske geöffnet'];
   try{moreTools().forEach(t=>{if(!t[0].startsWith('g:'))L.push('Werkzeug › '+useLab(t[0]))});['shop'].forEach(k=>L.push('Werkzeug › '+useLab(k)));['report','yearrev'].forEach(k=>L.push('Einstellungen › '+useLab(k)));Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{if(!t[0].startsWith('@')&&!t[0].startsWith('g:')&&!useTool(t[0])&&t[0]!='usage')L.push('Einstellungen › '+useLab(t[0]))}))}catch(e){}return [...new Set(L)]}
 function useSrc(since){const c={'Manuell':0,'Siri':0,'Apple Pay':0,'Einkaufszettel':0,'Fixkosten (automatisch)':0};
   (S.exp||[]).forEach(e=>{if(e.t<since||isPlan(e))return;const g=e.tg||[];const k=g.includes('applepay')?'Apple Pay':g.includes('einkaufszettel')?'Einkaufszettel':g.includes('siri')?'Siri':e.rid?'Fixkosten (automatisch)':'Manuell';c[k]++});return c}

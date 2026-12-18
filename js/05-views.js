@@ -235,29 +235,6 @@ function viewSummeM(p){const L=S.exp.filter(e=>inP(e,p)&&!isCorrE(e)&&(off>0||!i
     ${off==0?'<div class="note">Der laufende Monat ist noch nicht vorbei.</div>':''}</div>
   <div class="sec"><div class="sh">Ausgaben nach Konto</div><div class="mmcard">${Object.entries(byA).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)}</span><span></span><span class="out">${eur(v)}</span></div><div class="bar" style="height:6px"><i style="width:${(v/mxA*100).toFixed(0)}%;background:${COL[k]||'var(--muted)'}"></i></div></div>`).join('')||'<div class="empty">Keine Ausgaben.</div>'}</div></div>
   ${Object.keys(trs).length?`<div class="sec"><div class="sh">Umbuchungen</div><div class="mmcard">${Object.entries(trs).map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)}</span><span></span><span>${eur(v)}</span></div></div>`).join('')}</div></div>`:''}`}
-function viewCal(){const p=period(off),ALLX=expV(p.s.getTime()-8*864e5,p.e.getTime()+15*864e5),L=ALLX.filter(e=>inP(e,p)&&(off>0||!isPlan(e))&&(flt=='Alle'||e.b==flt||e.to==flt)),tflt='Alle';
-  const FS=flowSum(L),out=FS.out,inc=FS.inc,sv=FS.sv;
-  const sum=(i,o)=>`<div class="mmsum1" aria-label="Einnahmen, Ausgaben, Saldo">${off>0?'<span class="pl1">geplant</span>':''}<span class="in">+${eur(i)}</span><span class="out">−${eur(o)}</span>${sv?`<span class="sv">−${eur(sv)}</span>`:''}<b class="${i-o-sv<0?'out':''}">= ${eur(i-o-sv)}</b></div>`;
-  const head=appbar({title:'Kalender',month:true,left:`<button class="ab-ic ${showF||flt!='Alle'?'act':''}" id="fBtn" aria-label="Konto filtern">${I('filter',21)}</button><button class="ab-ic vsw" data-tabgo="list" aria-label="Listenansicht" title="Liste">${I('list',21)}</button>`});
-const DOTC=['#3b8fd9','#f25c54','#a06bf2','#2fc4a3','#f0a12d','#e56bb0','#5fb35a','#8a8f98'];
-    const dc=s=>{let x=0;for(const ch of s)x=(x*31+ch.charCodeAt(0))>>>0;return DOTC[x%DOTC.length]};
-    const lead=(p.s.getDay()+6)%7,tot=Math.ceil((lead+p.len)/7)*7,cells=[];
-    const nf=v=>{const A=Math.abs(v);return A>=1e4?Math.round(v/1e3).toLocaleString('de-DE')+'\u00a0T':v.toLocaleString('de-DE',A>=100?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2})};
-    for(let i=0;i<tot;i++){const d=new Date(p.s.getFullYear(),p.s.getMonth(),p.s.getDate()-lead+i),ds=d.toDateString(),inM=d>=p.s&&d<p.e;
-      const es=ALLX.filter(e=>new Date(e.t).toDateString()==ds&&(flt=='Alle'||e.b==flt||e.to==flt)&&(tflt=='Alle'||e.type==tflt));
-      const ci=es.filter(e=>e.type=='in').reduce((s,e)=>s+e.a,0),co=es.filter(e=>e.type=='out').reduce((s,e)=>s+e.a,0),wd=d.getDay();
-      const cs=[...new Set(es.filter(e=>e.type!='tr').map(e=>e.c))],dots='',_dots=cs.slice(0,4).map(c=>`<i style="background:${dc(c)}"></i>`).join('')+(cs.length>4?`<em>+${cs.length-4}</em>`:'')+(es.some(e=>e.type=='tr')?`<i class="trd"></i>`:'');
-      const lab=d.getDate()==1||i==0?`${d.getDate()}.${d.getMonth()+1}.`:d.getDate();
-      const ovd=es.some(e=>e.ovr),fut=es.length&&es.every(isPlan),jd=(S.journal||[]).filter(j=>new Date(j.t).toDateString()==ds);
-      cells.push(`<button class="cc2 ${fut?'futd':''} ${ovd?'ovd':''} ${inM?'':'out-m'} ${ds==now.toDateString()?'today':''} ${calDay==ds?'sel':''}" data-day="${ds}" aria-label="${d.toLocaleDateString('de-DE')}">
-        <span class="cd ${wd==0?'sun':wd==6?'sat':''}">${lab}</span>${ovd?`<span class="ovi" title="Notfallbremse gelöst">${I('lock',10)}</span>`:''}${inM&&!fut&&nsDay(d)?'<span class="nsd" title="Ausgabenfreier Tag"></span>':''}${jd.length?`<span class="jdi ${jd.some(j=>j.out=='bought')?'b':''}" title="Journal">${I('pen',9)}</span>`:''}<span class="dots">${dots}</span>
-        <span class="nums">${co?`<span class="out">${nf(co)}</span>`:ci?`<span class="in">+${nf(ci)}</span>`:''}</span></button>`)}
-    const sel=calDay?ALLX.filter(e=>new Date(e.t).toDateString()==calDay&&(flt=='Alle'||e.b==flt||e.to==flt)&&(tflt=='Alle'||e.type==tflt)):null;
-    const c0=calDay?new Date(calDay):(now>=p.s&&now<p.e?now:p.s),dch=`<div class="dchips">${[-3,-2,-1,0,1,2,3].map(k=>{const d=new Date(c0.getFullYear(),c0.getMonth(),c0.getDate()+k),ds=d.toDateString(),inM=d>=p.s&&d<p.e,n=ALLX.filter(e=>new Date(e.t).toDateString()==ds).length;return `<button class="dchip ${inM?'':'out-m'} ${(calDay||now.toDateString())==ds?'on':''}" data-day="${ds}"><b>${d.getDate()}</b><span>${d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</span>${n?'<i></i>':''}</button>`}).join('')}</div>`;
-    return head+heroH(inc,out,off>0?'geplant im Zeitraum':null,'','sm',sv)+`${showF||flt!='Alle'?`${fltSeg()}`:''}
-    <div class="cal2"><div class="calh2">${['Mo','Di','Mi','Do','Fr','Sa','So'].map((w,i)=>`<span class="${i==6?'sun':i==5?'sat':''}">${w}</span>`).join('')}</div><div class="calg2">${cells.join('')}</div></div>
-    
-    ${sel?`<button class="btn soft" id="calAdd" data-dt="${calDay}">+ Buchung am ${new Date(calDay).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</button>`+(()=>{const jd=(S.journal||[]).filter(j=>new Date(j.t).toDateString()==calDay).sort((a,b)=>a.t-b.t);return jd.length?`<div class="sec"><div class="sh">Journal</div><div class="mmcard">${jd.map(jRow).join('')}</div></div>`:''})()+dayBlocks(sel):''}`}
 document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-qclr]')){q='';render();return}const c=e.target.closest('[data-qcat]');if(c){q=q==c.dataset.qcat?'':c.dataset.qcat;render()}});
 /* v627: Buchungskopf rechnet wie Heute: Budgets übrig − Geplantes + offene Rückzahlungen (todayFree/calc), Geldfluss nur als Info */
 function bkFree(LA,off){const r2=v=>Math.round(v*100)/100,tot=r2(TOTM.reduce((s,b)=>s+calc(b,off).rest,0));let plan=0,rf=0,hz=0;if(off==0){const T=todayFree();plan=r2(T.plan);rf=r2(T.rf);hz=T.hz}
@@ -276,7 +253,7 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
   const LA=(off>0?LW:LW.filter(e=>!isPlan(e))).filter(e=>!skE(e)),FS=flowSum(LA),out=FS.out,inc=FS.inc,sv=FS.sv,pl=off>0?0:Math.round((flowSum(LW.filter(e=>isPlan(e)&&!isCorrE(e)&&!skE(e))).rest+(tab=='list'&&!curB?rfPlanSum(period(0)):0))*100)/100;
   const fAct=flt!='Alle'||tflt!='Alle'||!!q||!!wk;
-  const NF=!fAct&&off<=0&&flt=='Alle'?bkFree(LA,off):null;const bal=NF?NF.free:inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>${featOn('cal')?`<button class="ab-ic vsw" data-tabgo="cal" aria-label="Kalenderansicht" title="Kalender">${I('calendar',21)}</button>`:''}`});
+  const NF=!fAct&&off<=0&&flt=='Alle'?bkFree(LA,off):null;const bal=NF?NF.free:inc-out-sv+pl;const head0=appbar({title:'Buchungen',month:true,mlab:true,right:`<span class="hc-cx ${bal<0?'out':'in'}" title="Einnahmen − Ausgaben − Gespart">${eur(bal)}</span>`,left:`<button class="ab-ic ${showF||fAct?'act':''}" id="fBtn" aria-label="Suchen und filtern">${I('search',21)}</button>`});
   const qc=q?(Object.values(S.cats||{}).flat().map(x=>x&&x[0]).find(c=>c&&c.toLowerCase()==q.toLowerCase())||null):null;
   const tc=(()=>{const by={};LA.filter(e=>e.type=='out'&&e.c&&!isCorrE(e)).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);return Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])})();if(qc&&!tc.includes(qc))tc.unshift(qc);
   const scn=S.scnOff||!qc?'':`<div class="lscene" style="--sky:${scnSky(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}">${scene(qc?scnPick(qc,flt!='Alle'?flt:null,tflt):'all',qc?catCol(qc):null)}<span class="lscene-l">${qc?I(scnIco(qc)||'dot',14)+esc(qc):'Alle Kategorien'}</span></div>`;
@@ -635,7 +612,8 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
    <div class="sec"><div class="sh">${esc(D.c||(q?'„'+D.q+'“':'Alle Ausgaben'))} pro Monat</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:avg?{v:avg,label:'Ø '+eur0(avg)}:null,flat:true,h:170,tipLab:i=>ms[i].ll,tipName:''})}</div></div></div>
    ${top.length?`<div class="dcard"><div class="dch"><i class="c2"></i><b>Wofür genau</b><span>${L.length} Buchungen</span></div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)} <small style="color:var(--muted);font-weight:400;font-size:12px">· ${sum?Math.round(v.v/sum*100):0} %</small></b></div><div class="bar" style="height:6px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
    ${chHtml}${uscVerlaufHtml(ms,lab)}`}
-const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Ausg','Ausgaben',[['Monat','Ausgaben']]],['Trends','Verlauf',[['Verlauf','Verlauf']]]];
+/* v709: Reiter Ausgaben und Verlauf zu „Auswertung“ gebündelt (Unterreiter 12 Monate / Monat) */
+const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Trends','Auswertung',[['Verlauf','12 Monate'],['Monat','Monat']]]];
 const repGrp=v=>(REPG.find(g=>g[2].some(x=>x[0]==v))||REPG[0])[0];
 function repSub(){const g=REPG.find(x=>x[0]==repGrp(repV));return g&&g[2].length>1?`<div class="seg subseg" id="repV">${g[2].map(([v,l])=>`<button class="${repV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`:''}
 /* ---------- Wiederkehrende Ausgaben aller Konten: bereinigter 12-Monats-Richtwert ---------- */
@@ -675,18 +653,18 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const insDay=vMx>=0&&v[vMx]>0?'Teuerster Tag: '+dLab(vMx)+' mit '+eur0(v[vMx])+(nOv?' · an '+nOv+' '+(nOv==1?'Tag':'Tagen')+' über dem Tagesbudget':''):'';
     const insCat=(()=>{const t=parts[0];if(!t||!tot)return '';const pp=period(off-1),pv=RX().filter(e=>inP(e,pp)&&!isPlan(e)&&e.type=='out'&&e.b==t.b&&e.c==t.c&&kOk(e,kf)).reduce((a,e)=>a+e.a,0),d=pv>0?Math.round((t.v/pv-1)*100):null;return esc(t.c)+' ist der größte Posten: '+pc(t.v/tot)+' der Ausgaben'+(d==null||off==0?'':' · '+(d>0?'+':'')+d+' % zum Vormonat')})();
     const insl=t=>t?`<div class="insl">${t}</div>`:'';
-    return head+kseg+`${repB=='Alle'&&kf=='Alle'&&off<=0?anaCardHtml(off):''}
+    return head+kseg+`
     <div class="sec"><div class="sh">Ausgabenkurve${kf!='Alle'?' · '+kf:''}</div>${insl(insCurve)}${cumChart(bs,off,col,kf)}</div>
     <div class="mmsum1"><span>Einmalig <b>${eur0(bs===bs0?tU-tR:usedSum(bs0,off,'Einmalig'))}</b></span><span>Wiederkehrend <b>${eur0(tR)}</b></span><span>${repB=='Alle'||!isK(repB)?'Budget':'Fix geplant'} <b>${eur0(repB=='Alle'||!isK(repB)?budOf(bs0):recPlan(bs,off))}</b></span></div>
     ${repB=='Alle'?noteOnce('repAlle','Nur deine Monatsbudgets. Fixkosten vom Eingangskonto und Sinking Funds (Bestand) zählen hier nicht mit. Wähle oben ein Konto, um sie zu sehen.'):''}
     <div class="sec"><div class="sh">Pro Tag</div>${insl(insDay)}<div class="chartbox">${barChart({vals:v,col,hi:off==0?p.idx-1:null,tipLab:i=>dayAt(p.s.getTime(),i).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}),tipName:'Ausgaben',ref:lim&&kf!='Wiederkehrend'&&(repB=='Alle'||!isK(repB))?{v:lim/p.len,label:'Tagesbudget '+eur0(lim/p.len)}:null,labels:[0,9,19,p.len-1].filter(i=>i<p.len).map(i=>({i,t:dayAt(p.s.getTime(),i).getDate()+'.'}))})}</div></div>
     ${repB=='Alle'?hgSection(p,kf):''}
-    <div class="sec"><div class="sh">Nach Kategorie</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
+    <div class="sec"><div class="sh">Kategorien im Monat</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
      ${parts.length?`<div class="group">${parts.map(x=>`<button class="cell" data-dc="${esc(x.b)}|${esc(x.c)}"><div class="ico" style="background:${x.col};color:#fff">${x.ico}</div><div class="t"><div>${esc(x.k)}</div><div class="bar"><i style="width:${(x.v/tot*100).toFixed(0)}%;background:${x.col}"></i></div></div><div class="v">${eur(x.v)}<div class="s">${Math.round(x.v/tot*100)} %</div></div><span class="chev">›</span></button>`).join('')}</div>`:''}</div>
     ${topN.length?`<div class="sec"><div class="sh">Größte Ausgaben</div><div class="mmcard">${topN.map(([k,x],i)=>`<div class="srow"><div class="srow-h"><span>${i+1}. ${esc(k)}</span><span class="s" style="color:var(--muted);font-size:12px">${x.n}×</span><span class="out">${eur(x.v)}</span></div></div>`).join('')}</div></div>`:''}
     ${Object.keys(pBy).length?`<div class="sec"><div class="sh">Mit Personen</div><div class="group">${Object.entries(pBy).map(([k,val])=>`<div class="cell plain"><div class="t">${esc(k)}</div><div class="v">${eur(val)}</div></div>`).join('')}</div></div>`:''}`}
   if(repV=='Analyse'){S.revOff=off;let bud='';{const sv=repV;repV='Budget';const s=viewRep();repV=sv;const i=s.indexOf('<div class="sec"><div class="sh">Budget gegen Ist');if(i>=0)bud=s.slice(i)}
-    return head+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv'])}
+    return head+(repB=='Alle'&&off<=0?anaCardHtml(off):'')+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv'])}
   if(repV=='Jahr'){drill={k:'year'};return viewYear(bs)}
   if(repV=='Budget'){const B=bs.filter(b=>!isK(b));const rows=B.map(b=>{const c=calc(b,off);let y=0,yb=0;for(let o=off-11;o<=off;o++){const cc=calc(b,o);y+=cc.used;yb+=cc.total}return{b,c,y,yb}});
     const mx=Math.max(...rows.map(r=>Math.max(r.c.used,r.c.total)),1),W=330,bh=14,gap=34,H=rows.length*gap+16;

@@ -8,7 +8,7 @@ function vNav(l){if(!/^(zeig|zeige|öffne|öffnen|geh|gehe|wechsel|wechsle|bring
   const go=(t,o)=>{$('sheetRoot').innerHTML='';tab=t;curB=null;setView=null;drill=null;Object.assign(window,{});if(o)o();render();scrollTo(0,0)};
   const M=[[/prognose|vorschau|zukunft/,()=>go('rep',()=>{repV='Prognose'})],[/vertr[aä]g/,()=>go('rep',()=>{repV='Verträge'})],[/vermögen|depot|etf|krypto|aktie/,()=>go('geld',()=>{})],[/verlauf/,()=>go('rep',()=>{repV='Verlauf'})],
     [/analyse|monatsanalyse|rückblick/,()=>go('rep',()=>{repV='Analyse'})],[/bericht/,()=>{go('more');setView='report';render()}],[/ausgaben|auswertung|statistik/,()=>go('rep',()=>{repV='Monat'})],[/sparziel/,()=>go('wish',()=>{wishV='Sparziele'})],[/verzicht/,()=>go('wish',()=>{wishV='Verzicht'})],[/wunsch|wünsche|impuls/,()=>go('wish',()=>{wishV='Wünsche'})],
-    [/einkauf|zettel/,()=>{$('sheetRoot').innerHTML='';prevTab=tab;setView='shop';render();scrollTo(0,0)}],[/kalender/,()=>go('cal')],[/buchungen|liste|umsätze/,()=>go('list')],[/einstellung/,()=>go('more')],
+    [/einkauf|zettel/,()=>{$('sheetRoot').innerHTML='';prevTab=tab;setView='shop';render();scrollTo(0,0)}],[/kalender/,()=>go('list')],[/buchungen|liste|umsätze/,()=>go('list')],[/einstellung/,()=>go('more')],
     [/assistent|hinweis/,()=>{$('sheetRoot').innerHTML='';asstOpen=true;renderAsst()}],[/übersicht|start|home/,()=>go('dash')]];
   for(const[re,f] of M)if(re.test(l)){f();return true}
   const a=accIn(l);if(a){go('dash',()=>{});curB=a;render();return true}return false}
@@ -58,7 +58,7 @@ function vMulti(v){const parts=spoken(v).split(/,\s+|\s+(?:und|plus|sowie)\s+/).
 
 function voiceHelp(){const ex=[['Einzahlen','„Zahl 200 Euro in den Vermögensaufbau ein“ · „500 Euro Bonus einzahlen“'],['Buchen','„Kaffee 3,50“ · „gestern Tanken 65 Euro“ · „Friseur 25 Euro aus Gönn dir“'],['Mehrere auf einmal','„Rewe 23 Euro und dm 8 Euro“'],['Umbuchen','„50 Euro von Flow nach Sinking Funds“'],['Einnahme','„Erstattung 30 Euro“ · „Gehalt 3200 Euro“'],['Dauerauftrag','„Netflix 13 Euro monatlich“ · „Versicherung 120 Euro jährlich“'],
   ['Fragen','„Wie viel hab ich noch in Gönn dir?“ · „Was darf ich heute noch ausgeben?“ · „Wie viel hab ich für Café ausgegeben?“ · „Wie steht mein Puffer?“'],['Wunsch','„Wunsch Kopfhörer 89 Euro, gestresst“'],['Sparziel','„20 Euro für Reisekoffer zurücklegen“'],
-  ['Einkaufszettel','„Einkaufsliste Milch, zwei Brot und Eier“ · „Einkauf fertig, 42 Euro“ · „Was kostet mein Einkauf?“'],['Korrigieren','„Letzte Buchung war 15 Euro“ · „Letzte Buchung löschen“'],['Navigieren','„Zeig mir die Prognose“ · „Öffne den Kalender“ · „Zeig Sparziele“']];
+  ['Einkaufszettel','„Einkaufsliste Milch, zwei Brot und Eier“ · „Einkauf fertig, 42 Euro“ · „Was kostet mein Einkauf?“'],['Korrigieren','„Letzte Buchung war 15 Euro“ · „Letzte Buchung löschen“'],['Navigieren','„Zeig mir die Prognose“ · „Zeig Sparziele“']];
   showAnswer('Das kannst du sagen',`<div class="vhelp">${ex.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('')}</div>`)}
 /* Router: true = erledigt, false = normale Buchung */
 function voiceCmd(v){const l=v.toLowerCase().trim();if(!l)return true;
@@ -404,7 +404,8 @@ const SIRI_GUIDE=[
   'Aktion *URL codieren* – ins Feld nur die Variable *Text*.',
   'Zweite Aktion *Text* – Adresse von Kurzbefehl 1, *URL-codierter Text* direkt dahinter.',
   'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion.',
-  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Verlauf › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.']],
+  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Auswertung › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.',
+  'Sportart mit Aufpreis (z. B. Klettern): genauso einrichten wie die anderen. Den Aufpreis trägt CashFlow selbst aus den Einstellungen der Karte ein (*Aufpreis je Besuch*); im Kurzbefehl steht kein Betrag.']],
  ['Aufräumen',[
   'Alte Kurzbefehle mit der Aktion „In Zwischenablage kopieren“ löschen.',
   'Klappt etwas nicht: unten auf dieser Seite „Stand abrufen“ testen. Kommt ein Text, laufen Schlüssel und Funktion.']]];
@@ -478,7 +479,8 @@ function siriHtml(){const sk=siriGet(),skk=sk?sk.k:'DEIN-SCHLUESSEL',u=siriFnUrl
      ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2.')}
      ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, direkt dahinter „URL-codierter Text“. (Die Adresse ist dieselbe wie bei Kurzbefehl 1.)')}
      ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen.')}${siriMockHtml(SIRI_MOCK[6])}</div>
-     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Verlauf › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div></div>`],
+     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Auswertung › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div>
+     <div class="note">Sportart mit Aufpreis, z. B. Klettern: Automation genauso wie bei den anderen („Training Klettern [Filiale]“). Den Aufpreis nimmt CashFlow aus den Einstellungen der Karte („Aufpreis je Besuch“) und zählt ihn zu den Club-Kosten. Steigt der Preis, dort ändern; alte Besuche behalten ihren Betrag.</div></div>`],
 ['cal','calendar','Kalender-Abo','Abbuchungen im iPhone-Kalender',`<div class="sec"><div class="sh">Kalender-Abo</div><div class="group">${cp('siC',u+'?op=siri&k='+encodeURIComponent(skk)+'&m=ics')}</div><div class="mmcard">
      ${step(1,'iPhone-Einstellungen › Apps › Kalender › Kalenderaccounts','„Account hinzufügen“ › „Andere“ › „Kalenderabo hinzufügen“.')}
      ${step(2,'Adresse oben einfügen','Abbuchungen ab 20 €, Einnahmen, geplante Buchungen, Kündigungsfristen und Wunsch-Wartezeiten der nächsten 60 Tage erscheinen als ganztägige Termine. Aktualisiert sich alle paar Stunden.')}</div>
@@ -527,9 +529,9 @@ let notifLast='',notifLastAt=0;function notifTake(){try{if(!window.caches)return
 onShow(()=>setTimeout(notifTake,700));
 let notifPend=null;function notifFlush(){const n=notifPend;notifPend=null;if(n)setTimeout(()=>notifOpen(n),60)}
 function notifOpen(n){if(!n)return;{const k=String(n.tag||'')+'|'+(n.title||'')+'|'+(n.body||'');if(k==notifLast&&Date.now()-notifLastAt<8000)return;if(!(pinActive()&&$('lockRoot').innerHTML)){notifLast=k;notifLastAt=Date.now()}}if(pinActive()&&$('lockRoot').innerHTML){notifPend=n;return}const tag=String(n.tag||'');$('sheetRoot').innerHTML='';setView=null;posView=null;
-  if(/^brief/.test(tag)){AQ.msgs.push({q:'',h:briefCard(n.title,n.body),a:[['Buchungen von heute',()=>{tab='list';render()}],['Depot ansehen',()=>{tab='geld';render()}],['Kalender',()=>{tab='cal';render()}]]});tab='dash';render();ASH='full';asstOpen=true;asstNew=[];renderAsst();setTimeout(()=>{const s=document.querySelector('#asstRoot .apop-b'),c=[...document.querySelectorAll('#asstRoot .brf')].pop();if(s&&c)s.scrollTop=c.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-8},80);return}
+  if(/^brief/.test(tag)){AQ.msgs.push({q:'',h:briefCard(n.title,n.body),a:[['Buchungen von heute',()=>{tab='list';render()}],['Depot ansehen',()=>{tab='geld';render()}]]});tab='dash';render();ASH='full';asstOpen=true;asstNew=[];renderAsst();setTimeout(()=>{const s=document.querySelector('#asstRoot .apop-b'),c=[...document.querySelectorAll('#asstRoot .brf')].pop();if(s&&c)s.scrollTop=c.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-8},80);return}
   const id=tag.replace(/^[a-z]+-/,'');
-  if(/^pay(-|$)/.test(tag)||tag=='stale'){tab='dash';render();setTimeout(()=>siriPull(true),200);return}
+  if(/^(pay|siri)(-|$)/.test(tag)||tag=='stale'){/* v706: Siri-Mitteilung holt den Eintrag ab */tab='dash';render();setTimeout(()=>siriPull(true),200);return}
   let go=null,gl='Öffnen';
   if(/^due-/.test(tag)){gl='Zahlung ansehen';go=()=>{const i=(S.rec||[]).findIndex(r=>r.id==id);tab='more';setView='rec';render();if(i>=0)setTimeout(()=>openRec(i),200)}}
   else if(/^ctr-/.test(tag)){gl='Vertrag ansehen';go=()=>{const i=(S.contracts||[]).findIndex(c=>c.id==id);tab='rep';repV='Verträge';render();if(i>=0)setTimeout(()=>openContract(i),200)}}
@@ -592,7 +594,7 @@ function pnHint(k){const P=period(0),T=Date.now();
   if(k=='verm'){if(!depShow)return '';const W=wParts();if(!W.length)return '';const now=W.reduce((s,x)=>s+x.v,0),M=30.4*864e5,was=W.reduce((s,x)=>{try{return s+(x.f?x.f(T-M):0)}catch(e){return s}},0),d=now-was;
     if(!was||Math.abs(d)<1)return '';return 'Vermögen '+(d>0?'+':'−')+eur0(Math.abs(d))+' zum Vormonat ('+(d>0?'+':'−')+Math.abs(Math.round(d/was*100))+' %).'+(d<0?' Prüf, ob es an Ausgaben oder am Depot liegt.':'')}return ''}
 function pnHintH(k){let t='';try{t=pnHint(k)}catch(e){}return t?`<button class="pnline" data-ptalk="${k}">${I('sparkle',14)}<span>${t}</span></button>`:''}
-function pnKind(){if(setView||curB)return null;if(tab=='dash')return 'mon';if(tab=='list'||tab=='cal')return 'list';if(tab=='geld')return 'verm';
+function pnKind(){if(setView||curB)return null;if(tab=='dash')return 'mon';if(tab=='list')return 'list';if(tab=='geld')return 'verm';
   if(tab=='wish')return {Monat:'plan',Fixkosten:'fix',Zukunft:'fut'}[wishV]||'goal';
   if(tab=='rep'){if(drill)return drill.k=='year'?'year':null;return repV=='Analyse'?'rev':repV=='Impulse'?'imp':'ausg'}return null}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptalk]');if(!b)return;e.stopPropagation();e.preventDefault();const k=b.dataset.ptalk;
