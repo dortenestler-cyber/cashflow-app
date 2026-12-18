@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-17
+Zuletzt aktualisiert: 2026-12-18
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.69 (Build 716, 18.12.): Wunsch Dodo – Einstellungen › Kategorien aufräumen hat den Abschnitt „Ohne Kategorie“ (`ncList`/`ncApply` in 06-tools): Buchungen ohne Kategorie nach Name+Konto gruppiert, Vorschlag = übliche Kategorie bei gleichem Namen, einzeln oder „Alle Vorschläge übernehmen“, rückgängig. Ändert nur `e.c`, nie Bestände; Test in plausi (v716).
 Patch 1.68.1 (Build 716, 18.12.): Wunsch Dodo – Doppelklick auf einen Monatsbalken öffnet die Buchungen des Monats (Kategorie-Jahr, Ladekosten-Chart mit Filter `#lade`, USC-Verlauf öffnet Monatsansicht); `barChart({go})`/`tcWrap({go})`, dblclick in `tcInit`.
 Release 1.68 (Build 715, 18.12.): Wunsch Dodo – Planen gebündelt: Reiter Monat entfällt (Planen = Zukunft | Ziele), Monatsprognose (`pmChartH`, `wasKommtH`) liegt in Buchungen (`listV='Prognose'`, Chip „Monatsprognose“, `data-lvgo`); `render()` leitet `wishV` Monat/Kommt dorthin um. Monatsabschluss-UI und Mitteilung entfallen; Jahreswechsel (`viewYearEnd`) nur bei `yeDue()` oben in Planen › Zukunft, erledigte Schritte (v713) ausgeblendet. Rücklagen am Rechner zweispaltig (`.rl-cols`). Feste Entscheidung 28, Tests in plausi (v713/v715). `closeTarget`/`closeMonths`/Restvorschläge bleiben als Logik, Einstellungen „Rest bleibt“ unverändert.
 Patch 1.67.2 (Build 712, 18.12.): Wunsch Dodo – Archiv (MoneyControl) in den Auswertungen: Karte „Entwicklung“ (`devHtml`, 05-views) zählt Archivbuchungen vor dem Stichtag (nur Ausgaben, `archIn`) in Summe, Monaten, Vorperiode, Suche und „Wofür genau“ mit, Bereich „Alles“ reicht bis zum Archivbeginn, Kennzeichnung „inkl. Archiv“; bei geladenem Archiv zählen App-Buchungen dort erst ab Stichtag (kein Doppelzählen). Budgetbasierte Charts (12 Monate, Kategorien im Trend, Übrig) bleiben ohne Archiv. Test „Archiv: Entwicklung“.
