@@ -437,6 +437,13 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     let K=kmMon([{t:ms[0].s,km:1000},{t:ms[3].s,km:10000}],ms);if(!K[0].ok||!K[0].est||Math.abs(K[0].km-3100)>5)o.push('Jan '+JSON.stringify(K[0]));if(Math.abs(K[1].km-2800)>5)o.push('Feb '+K[1].km);if(K[3].ok)o.push('Monat nach letztem Stand darf nicht zählen');
     K=kmMon([{t:ms[0].s,km:1000},{t:ms[1].s,km:1900},{t:ms[2].s,km:2600}],ms);if(K[0].est||K[1].est||Math.abs(K[0].km-900)>1||Math.abs(K[1].km-700)>1)o.push('Monatsstände '+JSON.stringify(K));
     return o.join('; ')})()`);
+  /* v703: Ladung mit Monatsnamen („Laden N-Ergie September“) im November abgebucht zählt zum September und nicht doppelt zu einem gleich hohen Rechnungsposten */
+  await REG('Ladeübersicht: Monatsname im Namen, kein Doppelzählen (v703)','2026-12-18T10:00',`(()=>{const o=[],O=S.exp,OS=S.sam,b=BUDG[0];
+    S.sam=[{id:'p1',n:'Anbieter',b,c:'Laden',day:20,hist:[{ym:'2026-09',a:27.64,kwh:58.9}]}];S.exp=[{id:uid(),type:'out',b,c:'Laden',a:27.64,n:'Laden N-Ergie September',t:new Date(2026,10,16,12).getTime()},{id:uid(),type:'out',b,c:'Laden',a:10,n:'Laden Oktober',t:new Date(2026,10,16,12).getTime()}];
+    const U=ladeUnits(0,9e15),nov=U.filter(u=>u.t>=new Date(2026,10,1).getTime()&&u.t<new Date(2026,11,1).getTime()),sep=U.filter(u=>u.t==new Date(2026,8,1).getTime());
+    if(nov.length||sep.length!==1)o.push('Doppelt/Falschmonat nov '+nov.length+' sep '+sep.length);
+    if(!U.some(u=>u.t==new Date(2026,9,1).getTime()&&u.a==10))o.push('Oktober fehlt');
+    S.exp=O;S.sam=OS;return o.join('; ')})()`);
   await REG('kWh: Punkt ohne Komma ist Dezimalpunkt (109.683 = 109,683), unplausible kWh direkt korrigierbar auch historisch (v631)','2026-12-09T12:00',`(()=>{const o=[],O=S.exp,OS=S.sam,b=BUDG[0];
     if(kwNum('109.683')!==109.683||kwNum('1.234,5')!==1234.5||kwNum('32,5')!==32.5)o.push('kwNum');
     const id=uid();S.sam=[{id:'p1',n:'Anbieter',b,c:'Laden',day:20,hist:[{ym:'2026-02',a:50,kwh:109683}]}];S.exp=[{id,type:'out',b,c:'Laden',a:20,n:'Ladung',t:new Date(2026,10,3,12).getTime(),kwh:50000}];

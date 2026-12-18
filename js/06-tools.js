@@ -1402,7 +1402,10 @@ const ladeN=n=>(n||'Unbekannt').replace(/^\s*(laden|ladung|strom)\s+/i,'').repla
 function ladeUnits(s,en){const U=[],k0=new Set();
   samL().forEach(x=>{k0.add(x.sam.pid+'|'+x.sam.ym);const t=samYmT(x.sam.ym);if(t>=s&&t<en)U.push({t,a:x.a,kwh:samKwh(x),pv:(samPv(x.sam.pid)||{}).n||'Laden',plan:!x.sam.inv,m:1,ref:'e|'+x.id})});
   samP().forEach(p=>(p.hist||[]).forEach(h=>{if(k0.has(p.id+'|'+h.ym))return;const t=samYmT(h.ym);if(t>=s&&t<en)U.push({t,a:h.a,kwh:h.kwh||0,pv:p.n,hist:1,m:1,ref:'h|'+p.id+'|'+h.ym})}));
-  RX().forEach(x=>{if(x.sam||!(x.kwh>0||x.type=='out'&&isCharge(x))||isPlan(x)||x.t<s||x.t>=en)return;U.push({t:x.t,a:x.a,kwh:x.kwh||0,pv:ladeN(x.n),one:1,ref:'x|'+x.id})});/* Ladungen ohne kWh zählen mit Kosten (v614) */
+  const MN=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'],M0=U.slice();
+  RX().forEach(x=>{if(x.sam||!(x.kwh>0||x.type=='out'&&isCharge(x))||isPlan(x))return;let t=x.t;/* v703: „Laden N-Ergie September“ im November gebucht zählt zum September; gleicher Betrag wie ein Sammel-/Rechnungsposten dieses Monats = schon erfasst, nicht doppelt */
+    const mi=MN.findIndex(m=>new RegExp('\\b'+m+'\\b','i').test(x.n||''));if(mi>=0){const d=new Date(x.t),y=mi>d.getMonth()?d.getFullYear()-1:d.getFullYear(),t2=new Date(y,mi,1).getTime();if(t2<=x.t&&x.t-t2<200*864e5){t=t2;if(M0.some(u=>u.t==t2&&Math.abs(u.a-x.a)<.015))return}}
+    if(t<s||t>=en)return;U.push({t,a:x.a,kwh:x.kwh||0,pv:ladeN(x.n),one:1,ref:'x|'+x.id})});/* Ladungen ohne kWh zählen mit Kosten (v614) */
   U.forEach(u=>{if(u.kwh>0&&u.a>0&&(u.a/u.kwh<.05||u.a/u.kwh>3||(u.one&&u.kwh>300))){u.bad=u.kwh;u.kwh=0}});return U.sort((a,b)=>a.t-b.t)}
 /* Autos (S.cars): Stände und Ladungen gehören zu dem Auto, das am Tag aktiv war (v604) */
 /* Ladungen und Rechnungen sind ab Januar 2026 vollständig erfasst: frühester Start der Auto-Rechnung */
