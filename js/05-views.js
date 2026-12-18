@@ -592,20 +592,22 @@ let fcOpen=null;
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-fco]');if(!t)return;const o=+t.dataset.fco;fcOpen=fcOpen===o?null:o;render()});
 /* ---------- Entwicklung: Kategorien/Begriffe über Zeit, Ladepreis, Einkaufszettel ---------- */
 const DEVR={'3m':['3M',3],'6m':['6M',6],'1y':['1J',12],'2y':['2J',24],'all':['Alles',0]};
-function devRange(r){const n=new Date();if(r=='all'){const t0=Math.min(...S.exp.map(e=>e.t),...samHistTs(),Date.now());const d=new Date(t0);return{s:new Date(d.getFullYear(),d.getMonth(),1).getTime(),e:Date.now()+1,m:(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth()+1}}const m=DEVR[r][1];return{s:new Date(n.getFullYear(),n.getMonth()-m+1,1).getTime(),e:Date.now()+1,m}}
+function devRange(r){const n=new Date();if(r=='all'){const t0=Math.min(...S.exp.map(e=>e.t),...samHistTs(),...(typeof ARCH!='undefined'&&ARCH&&ARCH.rows.length?[ARCH.rows.reduce((m,x)=>Math.min(m,x.t),Date.now())]:[]),Date.now());const d=new Date(t0);return{s:new Date(d.getFullYear(),d.getMonth(),1).getTime(),e:Date.now()+1,m:(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth()+1}}const m=DEVR[r][1];return{s:new Date(n.getFullYear(),n.getMonth()-m+1,1).getTime(),e:Date.now()+1,m}}
 function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r),q=(D.q||'').toLowerCase().trim();
-  const inR=e=>e.t>=R.s&&e.t<R.e&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b),match=e=>(!D.c||e.c==D.c)&&(!q||[e.n,e.c,e.sc,e.p].join(' ').toLowerCase().includes(q));
-  const L=RX().filter(e=>inR(e)&&match(e)),sum=L.reduce((s,e)=>s+e.a,0),len=R.e-R.s,prevL=RX().filter(e=>e.t>=R.s-len&&e.t<R.s&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b)&&match(e)),prev=prevL.reduce((s,e)=>s+e.a,0);
-  const catSums={};RX().filter(inR).forEach(e=>{if(e.c)catSums[e.c]=(catSums[e.c]||0)+e.a});const cats=Object.entries(catSums).sort((a,b)=>b[1]-a[1]);
-  const mbS={};L.forEach(e=>mbS[e.b]=(mbS[e.b]||0)+e.a);const mainB=D.c?Object.entries(mbS).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]:'';
+  const inR=e=>e.t>=R.s&&e.t<R.e&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b)&&(!arcUsed||e.t>=histT()),match=e=>(!D.c||e.c==D.c)&&(!q||[e.n,e.c,e.sc,e.p].join(' ').toLowerCase().includes(q));
+  /* v712: MoneyControl-Archiv (nur lesend, vor dem Stichtag) zählt in Summe, Monaten, Vorperiode und Kategorien mit */
+  const AX=(s,e)=>{try{return archIn(s,e).filter(x=>x.type=='out'&&!WH(x.b))}catch(_){return[]}},arcUsed=typeof ARCH!='undefined'&&!!ARCH;
+  const L=RX().filter(e=>inR(e)&&match(e)).concat(AX(R.s,R.e).filter(match)),sum=L.reduce((s,e)=>s+e.a,0),len=R.e-R.s,prevL=RX().filter(e=>(!arcUsed||e.t>=histT())&&e.t>=R.s-len&&e.t<R.s&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&!WH(e.b)&&match(e)).concat(AX(R.s-len,R.s).filter(match)),prev=prevL.reduce((s,e)=>s+e.a,0);
+  const catSums={};RX().filter(inR).concat(AX(R.s,R.e)).forEach(e=>{if(e.c)catSums[e.c]=(catSums[e.c]||0)+e.a});const cats=Object.entries(catSums).sort((a,b)=>b[1]-a[1]);
+  const mbS={};L.filter(e=>!e.arch).forEach(e=>mbS[e.b]=(mbS[e.b]||0)+e.a);const mainB=D.c?Object.entries(mbS).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]:'';
   const ms=[];const n=new Date();for(let i=R.m-1;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),l:d.toLocaleDateString('de-DE',{month:R.m>12?'narrow':'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
-  {const ds=dataStart();while(ms.length>2&&ms[0].e<=ds)ms.shift()}/* v607: keine leeren Monate vor Datenbeginn */
+  {let ds=dataStart();if(arcUsed&&ARCH.rows.length)ds=Math.min(ds,ARCH.rows.reduce((m,x)=>Math.min(m,x.t),ds));while(ms.length>2&&ms[0].e<=ds)ms.shift()}/* v607: keine leeren Monate vor Datenbeginn */
   const vals=ms.map(m=>L.filter(e=>e.t>=m.s&&e.t<m.e).reduce((s,e)=>s+e.a,0)),avg=vals.length?sum/vals.length:0;
   const byN={};L.forEach(e=>{const k=(e.n||e.c||'–').trim();byN[k]=byN[k]||{v:0,n:0};byN[k].v+=e.a;byN[k].n++});const top=Object.entries(byN).sort((a,b)=>b[1].v-a[1].v).slice(0,6);
   const step=Math.max(1,Math.ceil(ms.length/6)),lab=ms.map((m,i)=>({i,t:m.l})).filter((x,i)=>i%step==0||i==ms.length-1);
   // charging (v327: inkl. Sammelabrechnungen und alter Rechnungen)
   const chHtml=ladeHtml(ms,lab);
-  return `<div class="dcard"><div class="dch"><i class="c1"></i><b>Entwicklung</b></div><div class="seg" id="devR">${Object.entries(DEVR).map(([k,v])=>`<button class="${D.r==k?'on':''}" data-v="${k}">${v[0]}</button>`).join('')}</div>
+  return `<div class="dcard"><div class="dch"><i class="c1"></i><b>Entwicklung</b>${arcUsed&&L.some(e=>e.arch)?'<span>inkl. Archiv</span>':''}</div><div class="seg" id="devR">${Object.entries(DEVR).map(([k,v])=>`<button class="${D.r==k?'on':''}" data-v="${k}">${v[0]}</button>`).join('')}</div>
    ${D.c?`<div class="devf"><button class="chip on" id="devX" aria-label="Filter entfernen">${esc(D.c)} ✕</button>${mainB?`<button class="chip" data-dc="${esc(mainB)}|${esc(D.c)}">Jahresverlauf ›</button>`:''}</div>`:''}
    <div class="group"><div class="cell plain"><label for="devQ">Suchbegriff</label><input id="devQ" value="${esc(D.q||'')}" placeholder="z. B. Laden, Amazon, Rewe" style="margin-left:auto;max-width:60%;text-align:right" enterkeyhint="search"></div></div>
    <div class="kpis"><div class="kpi">Summe<b>${eur0(sum)}</b></div><div class="kpi">Ø / Monat<b>${eur0(avg)}</b></div><div class="kpi">Buchungen<b>${L.length}</b></div><div class="kpi">Vorperiode<b class="${prev&&sum>prev?'out':prev?'in':''}"${prev?'':' style="font-size:13px;color:var(--muted)"'}>${prev?(sum>=prev?'+':'−')+Math.abs(Math.round((sum/prev-1)*100))+' %':'zu wenig Daten'}</b></div></div>
