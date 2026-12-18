@@ -404,7 +404,8 @@ const SIRI_GUIDE=[
   'Aktion *URL codieren* – ins Feld nur die Variable *Text*.',
   'Zweite Aktion *Text* – Adresse von Kurzbefehl 1, *URL-codierter Text* direkt dahinter.',
   'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion.',
-  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Verlauf › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.']],
+  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Verlauf › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.',
+  'Sportart mit Aufpreis (z. B. Klettern): genauso einrichten wie die anderen. Den Aufpreis trägt CashFlow selbst aus den Einstellungen der Karte ein (*Aufpreis je Besuch*); im Kurzbefehl steht kein Betrag.']],
  ['Aufräumen',[
   'Alte Kurzbefehle mit der Aktion „In Zwischenablage kopieren“ löschen.',
   'Klappt etwas nicht: unten auf dieser Seite „Stand abrufen“ testen. Kommt ein Text, laufen Schlüssel und Funktion.']]];
@@ -478,7 +479,8 @@ function siriHtml(){const sk=siriGet(),skk=sk?sk.k:'DEIN-SCHLUESSEL',u=siriFnUrl
      ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2.')}
      ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, direkt dahinter „URL-codierter Text“. (Die Adresse ist dieselbe wie bei Kurzbefehl 1.)')}
      ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen.')}${siriMockHtml(SIRI_MOCK[6])}</div>
-     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Verlauf › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div></div>`],
+     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Verlauf › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div>
+     <div class="note">Sportart mit Aufpreis, z. B. Klettern: Automation genauso wie bei den anderen („Training Klettern [Filiale]“). Den Aufpreis nimmt CashFlow aus den Einstellungen der Karte („Aufpreis je Besuch“) und zählt ihn zu den Club-Kosten. Steigt der Preis, dort ändern; alte Besuche behalten ihren Betrag.</div></div>`],
 ['cal','calendar','Kalender-Abo','Abbuchungen im iPhone-Kalender',`<div class="sec"><div class="sh">Kalender-Abo</div><div class="group">${cp('siC',u+'?op=siri&k='+encodeURIComponent(skk)+'&m=ics')}</div><div class="mmcard">
      ${step(1,'iPhone-Einstellungen › Apps › Kalender › Kalenderaccounts','„Account hinzufügen“ › „Andere“ › „Kalenderabo hinzufügen“.')}
      ${step(2,'Adresse oben einfügen','Abbuchungen ab 20 €, Einnahmen, geplante Buchungen, Kündigungsfristen und Wunsch-Wartezeiten der nächsten 60 Tage erscheinen als ganztägige Termine. Aktualisiert sich alle paar Stunden.')}</div>
