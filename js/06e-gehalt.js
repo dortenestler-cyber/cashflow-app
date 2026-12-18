@@ -1,5 +1,5 @@
 /* ---------- Gehalt: Verlauf und TVöD-Prognose (v725, Release 1.74) ----------
-   S.sal = {on,eg,st,seit,tz,zul:[{id,n,a,von,bis}],ev:[{id,d,art,br,net,n,eg,st,tz}],tar,tarAb,jsz}
+   S.sal = {on,eg,st,seit,nxt,tz,zul:[{id,n,a,von,bis}],ev:[{id,d,art,br,net,n,eg,st,tz}],tar,tarAb,jsz}
    Tabelle TVöD-VKA ab 01.05.2026 (öffentlich, ohne Gewähr). Persönliche Werte nur lokal. Nur Anzeige: ändert nie Buchungen, Pläne oder Budgets.
    Einmalig = Prämie, Leistungsentgelt, Jahressonderzahlung, Einmalzahlung (nur Verlauf). Dauerhaft = Höhergruppierung, Stunden (ändern die Basis ab Datum).
    Stufenaufstieg und Zulage laufen automatisch aus „in Stufe seit“ und den Zulagen (fester Betrag). */
@@ -15,7 +15,7 @@ const salMs=(d)=>new Date(d.getFullYear(),d.getMonth(),1,12);
 function salF(d){let f=1;const t=salMs(d).getTime();if(t<new Date(2026,4,1).getTime())f/=1.028;if(t<new Date(2025,3,1).getTime())f/=1.03;
   const S0=salGet(),a=salD(S0.tarAb);if(a&&+S0.tar&&t>=salMs(a).getTime()){const mo=(d.getFullYear()-a.getFullYear())*12+d.getMonth()-a.getMonth();f*=Math.pow(1+S0.tar/100,Math.floor(mo/12)+1)}return f}
 /* Basis am Tag d: Gruppe, Stufe (mit automatischem Aufstieg zum Monatsersten), Umfang */
-function salBase(d){const s=salGet(),b0=salD(s.seit)||new Date(d.getFullYear(),d.getMonth(),1,12);
+function salBase(d){const s=salGet(),nx0=salD(s.nxt),b0=(nx0&&(+s.st||1)<6?new Date(nx0.getFullYear()-salYrs(s.eg,+s.st||1),nx0.getMonth(),1,12):null)||salD(s.seit)||new Date(d.getFullYear(),d.getMonth(),1,12);
   let cur={d:b0,eg:s.eg,st:+s.st||1,tz:+s.tz||100,sd:b0};
   s.ev.filter(e=>(e.art=='Höhergruppierung'||e.art=='Stunden')&&salD(e.d)).sort((a,b)=>a.d<b.d?-1:1).forEach(e=>{const x=salD(e.d);if(x.getTime()>d.getTime())return;
     cur=e.art=='Höhergruppierung'?{d:x,eg:e.eg||cur.eg,st:+e.st||1,tz:cur.tz,sd:x}:Object.assign({},cur,{d:x,tz:+e.tz||cur.tz})});
@@ -65,15 +65,16 @@ function salView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new D
   const lab=ms.map((m,i)=>({i,t:m.l})).filter((x,i)=>i%2==0||i==ms.length-1);return `${appbar({title:'Gehalt',back:'setBack',noGear:true})}${salCardHtml(ms,lab,true)}`}
 function salSheet(h,lab){$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="${lab}"><div class="sheet-h"><button id="slX">Abbrechen</button><b>${lab}</b><button id="slOk" style="font-weight:600">Fertig</button></div><div class="sheet-b">${h}</div></div>`;$('slX').onclick=$('scrim').onclick=()=>{$('sheetRoot').innerHTML=''}}
 const salNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:0};
-function salSetSheet(){const s=salGet(),Z=JSON.parse(JSON.stringify(s.zul)),rd=()=>{if(!$('slEg'))return;s.eg=$('slEg').value;s.st=+$('slSt').value;s.seit=$('slSeit').value;s.tz=Math.min(100,Math.max(1,Math.round(salNum($('slTz').value))||100));s.tar=salNum($('slTar').value);s.tarAb=$('slTarAb').value||s.tarAb;s.jsz=$('slJsz').value=='1'?1:0;Z.forEach((z,i)=>{z.n=$('slZn'+i).value.trim()||'Zulage';z.a=salNum($('slZa'+i).value);z.von=$('slZv'+i).value;z.bis=$('slZb'+i).value})};
+function salSetSheet(){const s=salGet(),Z=JSON.parse(JSON.stringify(s.zul)),rd=()=>{if(!$('slEg'))return;s.eg=$('slEg').value;s.st=+$('slSt').value;s.seit=$('slSeit').value;s.nxt=$('slNxt').value;s.tz=Math.min(100,Math.max(1,Math.round(salNum($('slTz').value))||100));s.tar=salNum($('slTar').value);s.tarAb=$('slTarAb').value||s.tarAb;s.jsz=$('slJsz').value=='1'?1:0;Z.forEach((z,i)=>{z.n=$('slZn'+i).value.trim()||'Zulage';z.a=salNum($('slZa'+i).value);z.von=$('slZv'+i).value;z.bis=$('slZb'+i).value})};
   const draw=()=>{salSheet(`<div class="group"><div class="cell plain"><label for="slEg">Entgeltgruppe (TVöD-VKA)</label><select id="slEg">${SAL_EG.map(g=>`<option ${g==s.eg?'selected':''}>${g}</option>`).join('')}</select></div>
    <div class="cell plain"><label for="slSt">Stufe</label><select id="slSt">${[1,2,3,4,5,6].map(i=>`<option ${i==s.st?'selected':''}>${i}</option>`).join('')}</select></div>
    <div class="cell plain"><label for="slSeit">In dieser Stufe seit</label><input id="slSeit" type="date" value="${esc(s.seit||'')}"></div>
+   <div class="cell plain"><label for="slNxt">Nächster Stufensprung (Datum)</label><input id="slNxt" type="date" value="${esc(s.nxt||'')}"></div>
    <div class="cell plain"><label for="slTz">Umfang in %</label><input id="slTz" inputmode="numeric" value="${s.tz}" style="text-align:right"></div></div>
    <div class="sh" style="margin-top:12px">Persönliche Zulagen (fester Betrag, brutto)</div><div class="group">${Z.map((z,i)=>`<div class="cell plain" style="display:block"><div class="cell plain"><label for="slZn${i}">Name</label><input id="slZn${i}" value="${esc(z.n||'')}" style="text-align:right"></div><div class="cell plain"><label for="slZa${i}">Betrag im Monat (€)</label><input id="slZa${i}" inputmode="decimal" value="${z.a?String(z.a).replace('.',','):''}" style="text-align:right"></div><div class="cell plain"><label for="slZv${i}">Ab</label><input id="slZv${i}" type="date" value="${esc(z.von||'')}"></div><div class="cell plain"><label for="slZb${i}">Bis (leer = unbefristet)</label><input id="slZb${i}" type="date" value="${esc(z.bis||'')}"></div><button class="link" data-sldel="${i}" style="margin:4px 14px 8px">Zulage entfernen</button></div>`).join('')}</div>
    <button class="btn soft" id="slAddZ" style="margin:4px 0 10px">+ Zulage hinzufügen</button>
    <div class="sh">Prognose</div><div class="group"><div class="cell plain"><label for="slTar">Tariferhöhung je Jahr (%)</label><input id="slTar" inputmode="decimal" value="${String(s.tar).replace('.',',')}" style="text-align:right"></div><div class="cell plain"><label for="slTarAb">Erste Erhöhung ab</label><input id="slTarAb" type="month" value="${esc(s.tarAb)}"></div><div class="cell plain"><label for="slJsz">Jahressonderzahlung (November)</label><select id="slJsz"><option value="1" ${s.jsz?'selected':''}>Ja</option><option value="0" ${s.jsz?'':'selected'}>Nein</option></select></div></div>
-   <div class="note">Stufenaufstieg zum Monatsersten nach 1, 2, 3, 4 und 4 bzw. 5 Jahren (§ 16 TVöD). Bis 04/2027 gilt die Tabelle (+2,8 % seit 05/2026), danach deine Annahme. Alle Werte bleiben auf diesem Gerät.</div>`,'Gehalt');
+   <div class="note">Gibst du den nächsten Stufensprung an, gilt er statt „in dieser Stufe seit“. Stufenaufstieg sonst zum Monatsersten nach 1, 2, 3, 4 und 4 bzw. 5 Jahren (§ 16 TVöD). Bis 04/2027 gilt die Tabelle (+2,8 % seit 05/2026), danach deine Annahme. Alle Werte bleiben auf diesem Gerät.</div>`,'Gehalt');
    $('slEg').onchange=$('slSt').onchange=$('slSeit').onchange=null;
    $('slAddZ').onclick=()=>{rd();Z.push({id:'z'+uid(),n:'Zulage',a:0,von:'',bis:''});draw()};
    document.querySelectorAll('[data-sldel]').forEach(b=>b.onclick=()=>{rd();Z.splice(+b.dataset.sldel,1);draw()});

@@ -150,6 +150,8 @@ vsHtml();if(S.exp.length!=n0)o.push('Vorschau darf nichts buchen');if(!/Meine gr
     if(salAt(D(2026,12)).next.st!=4||salM(salAt(D(2026,12)).next.d)!='04/2028')o.push('nächste Stufe '+salM(salAt(D(2026,12)).next.d));
     if(salYrs('9b',5)!=5||salYrs('6',5)!=4||salYrs('9b',2)!=2)o.push('Stufenjahre');
     if(salJszPct('6')!=90||salJszPct('9b')!=80||salJszPct('13')!=60)o.push('Jahressonderzahlung %');
+    /* Nächster Stufensprung selbst angeben (v727): gilt statt „in Stufe seit“ */
+    S.sal.nxt='2027-09-01';if(salAt(D(2027,8)).st!=3||salAt(D(2027,9)).st!=4||salM(salAt(D(2026,12)).next.d)!='09/2027')o.push('Stufensprung angegeben: '+salAt(D(2027,9)).st);if(salAt(D(2031,8)).st!=4||salAt(D(2031,9)).st!=5)o.push('Folgestufen nach angegebenem Sprung');S.sal.nxt='';
     /* Höhergruppierung und Stunden ändern die Basis ab Datum */
     S.sal.ev=[{id:'h',d:'2027-01-01',art:'Höhergruppierung',eg:'10',st:2},{id:'t',d:'2027-06-01',art:'Stunden',tz:50}];
     if(salAt(D(2026,12)).eg!='9b'||salAt(D(2027,1)).eg!='10'||salAt(D(2027,1)).st!=2)o.push('Höhergruppierung');ck('Tabelle E10 St2 (Erhöhung 04/2027 noch nicht)',salAt(D(2027,2)).tab,4438.16);ck('halber Umfang',salAt(D(2027,6)).tab,salR2(4438.16*1.025/2));
