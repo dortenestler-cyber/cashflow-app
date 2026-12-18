@@ -8,7 +8,7 @@ function vNav(l){if(!/^(zeig|zeige|öffne|öffnen|geh|gehe|wechsel|wechsle|bring
   const go=(t,o)=>{$('sheetRoot').innerHTML='';tab=t;curB=null;setView=null;drill=null;Object.assign(window,{});if(o)o();render();scrollTo(0,0)};
   const M=[[/prognose|vorschau|zukunft/,()=>go('rep',()=>{repV='Prognose'})],[/vertr[aä]g/,()=>go('rep',()=>{repV='Verträge'})],[/vermögen|depot|etf|krypto|aktie/,()=>go('geld',()=>{})],[/verlauf/,()=>go('rep',()=>{repV='Verlauf'})],
     [/analyse|monatsanalyse|rückblick/,()=>go('rep',()=>{repV='Analyse'})],[/bericht/,()=>{go('more');setView='report';render()}],[/ausgaben|auswertung|statistik/,()=>go('rep',()=>{repV='Monat'})],[/sparziel/,()=>go('wish',()=>{wishV='Sparziele'})],[/verzicht/,()=>go('wish',()=>{wishV='Verzicht'})],[/wunsch|wünsche|impuls/,()=>go('wish',()=>{wishV='Wünsche'})],
-    [/einkauf|zettel/,()=>{$('sheetRoot').innerHTML='';prevTab=tab;setView='shop';render();scrollTo(0,0)}],[/kalender/,()=>go('cal')],[/buchungen|liste|umsätze/,()=>go('list')],[/einstellung/,()=>go('more')],
+    [/einkauf|zettel/,()=>{$('sheetRoot').innerHTML='';prevTab=tab;setView='shop';render();scrollTo(0,0)}],[/kalender/,()=>go('list')],[/buchungen|liste|umsätze/,()=>go('list')],[/einstellung/,()=>go('more')],
     [/assistent|hinweis/,()=>{$('sheetRoot').innerHTML='';asstOpen=true;renderAsst()}],[/übersicht|start|home/,()=>go('dash')]];
   for(const[re,f] of M)if(re.test(l)){f();return true}
   const a=accIn(l);if(a){go('dash',()=>{});curB=a;render();return true}return false}
@@ -58,7 +58,7 @@ function vMulti(v){const parts=spoken(v).split(/,\s+|\s+(?:und|plus|sowie)\s+/).
 
 function voiceHelp(){const ex=[['Einzahlen','„Zahl 200 Euro in den Vermögensaufbau ein“ · „500 Euro Bonus einzahlen“'],['Buchen','„Kaffee 3,50“ · „gestern Tanken 65 Euro“ · „Friseur 25 Euro aus Gönn dir“'],['Mehrere auf einmal','„Rewe 23 Euro und dm 8 Euro“'],['Umbuchen','„50 Euro von Flow nach Sinking Funds“'],['Einnahme','„Erstattung 30 Euro“ · „Gehalt 3200 Euro“'],['Dauerauftrag','„Netflix 13 Euro monatlich“ · „Versicherung 120 Euro jährlich“'],
   ['Fragen','„Wie viel hab ich noch in Gönn dir?“ · „Was darf ich heute noch ausgeben?“ · „Wie viel hab ich für Café ausgegeben?“ · „Wie steht mein Puffer?“'],['Wunsch','„Wunsch Kopfhörer 89 Euro, gestresst“'],['Sparziel','„20 Euro für Reisekoffer zurücklegen“'],
-  ['Einkaufszettel','„Einkaufsliste Milch, zwei Brot und Eier“ · „Einkauf fertig, 42 Euro“ · „Was kostet mein Einkauf?“'],['Korrigieren','„Letzte Buchung war 15 Euro“ · „Letzte Buchung löschen“'],['Navigieren','„Zeig mir die Prognose“ · „Öffne den Kalender“ · „Zeig Sparziele“']];
+  ['Einkaufszettel','„Einkaufsliste Milch, zwei Brot und Eier“ · „Einkauf fertig, 42 Euro“ · „Was kostet mein Einkauf?“'],['Korrigieren','„Letzte Buchung war 15 Euro“ · „Letzte Buchung löschen“'],['Navigieren','„Zeig mir die Prognose“ · „Zeig Sparziele“']];
   showAnswer('Das kannst du sagen',`<div class="vhelp">${ex.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('')}</div>`)}
 /* Router: true = erledigt, false = normale Buchung */
 function voiceCmd(v){const l=v.toLowerCase().trim();if(!l)return true;
@@ -527,7 +527,7 @@ let notifLast='',notifLastAt=0;function notifTake(){try{if(!window.caches)return
 onShow(()=>setTimeout(notifTake,700));
 let notifPend=null;function notifFlush(){const n=notifPend;notifPend=null;if(n)setTimeout(()=>notifOpen(n),60)}
 function notifOpen(n){if(!n)return;{const k=String(n.tag||'')+'|'+(n.title||'')+'|'+(n.body||'');if(k==notifLast&&Date.now()-notifLastAt<8000)return;if(!(pinActive()&&$('lockRoot').innerHTML)){notifLast=k;notifLastAt=Date.now()}}if(pinActive()&&$('lockRoot').innerHTML){notifPend=n;return}const tag=String(n.tag||'');$('sheetRoot').innerHTML='';setView=null;posView=null;
-  if(/^brief/.test(tag)){AQ.msgs.push({q:'',h:briefCard(n.title,n.body),a:[['Buchungen von heute',()=>{tab='list';render()}],['Depot ansehen',()=>{tab='geld';render()}],['Kalender',()=>{tab='cal';render()}]]});tab='dash';render();ASH='full';asstOpen=true;asstNew=[];renderAsst();setTimeout(()=>{const s=document.querySelector('#asstRoot .apop-b'),c=[...document.querySelectorAll('#asstRoot .brf')].pop();if(s&&c)s.scrollTop=c.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-8},80);return}
+  if(/^brief/.test(tag)){AQ.msgs.push({q:'',h:briefCard(n.title,n.body),a:[['Buchungen von heute',()=>{tab='list';render()}],['Depot ansehen',()=>{tab='geld';render()}]]});tab='dash';render();ASH='full';asstOpen=true;asstNew=[];renderAsst();setTimeout(()=>{const s=document.querySelector('#asstRoot .apop-b'),c=[...document.querySelectorAll('#asstRoot .brf')].pop();if(s&&c)s.scrollTop=c.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop-8},80);return}
   const id=tag.replace(/^[a-z]+-/,'');
   if(/^pay(-|$)/.test(tag)||tag=='stale'){tab='dash';render();setTimeout(()=>siriPull(true),200);return}
   let go=null,gl='Öffnen';
@@ -592,7 +592,7 @@ function pnHint(k){const P=period(0),T=Date.now();
   if(k=='verm'){if(!depShow)return '';const W=wParts();if(!W.length)return '';const now=W.reduce((s,x)=>s+x.v,0),M=30.4*864e5,was=W.reduce((s,x)=>{try{return s+(x.f?x.f(T-M):0)}catch(e){return s}},0),d=now-was;
     if(!was||Math.abs(d)<1)return '';return 'Vermögen '+(d>0?'+':'−')+eur0(Math.abs(d))+' zum Vormonat ('+(d>0?'+':'−')+Math.abs(Math.round(d/was*100))+' %).'+(d<0?' Prüf, ob es an Ausgaben oder am Depot liegt.':'')}return ''}
 function pnHintH(k){let t='';try{t=pnHint(k)}catch(e){}return t?`<button class="pnline" data-ptalk="${k}">${I('sparkle',14)}<span>${t}</span></button>`:''}
-function pnKind(){if(setView||curB)return null;if(tab=='dash')return 'mon';if(tab=='list'||tab=='cal')return 'list';if(tab=='geld')return 'verm';
+function pnKind(){if(setView||curB)return null;if(tab=='dash')return 'mon';if(tab=='list')return 'list';if(tab=='geld')return 'verm';
   if(tab=='wish')return {Monat:'plan',Fixkosten:'fix',Zukunft:'fut'}[wishV]||'goal';
   if(tab=='rep'){if(drill)return drill.k=='year'?'year':null;return repV=='Analyse'?'rev':repV=='Impulse'?'imp':'ausg'}return null}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptalk]');if(!b)return;e.stopPropagation();e.preventDefault();const k=b.dataset.ptalk;

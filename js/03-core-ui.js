@@ -32,7 +32,7 @@ function openBg(k){const draw=()=>{const x=S.bg[k]||{g:0};$('sheetRoot').innerHT
 let swipeDir='';
 let tab='dash',curB=null,off=0,flt='Alle',q='',repB='Alle',repV='Analyse',setView=null;
 const TABS=[["dash","Heute",'<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/>'],["list","Buchungen",'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'],
- ["cal","Kalender",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],["wish","Planen",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>'],["geld","Vermögen",'<path d="M5 11a6 5 0 0 1 11-3l3-1v4l1 1v3h-2l-2 3h-2v-2H9v2H7l-1-3a5 5 0 0 1-1-4z"/><circle cx="14" cy="10" r=".7"/>'],["rep","Rückblick",'<path d="M5 20V10M12 20V4M19 20v-7"/>'],["more","Einstellungen",IC.gear]];
+["wish","Planen",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>'],["geld","Vermögen",'<path d="M5 11a6 5 0 0 1 11-3l3-1v4l1 1v3h-2l-2 3h-2v-2H9v2H7l-1-3a5 5 0 0 1-1-4z"/><circle cx="14" cy="10" r=".7"/>'],["rep","Rückblick",'<path d="M5 20V10M12 20V4M19 20v-7"/>'],["more","Einstellungen",IC.gear]];
 let prevTab='dash',showF=false,showPuf=false;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tabgo]');if(!b)return;tab=b.dataset.tabgo;calDay=null;off=0;curB=null;setView=null;drill=null;render();scrollTo(0,0)});
 document.addEventListener('input',e=>{if(e.target.id!='moreQ')return;const q=e.target.value.trim().toLowerCase(),H=document.querySelector('.morelist .mhome'),R=document.querySelector('.morelist .msearch');if(!H||!R)return;H.hidden=!!q;let any=false;R.querySelectorAll('.cell').forEach(c=>{const h=!c.textContent.toLowerCase().includes(q);c.hidden=h;if(!h)any=true});R.hidden=!q||!any});
@@ -193,16 +193,21 @@ function cwDue(){const l=cwLast();return !!l&&(S.cwDone||'')<cwK(l)}
 function useDev(){let id='';try{id=localStorage.getItem('cf_dev')||'';if(!id){id=Math.random().toString(36).slice(2,8);localStorage.setItem('cf_dev',id)}}catch(e){}const U=navigator.userAgent,k=/iPad/.test(U)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1)?'iPad':/iPhone|iPod/.test(U)?'iPhone':'Rechner';return{id,k}}
 function useSnap(force){try{const o=useGet(),D=useDev(),td=cwK(new Date());S.useSnap=S.useSnap||{};const c=S.useSnap[D.id];if(!force&&c&&c.day==td)return;S.useSnap[D.id]={k:D.k,day:td,at:Date.now(),since:o.since,v:o.v};save()}catch(e){}}
 /* Alle Geräte zusammen: eigenes Gerät live, andere aus ihrem letzten Tagesstand */
+/* Zählnamen vereinheitlichen: interne Namen (g:data, sam, usc, acct:2 …) und alte Namen auf die heutigen abbilden, entfernte Bereiche (Kalender, Jahresplaner) weglassen */
+function useNorm(k){if(k=='Kalender'||/Jahresplaner$/.test(k))return null;const m=/^(Einstellungen|Werkzeug) › (.+)$/.exec(k);if(!m)return k;let n=m[2],w=m[1];
+  const A={'sam':'Sammelabrechnung','usc':'Urban Sports Club','lohn':'Stundenlohn','review':'Rückblick-Auswertung','Backup':'Daten & Sicherung','Export & Backup':'Daten & Sicherung','PIN & Touch ID':'PIN & Face ID','Kategorien':'Buchen & Kategorien','Monatsbudgets':'Buchen & Kategorien','Favoriten':'Buchen & Kategorien','Meine Regeln':'Buchen & Kategorien','Aussehen':'Darstellung'};
+  if(/^acct:/.test(n))n='Konten';else if(/^g:/.test(n)){const G={'g:buchen':'Buchen & Kategorien','g:schutz':'Schutz','g:asst':'Penny & Mitteilungen','g:look':'Darstellung','g:data':'Daten & Sicherung','g:help':'Hilfe','g:berichte':'Berichte'};n=G[n]||n}
+  else if(/^samp:/.test(n))n='Sammelabrechnung';else n=A[n]||n;return w+' › '+n}
 function useAllDev(){const D=useDev(),o=useGet(),L=[{id:D.id,k:D.k,since:o.since,v:o.v,live:1}];Object.entries(S.useSnap||{}).forEach(([id,x])=>{if(id!=D.id&&x&&x.v)L.push({id,k:x.k,since:x.since,v:x.v,day:x.day})});
-  const sum={};L.forEach(d=>Object.entries(d.v).forEach(([k,x])=>{const s=sum[k]||(sum[k]={n:0,last:0});s.n+=x.n;s.last=Math.max(s.last,x.last||0)}));return{devs:L,sum,since:Math.max(new Date(2026,10,20).getTime(),Math.min(...L.map(d=>d.since||Date.now())))}}
+  const sum={};L.forEach(d=>Object.entries(d.v).forEach(([k0,x])=>{const k=useNorm(k0);if(!k)return;const s=sum[k]||(sum[k]={n:0,last:0});s.n+=x.n;s.last=Math.max(s.last,x.last||0)}));return{devs:L,sum,since:Math.max(new Date(2026,10,20).getTime(),Math.min(...L.map(d=>d.since||Date.now())))}}
 function useHit(k,n){if(!k)return;try{const o=useGet(),x=o.v[k]||(o.v[k]={n:0,last:0});x.n+=n||1;x.last=Date.now();localStorage.setItem(USEK,JSON.stringify(o))}catch(e){}}
 const useLab=k=>{try{const L={};Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{L[t[0]]=t[2]}));Object.values(TOOLX).forEach(t=>{L[t[0]]=t[2]});moreTools().forEach(t=>{L[t[0]]=t[2]});const X={'g:buchen':'Buchen & Kategorien','g:schutz':'Schutz','g:asst':'Penny & Mitteilungen','g:look':'Aussehen','g:data':'Daten & Sicherung','g:help':'Hilfe',lohn:'Stundenlohn',review:'Rückblick-Auswertung'};if(String(k).startsWith('samp:'))return 'Sammelabrechnung';return String(L[k]||X[k]||k).replace(/­/g,'')}catch(e){return k}};
 const useTool=k=>{try{return ['shop'].includes(k)||moreTools().some(t=>t[0]==k)}catch(e){return false}};
-function useKey(){const T={dash:'Heute',list:'Buchungen',cal:'Kalender',wish:'Planen',geld:'Vermögen',rep:'Rückblick',more:'Einstellungen'};
+function useKey(){const T={dash:'Heute',list:'Buchungen',wish:'Planen',geld:'Vermögen',rep:'Rückblick',more:'Einstellungen'};
   if(setView=='usage')return null;
-  if(setView)return (useTool(setView)?'Werkzeug › ':'Einstellungen › ')+useLab(setView);
+  if(setView)return useNorm((useTool(setView)?'Werkzeug › ':'Einstellungen › ')+useLab(setView));
   if(curB)return 'Konto-Detail';
-  if(tab=='wish'){let s=wishV;if(wishV=='Zukunft')s+=' › '+(zukV=='Rl'?'Rücklagen':zukV=='Chg'?'Änderungen':'Ausblick');else if(wishV=='Ziele'&&zielV=='Jahr')s+=' › Jahresplaner';return 'Planen › '+s}
+  if(tab=='wish'){let s=wishV;if(wishV=='Zukunft')s+=' › '+(zukV=='Rl'?'Rücklagen':zukV=='Chg'?'Änderungen':'Ausblick');return 'Planen › '+s}
   if(tab=='rep')return 'Rückblick › '+(drill?(drill.k=='year'?'Jahr':'Kategorie im Jahr'):repV);
   if(tab=='geld'&&posView)return 'Vermögen › Depot-Position';
   return T[tab]||tab}

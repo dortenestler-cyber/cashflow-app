@@ -2,7 +2,7 @@
 var setParent=null,recF='Alle',recArcF='Alle',setFrom=null,recInact=false;
 const MC={c1:'#5E9A7C',c2:'#5B8FA0',c3:'#B87575',c4:'#7F9550',c5:'#B0913F',c6:'#7E8882'};
 const FIDX=[['Tagesbudget','heute ausgeben tagesrest','Heute','t:dash'],['Töpfe','monatsbudget flow gönn rest','Heute','t:dash'],['Einkaufszettel','einkauf liste','Heute › Einkaufswagen oben','s:shop:dash'],
- ['Buchungen','liste summe suchen filter','Buchungen','t:list'],['Kalender','tage','Buchungen › Kalender','t:cal'],['Belege & Gewährleistung','beleg rechnung kassenbon garantie quittung','Buchungen › Belege','s:docs:list'],['Rückzahlungen','erstattung zurück','Buchungen › Geplant','t:list'],['Import','csv kontoauszug ordner','Buchungen › Import','s:import:list'],
+ ['Buchungen','liste summe suchen filter','Buchungen','t:list'],['Belege & Gewährleistung','beleg rechnung kassenbon garantie quittung','Buchungen › Belege','s:docs:list'],['Rückzahlungen','erstattung zurück','Buchungen › Geplant','t:list'],['Import','csv kontoauszug ordner','Buchungen › Import','s:import:list'],
  ['Monatswechsel','monatsabschluss abschluss','Planen › Monat','w:Monat'],['Was kommt','vorgemerkt geplant kreditkarte laden sammelabrechnung abbuchung fällig','Planen › Monat','w:Monat'],['Rücklagen','dauerauftrag periodisch jährlich quartal','Planen › Monat','w:Monat'],['Sammelabrechnungen verwalten','laden anbieter kreditkarte anlegen','Planen › Monat','s:sam:wish'],
  ['Wiederkehrende Buchungen','fixkosten abo vertrag dauerauftrag wiederkehrend','Einstellungen › Buchen & Kategorien','s:rec:more'],['Prognose','zukunft vorschau monats-chart','Planen › Monat','w:Monat'],['Was wäre, wenn','simulation simulator','Planen › Zukunft','z:Sim'],['Jahresplaner (jetzt in den Zielen)','jahresplaner termin weihnachten urlaub jährlich','Planen › Ziele','wz:Liste'],
  ['Ziele & Wünsche','sparziel wunsch kaufcheck sinking','Planen › Ziele & Wünsche','w:Ziele'],['Impulse','journal verzicht muster kaufimpuls','Planen › Ziele & Wünsche › Impulse','wz:Impulse'],['Schuldenfrei','kredit schulden tilgen','Planen › Ziele & Wünsche','s:debts:wish'],
@@ -43,8 +43,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['siri','mic','Siri & Kurzbefehle',siriGet()?'Eingerichtet'+((S.siriPend||[]).length?' · '+S.siriPend.length+' prüfen':''):'Ohne App öffnen eintragen und fragen'],
   ['@asstShow','sparkle','Hinweise des Assistenten','Auch bereits gesehene Hinweise anzeigen']]],
  'g:look':['Aussehen','palette',c5,[
-  ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Schrift im Kalender · Erfolge feiern'],
-  ['cfg','grid','Funktionen & Ansicht','Profile, Ein- und Ausblenden']]],
+  ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Erfolge feiern · Funktionen ein-/ausblenden']]],
  'g:data':['Daten & Sync','repeat',c6,[
   ['export','export','Backup','Sichern und wiederherstellen'],
   ['sync','repeat','Online-Sync',syOn()?'Verbunden · '+esc(SY.email||''):'iPhone und PC mit denselben Daten']]],
@@ -166,8 +165,8 @@ function viewSet(k){if(String(k).startsWith('g:'))return viewMoreGroup(k);const 
    <div class="bgl">${['Gesamt',...BN].map(b=>`<button class="bgcard" data-bg="${esc(b)}" style="${bgStyle(b)}"><span>${b=='Gesamt'?'Alle Budgets':esc(b)}</span><small>${S.bg[b]&&S.bg[b].img?'Eigenes Foto':esc((GR[(S.bg[b]||{g:0}).g||0]||GR[0])[0])} ›</small></button>`).join('')}</div>`;
   if(k=='theme')return `<div><button class="back" id="setBack">‹ Einstellungen</button><h1 class="lt">Darstellung</h1></div>
    <div class="sec"><div class="sh">Erscheinungsbild</div><div class="seg" id="thSeg">${[['system','Automatisch'],['light','Hell'],['dark','Dunkel']].map(x=>`<button class="${themeGet()==x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div></div>
-   <div class="group"><div class="cell plain"><div class="t"><div>Große Schrift im Kalender</div><div class="s">Beträge in den Tagesfeldern größer anzeigen</div></div><input type="checkbox" class="switch" id="bigCal" ${S.bigCal?'checked':''}></div>
-    <div class="cell plain"><div class="t"><div>Erfolge feiern</div><div class="s">Kurze Animation, wenn du verzichtest oder ein Ziel schaffst</div></div><input type="checkbox" class="switch" id="celeOn" ${S.cele!==false?'checked':''}></div></div>`;
+   <div class="group"><div class="cell plain"><div class="t"><div>Erfolge feiern</div><div class="s">Kurze Animation, wenn du verzichtest oder ein Ziel schaffst</div></div><input type="checkbox" class="switch" id="celeOn" ${S.cele!==false?'checked':''}></div></div>
+   <div class="group"><button class="cell" data-fgo="s:cfg:more"><div class="t"><div>Funktionen & Ansicht</div><div class="s">Profile, Ein- und Ausblenden</div></div><span class="chev">›</span></button></div>`;
   if(k=='debts'){const D=S.debts||[];
    const ML=d=>d.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),MS=d=>d.toLocaleDateString('de-DE',{month:'short',year:'numeric'});
    return back+`<h1 class="lt">Schuldenfrei</h1></div>
@@ -274,7 +273,7 @@ const FEATS=[['Tabs',[['wish','Planen',[0,1,1]],['rep','Rückblick',[0,1,1]]]],[
 if(S.ru&&S.ru.on&&!(S.featO&&'ru' in S.featO)){S.featO=S.featO||{};S.featO.ru=true}
 const FEATP=['Einfach','Standard','Alles'];
 const FEATK=Object.fromEntries(FEATS.flatMap(([,l])=>l.map(([k,n,p])=>[k,{n,p}])));
-function featOn(k){if(k=='cal')return true;if(k=='proj')return false;const o=S.featO||{};if(k in o)return !!o[k];const d=FEATK[k];return d?!!d.p[S.featP==null?2:S.featP]:true}
+function featOn(k){if(k=='proj')return false;const o=S.featO||{};if(k in o)return !!o[k];const d=FEATK[k];return d?!!d.p[S.featP==null?2:S.featP]:true}
 function viewCfg(){const P=S.featP==null?1:S.featP,hasO=Object.keys(S.featO||{}).length;
  return appbar({title:'Funktionen',back:'setBack',noGear:true,sub:'Was in der App sichtbar ist'})+
  `<div class="sec"><div class="sh">Profil</div><div class="seg" id="fProf">${FEATP.map((n,i)=>`<button class="${P==i&&!hasO?'on':''}" data-fp="${i}">${n}</button>`).join('')}</div><div class="note">Ein Profil setzt alles auf einen Stand. Die Schalter darunter ändern das danach.</div></div>`+
@@ -286,7 +285,7 @@ function bindCfg(){document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=(
 
 
 
-function useAll(){const L=['Heute','Buchungen','Kalender','Vermögen','Rückblick › Analyse','Rückblick › Monat','Rückblick › Verlauf','Planen › Ziele','Planen › Zukunft › Was wäre, wenn','Planen › Monat','Penny geöffnet','Buchungsmaske geöffnet'];
+function useAll(){const L=['Heute','Buchungen','Vermögen','Rückblick › Analyse','Rückblick › Monat','Rückblick › Verlauf','Planen › Ziele','Planen › Zukunft › Was wäre, wenn','Planen › Monat','Penny geöffnet','Buchungsmaske geöffnet'];
   try{moreTools().forEach(t=>{if(!t[0].startsWith('g:'))L.push('Werkzeug › '+useLab(t[0]))});['shop'].forEach(k=>L.push('Werkzeug › '+useLab(k)));['report','yearrev'].forEach(k=>L.push('Einstellungen › '+useLab(k)));Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{if(!t[0].startsWith('@')&&!t[0].startsWith('g:')&&!useTool(t[0])&&t[0]!='usage')L.push('Einstellungen › '+useLab(t[0]))}))}catch(e){}return [...new Set(L)]}
 function useSrc(since){const c={'Manuell':0,'Siri':0,'Apple Pay':0,'Einkaufszettel':0,'Fixkosten (automatisch)':0};
   (S.exp||[]).forEach(e=>{if(e.t<since||isPlan(e))return;const g=e.tg||[];const k=g.includes('applepay')?'Apple Pay':g.includes('einkaufszettel')?'Einkaufszettel':g.includes('siri')?'Siri':e.rid?'Fixkosten (automatisch)':'Manuell';c[k]++});return c}
