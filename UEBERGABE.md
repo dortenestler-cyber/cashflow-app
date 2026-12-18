@@ -8,6 +8,7 @@ Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder 
 
 ## Stand in einem Satz
 Release 1.72 (Build 721, 18.12.): Wunsch Dodo – Dach-Kategorien: eigene Dächer (`S.hgx`, `hgAll/hgAdd/hgDel`, 06-tools) neben den festen Bereichen, Zuordnung weiter `S.catHG`, Feld rechts in Einstellungen › Kategorien („＋ Neues Dach …“, Umbenennen/Löschen), Rückblick „Nach Dächern“. Eins raus: Zusammenführen in Kategorien aufräumen (`catMerge`) ersetzt durch „Dach zuordnen“ (`catDach`). Keine Migration. Test v721.
+Patch 1.72.1 (Build 722, 18.12.): Wunsch Dodo – „Dach“ heißt in der App überall „Gruppe“ (nur Beschriftungen; Code-Namen `hgx/hgAll/catDach` bleiben). Test v721 umbenannt.
 Patch 1.71.2 (Build 720, 18.12.): Archiv ohne Kategorie – Vorschlag als Knopf „Vorschlag: X übernehmen“ (Wunsch Dodo). Test v720.
 Patch 1.71.1 (Build 719, 18.12.): Wunsch Dodo – Archiv (MoneyControl) ist in Einstellungen › Daten & Sync als Eintrag erreichbar (bisher nur über Import). Test v719.
 Release 1.71 (Build 718, 18.12.): Wunsch Dodo – Archiv-Buchungen „Ohne Kategorie“ je Notiz zuordnen, eigener Abschnitt in Archiv › Kategorien zuordnen (`ncaList`/`ncaApply`, `S.archNc`, `archMh`), Vorschlag aus gleicher Notiz (App + Archiv), getrennt von App-Buchungen; Archivzeilen bleiben unverändert. Test v718.
