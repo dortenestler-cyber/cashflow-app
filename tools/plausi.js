@@ -141,6 +141,29 @@ vsHtml();if(S.exp.length!=n0)o.push('Vorschau darf nichts buchen');if(!/Meine gr
     /* v709: eigene Farbe je Sportart */ if(new Set(USC_COL).size!=USC_COL.length||USC_COL.length<5||USC_COL.some(c=>/--blue/.test(c)))o.push('USC-Farben nicht eindeutig');
     /* v708: Einstellungen auch unter Buchen & Kategorien */ if(!moreItems()['g:buchen'][3].some(x=>x[0]=='@uscSet')||!/data-act="uscSet"/.test(viewMoreGroup('g:buchen')))o.push('USC-Zeile fehlt in Buchen & Kategorien');
     if(JSON.stringify(b4)!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length]))o.push('USC hat Salden oder Buchungen verändert');return o.join('; ')})()`);
+  /* v725: Gehalt – TVöD-VKA-Tabelle, Stufenaufstieg, Zulage, Einmalzahlung nur im Verlauf, Prognose nur Anzeige */
+  await REG('Gehalt: Tabelle, Stufenaufstieg, Zulage, Besonderheiten (v725)','2026-12-18T10:00',`(()=>{const o=[],b4=JSON.stringify([calc(BUDG[0]).rest,S.exp.length]),ck=(l,a,e)=>{if(Math.abs(a-e)>0.005)o.push(l+' '+a+' statt '+e)},D=(y,m)=>new Date(y,m-1,1,12);
+    S.sal={on:true,eg:'9b',st:3,seit:'2025-04-01',tz:100,zul:[{id:'z1',n:'Zulage',a:150,von:'2025-07-01',bis:''}],ev:[],tar:2.5,tarAb:'2027-04',jsz:1};
+    ck('Tabelle 12/2026',salAt(D(2026,12)).tab,4203.56);ck('Brutto mit Zulage',salAt(D(2026,12)).br,4353.56);ck('vor 05/2026 zurückgerechnet',salAt(D(2026,4)).tab,4089.07);
+    ck('Zulage vor Beginn',salAt(D(2025,5)).zul,0);ck('Annahme ab 04/2027',salAt(D(2027,4)).tab,4308.65);ck('bis 03/2028 gleich',salAt(D(2028,3)).tab,4308.65);
+    if(salAt(D(2028,3)).st!=3||salAt(D(2028,4)).st!=4)o.push('Stufenaufstieg: '+salAt(D(2028,3)).st+'/'+salAt(D(2028,4)).st);
+    if(salAt(D(2026,12)).next.st!=4||salM(salAt(D(2026,12)).next.d)!='04/2028')o.push('nächste Stufe '+salM(salAt(D(2026,12)).next.d));
+    if(salYrs('9b',5)!=5||salYrs('6',5)!=4||salYrs('9b',2)!=2)o.push('Stufenjahre');
+    if(salJszPct('6')!=90||salJszPct('9b')!=80||salJszPct('13')!=60)o.push('Jahressonderzahlung %');
+    /* Höhergruppierung und Stunden ändern die Basis ab Datum */
+    S.sal.ev=[{id:'h',d:'2027-01-01',art:'Höhergruppierung',eg:'10',st:2},{id:'t',d:'2027-06-01',art:'Stunden',tz:50}];
+    if(salAt(D(2026,12)).eg!='9b'||salAt(D(2027,1)).eg!='10'||salAt(D(2027,1)).st!=2)o.push('Höhergruppierung');ck('Tabelle E10 St2 (Erhöhung 04/2027 noch nicht)',salAt(D(2027,2)).tab,4438.16);ck('halber Umfang',salAt(D(2027,6)).tab,salR2(4438.16*1.025/2));
+    if(salAt(D(2028,12)).st!=2||salAt(D(2029,1)).st!=3)o.push('Stufe läuft nach Stunden-Änderung weiter');
+    /* Einmalzahlung: im Verlauf, nie in der Prognose */
+    S.sal.ev=[];const p0=JSON.stringify(salProg(3).Y.map(y=>y.br)),mk=(d,a)=>S.exp.push({id:uid(),type:'in',b:S.exp[0].b,c:'Gehalt',a,n:'Gehalt',t:new Date(d+'T12:00').getTime()});
+    mk('2026-10-28',3000);mk('2026-11-28',3000);mk('2026-11-29',1780);S.sal.ev.push({id:'e1',d:'2026-11-29',art:'Jahressonderzahlung',br:2500,net:1780});
+    const m11=salMonth({s:new Date(2026,10,1).getTime(),e:new Date(2026,11,1).getTime()});ck('Monat gesamt',m11.tot,4780);ck('Monat Einmalzahlung',m11.one,1780);ck('Monat regelmäßig',m11.reg,3000);
+    if(JSON.stringify(salProg(3).Y.map(y=>y.br))!==p0)o.push('Einmalzahlung verändert die Prognose');
+    const P=salProg(5);if(P.Y.length!=5||!(P.Y[1].jsz>3000)||!(P.q>0.6&&P.q<0.8))o.push('Prognose: '+JSON.stringify(P.Y[0])+' Quote '+P.q);if(!P.T.some(x=>/Stufe 4/.test(x.t)))o.push('Stufe 4 fehlt in den Terminen');
+    const ms=[0,1,2].map(i=>{const d=new Date(2026,9+i,1);return{s:d.getTime(),e:new Date(2026,10+i,1).getTime(),l:'m'+i,ll:'M'+i}});if(!/Gehalt/.test(salCardHtml(ms,[]))||!/Jahressonderzahlung/.test(salCardHtml(ms,[])))o.push('Karte');
+    if(!moreItems()['g:buchen'][3].some(x=>x[0]=='@salSet')||!/data-act="salSet"/.test(viewMoreGroup('g:buchen')))o.push('Zeile Gehalt fehlt in Buchen & Kategorien');
+    if(moreItems()['g:berichte'][3].some(x=>x[0]=='yearrev'))o.push('Dein Jahr steht wieder in Mehr (eins raus, v725)');
+    if(b4!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length-3]))o.push('Gehalt-Ansicht hat Salden verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
     [-2,-3,-4,-5,-6,-7].forEach(v=>{mk(v,50);S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(v).s.getTime()+864e5})});mk(-1,150,'plzx');S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5});S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
     if(!anaPack(-1).flags.some(x=>x.k=='cat'&&x.c=='PlausiElek'))o.push('ohne Rückzahlung muss Auffälligkeit da sein');
