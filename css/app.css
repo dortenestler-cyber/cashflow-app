@@ -1678,8 +1678,14 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 .anapv-b{background:#fff;color:#18201C;border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.18);overflow-x:auto}.anapv-b .ap .pg{border-bottom:2px dashed #cfd6d1;margin-bottom:14px;padding-bottom:14px}
 .anapv-b .ap .apt{min-width:300px}.anapv-f{display:grid;gap:8px;margin-top:10px}
 
-.vsb{height:8px;background:var(--fill);border-radius:5px;margin:6px 0 4px;position:relative;overflow:hidden}.vsb i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:5px}.vsb.over i{background:var(--bad)}.vsp{margin-top:5px;font-size:12px;font-weight:600;color:var(--accent)}
-.vsm{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:92px}.vsm div{background:var(--fill);border-radius:3px 3px 0 0}.vsm div.n{background:var(--accent)}.vsl{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:9px;color:var(--muted);text-align:center;margin-top:3px}
+.vsr{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;padding:11px 14px;border-top:1px solid var(--sep);text-align:left}.vsr:first-child{border-top:0}.vsl1{flex:1;min-width:0}.vsn{font-size:15px;font-weight:600}
+.vsb{height:8px;background:var(--fill);border-radius:5px;margin:5px 0 4px;position:relative;overflow:hidden}.vsb i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:5px}.vsb.over i{background:var(--bad)}
+.vsp{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;background:var(--fill);color:var(--accent);border-radius:6px;padding:2px 7px}
+.vsy{display:flex;gap:5px;align-items:flex-end;height:48px;flex:none}.vsy div{width:22px;text-align:center;font-size:9px;color:var(--muted)}.vsy i{display:block;background:var(--fill);border-radius:3px 3px 0 0;margin-bottom:2px}.vsy i.n{background:var(--accent)}
+.vsmore{padding:11px 14px;border-top:1px solid var(--sep);font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.vst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.vst .kpi{text-align:left}
+.vsm{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:80px}.vsm div{background:var(--fill);border-radius:3px 3px 0 0}.vsm div.n{background:var(--accent)}.vsl{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;font-size:9px;color:var(--muted);text-align:center;margin-top:3px}
+
 /* v711: Auswertung am Rechner – Blöcke auf zwei Spalten verteilt statt Raster mit leerer linker Spalte */
 @media (min-width:1000px){body[data-tab="rep"] .view.rv-cols{display:block!important;columns:2;column-gap:24px}.rv-cols>*{margin-bottom:20px}.rv-cols>:not(.sec){column-span:all}.rv-cols>.sec{break-inside:auto}.rv-cols .sh{break-after:avoid}.rv-cols .cell,.rv-cols .mmcard,.rv-cols .chartbox,.rv-cols .srow{break-inside:avoid}}
 
