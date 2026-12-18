@@ -159,6 +159,7 @@
    "GELD IM ZEITRAUM",
    "Einnahmen 2.500 €",
    "Ausgaben 85 €",
+   "Monatsprognose",
    "Geplant",
    "7",
    "+385 €",
@@ -204,8 +205,7 @@
    "Di 1.12.",
    "2.500,00 €",
    "Kopie",
-   "Löschen",
-   "Gehalt"
+   "Löschen"
   ]
  }
 }

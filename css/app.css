@@ -1682,3 +1682,6 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 .vsm{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:92px}.vsm div{background:var(--fill);border-radius:3px 3px 0 0}.vsm div.n{background:var(--accent)}.vsl{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:9px;color:var(--muted);text-align:center;margin-top:3px}
 /* v711: Auswertung am Rechner – Blöcke auf zwei Spalten verteilt statt Raster mit leerer linker Spalte */
 @media (min-width:1000px){body[data-tab="rep"] .view.rv-cols{display:block!important;columns:2;column-gap:24px}.rv-cols>*{margin-bottom:20px}.rv-cols>:not(.sec){column-span:all}.rv-cols>.sec{break-inside:auto}.rv-cols .sh{break-after:avoid}.rv-cols .cell,.rv-cols .mmcard,.rv-cols .chartbox,.rv-cols .srow{break-inside:avoid}}
+
+/* v714: Rücklagen am Rechner in zwei Spalten (wie Auswertung) */
+@media(min-width:900px){.sec.rl-cols{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}.rl-cols>.sh,.rl-cols>.note,.rl-cols>#rlBalF{grid-column:1/-1}.rl-cols>.mmcard{margin:0}}
