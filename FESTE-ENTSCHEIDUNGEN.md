@@ -34,4 +34,4 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 26 | Keine Screenshot-Nacherfassung für Urban Sports Club (am 17.12. eingebaut und auf Wunsch wieder entfernt); Besuche nur per Kurzbefehl, Siri oder Tipp. Regel 16 gilt ohne Ausnahme. | 17.12.2026 | S |
 | 27 | Der alte Penny-Hinweis „Dein Monatsrückblick“ am Monatsanfang bleibt entfernt (Eins rein, eins raus für den Urban-Sports-Club-Check); „Penny bewertet“ ersetzt ihn. | 17.12.2026 | S |
 | 25 | Es gibt keinen Jahresplaner mehr: Termin-Posten sind Sparziele mit Zieldatum (einmalig oder jährlich), Verteilen betrifft nur das Konto „Ziele“. | 14.12.2026 | R |
-
+| 28 | Kein Monatsabschluss mehr. Die Monatsprognose (Chart, Konten, Anstehendes) liegt in Buchungen, Planen hat nur Zukunft und Ziele. Der Jahreswechsel erscheint nur im Dezember, wenn er ansteht; erledigte Schritte verschwinden. | 18.12.2026 | R |

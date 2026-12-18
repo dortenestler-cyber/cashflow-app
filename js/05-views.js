@@ -274,6 +274,7 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
      <span class="mval"><span class="in">${eur0(w.i)}</span><span class="out">${eur0(w.x)}</span></span></button>`).join('')}</div>
     `}
   if(listV=='Summe')return head+viewSumme(p);
+  if(listV=='Prognose')return head+`<button class="chip" data-lvgo="Täglich" style="margin:4px 0 8px">‹ Buchungen</button>`+pmChartH()+wasKommtH(pmO);
   if(listV=='Monat'){const rows=[];for(let i=0;i<12;i++){const o=off-i,pp=period(o),LL=S.exp.filter(e=>inP(e,pp)&&(flt=='Alle'||e.b==flt));
       rows.push({o,pp,i:LL.filter(e=>e.type=='in').reduce((s,e)=>s+e.a,0),x:LL.filter(e=>e.type=='out').reduce((s,e)=>s+e.a,0)})}
     const mx=Math.max(...rows.map(r=>Math.max(r.i,r.x)),1);
@@ -283,7 +284,7 @@ function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).
      <span class="mval"><span class="in">${eur0(r.i)}</span><span class="out">${eur0(r.x)}</span><span class="${r.i-r.x<0?'out':''}" style="font-weight:600">${eur0(r.i-r.x)}</span></span></button>`).join('')}</div>`}
   const lcats=(()=>{const by={};LA.filter(e=>e.type=='out'&&!isCorrE(e)).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6);if(!cs.length)return '';const mx=cs[0][1];
     return `<div class="lcats"><div class="sh">Ausgaben nach Kategorie</div>${cs.map(([c,a])=>`<button class="lcat" data-lcat="${esc(c)}" style="--cc:${catCol(c)}"><span class="lcat-n">${esc(c)}</span><b>${eur0(a)}</b><i><em style="width:${(a/mx*100).toFixed(1)}%"></em></i></button>`).join('')}</div>`})();
-  const [ph,rest]=dayBlocks(LW,1);return head+`<div class="lsplit"><aside class="lside">${hero(inc,out)+filt+hbar+ph+lcats}</aside><div class="days">${rest}</div></div>${toolBar(['docs'])}`}
+  const [ph,rest]=dayBlocks(LW,1);return head+`<div class="lsplit"><aside class="lside">${hero(inc,out)+filt+hbar+(off<=0&&!fAct?`<button class="chip" data-lvgo="Prognose" style="margin:4px 0">${I('calendar',13)} Monatsprognose</button>`:'')+ph+lcats}</aside><div class="days">${rest}</div></div>${toolBar(['docs'])}`}
 function donut(parts){const tot=parts.reduce((s,x)=>s+x.v,0);if(!tot)return '<div class="empty">Keine Ausgaben in diesem Zeitraum.</div>';
   let a=-Math.PI/2,paths='';const R=70,r=44,c=90;
   parts.forEach(x=>{const f=x.v/tot,a2=a+f*Math.PI*2-.0001,lg=f>.5?1:0;
@@ -820,7 +821,8 @@ function notBoughtHtml(){const nb=[...S.wish.map((w,i)=>[w,i]).filter(([w])=>w.s
    <div class="gsub" style="color:inherit;opacity:.85">Das sind ${std(gespartV())}${bought.length?` · ${bought.length} bewusst gekauft`:''}</div></div>
   <div class="group">${nb.map(x=>`<div class="cell plain"><div class="t"><div>${esc(x.n)}</div><div class="s">${fd(x.t)} · ${x.k}${x.g?' · '+esc(x.g):''}</div>${x.w?`<div class="s">„${esc(x.w)}“</div>`:''}</div><div class="v" style="color:var(--ok)">${eur(x.p)}</div><button class="ed-ic" data-nbx="${x.key}" aria-label="Eintrag löschen" style="color:var(--bad)">${I('trash',16)}</button></div>`).join('')||'<div class="empty">Noch nichts verworfen.</div>'}</div>
   ${Object.keys(bySt).length?`<div class="note">Verzichtet nach Gefühl: ${Object.entries(bySt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' '+eur0(v)).join(' · ')}</div>`:''}</div>`}
-let wishV='Monat',zukV='Aus',zielV='Liste';
+/* v714: Jahreswechsel nur, wenn er wirklich ansteht (Monatsabschluss entfällt) */function yeDue(){try{const o=yeTarget();return o!=null&&!(S.closeDone||{})[pkey(period(o))]}catch(e){return false}}
+let wishV='Zukunft',zukV='Aus',zielV='Liste';
 const GEF=['neutral','gestresst','gelangweilt','Belohnung','traurig','euphorisch'],TRIG=['Instagram','TikTok','Newsletter','Werbung','Freunde','Im Laden','Scrollen','Bedarf','Sonstiges'];
 const tod=t=>{const h=new Date(t).getHours();return h<11?'Morgens':h<15?'Mittags':h<19?'Nachmittags':h<23?'Abends':'Nachts'};
 function wishRow(w,i){const left=w.t+wait(w.p)-Date.now(),d=Math.ceil(left/864e5),pc=Math.min(1,1-left/wait(w.p));
@@ -838,19 +840,18 @@ function musterHtml(){const W=S.wish;if(!W.length)return '';const grp=f=>{const 
 function viewGeld(){if(posView)return posHtml();
   const dots=`<button class="ab-ic" id="vmMenuB" aria-label="Mehr" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" style="width:21px;height:21px" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>`;
   return appbar({title:'Vermögen',left:dots})+`<div class="vmmenu" id="vmMenu" style="display:none"><button class="chip" id="umBtn">${I('swap',14)} Umbuchen</button><button class="chip" id="accBtn">${I('wallet',14)} Konten verwalten</button><button class="chip" id="vbBtn">${I('wallet',14)} Bestand &amp; Zinsen</button>${toolBar(['ru','pension'],true)}</div>`+pnHintH('verm')+wealthCard()+kontenSecH()+depotHtml()}
-function viewWish(){if(wishV=='Kommt')wishV='Monat';const open=S.wish.map((w,i)=>[w,i]).filter(([w])=>w.s=='offen'),act=S.goals.filter(g=>!g.done&&!g.dropped).length;
+function viewWish(){if(wishV=='Kommt')wishV='Zukunft';const open=S.wish.map((w,i)=>[w,i]).filter(([w])=>w.s=='offen'),act=S.goals.filter(g=>!g.done&&!g.dropped).length;
   const ZS=zwStat();
-  const head=appbar({title:'Planen',left:wishV=='Ziele'?`<button class="ab-ic" id="wishNew" aria-label="Neuer Wunsch">${I('plus',22)}</button>`:'',tabs:{id:'wishV',cur:wishV,items:[['Monat','Monat',(S.closeDone||{})[pkey(period(yeTarget()??closeTarget()))]?'':'!'],['Zukunft','Zukunft'],['Ziele','Ziele',act+open.length]]}});
+  const head=appbar({title:'Planen',left:wishV=='Ziele'?`<button class="ab-ic" id="wishNew" aria-label="Neuer Wunsch">${I('plus',22)}</button>`:'',tabs:{id:'wishV',cur:wishV,items:[['Zukunft','Zukunft',yeDue()?'!':''],['Ziele','Ziele',act+open.length]]}});
   /* v547: Jahresplaner liegt unter Ziele (vorher Planen › Zukunft) */
   if(wishV=='Ziele'&&zielV=='Impulse')return head+`<div class="seg subseg" id="zielV"><button data-f="Liste">Ziele</button><button class="on" data-f="Impulse">Impulse</button></div>`+wirkungHtml()+notBoughtHtml()+musterHtml()+journalHtml().replace(/<button class="btn" id="jUrge"[\s\S]*?<\/button>/,'');
   if(wishV=='Ziele'){const D=(S.debts||[]).filter(d=>!d.done);
    const flow=`<div class="zwflow"><span><b>${ZS.wartet}</b>wartet</span><i>›</i><span><b>${ZS.spart}</b>spart</span><i>›</i><span><b>${ZS.gekauft}</b>gekauft</span><span><b>${ZS.verworfen}</b>verworfen</span></div>`;
    const wait0=`<div class="jbtns"><button class="btn" id="jUrge" style="display:flex;justify-content:center;gap:6px;align-items:center">${I('hourglass',18)}Kaufcheck: Ich habe gerade einen Kaufimpuls</button></div><div class="sec"><div class="sh"><span>Wartet</span></div><div class="mmcard">${open.map(([w,i])=>wishRow(w,i)).join('')||'<div class="empty">Keine Wünsche in der Wartezeit. Neue Wünsche warten zuerst, bevor sie ein Sparziel werden.</div>'}</div></div>`;
    return head+`<div class="seg subseg" id="zielV"><button class="on" data-f="Liste">Ziele</button><button data-f="Impulse">Impulse</button></div>`+flow+wait0+goalsHtml()+(D.length?`<div class="sec"><div class="sh"><span>Schuldenfrei</span><button class="link" data-set="debts">Alle</button></div>${D.map(debtCard).join('')}</div>`:'')+toolBar(D.length?['proj']:['proj','debts'])}
-  if(wishV=='Monat'){const pend=!(S.closeDone||{})[pkey(period(yeTarget()??closeTarget()))];return pend?head+viewClose(true)+pmChartH()+wasKommtH(pmO):head+pmChartH()+wasKommtH(pmO)+viewClose(true)}
-  if(wishV=='Zukunft')return head+`<button class="btn soft" id="pcOpen" style="display:flex;justify-content:center;gap:6px;align-items:center;margin-bottom:10px">${I('plus',16)} Änderung planen</button><div class="seg" id="zukV">${(zukWide()?[['Aus','Planung'],['Rl','Rücklagen']]:[['Aus','Ausblick'],['Chg','Änderungen'],['Rl','Rücklagen']]).map(([v,l])=>`<button class="${zukV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>${zukV=='Rl'?(rlAccN()&&rlRecs().length?rlCardH():'<div class="tip">Noch keine Rücklagen. Eine wiederkehrende Ausgabe, die seltener als monatlich anfällt, kann Rücklagen ansparen.</div>'):zukWide()?planWideHtml():zukV=='Chg'?chgPageHtml():ausHtml()+vsHtml()}
+  if(wishV=='Zukunft')return head+(yeDue()?viewYearEnd(true):'')+`<button class="btn soft" id="pcOpen" style="display:flex;justify-content:center;gap:6px;align-items:center;margin-bottom:10px">${I('plus',16)} Änderung planen</button><div class="seg" id="zukV">${(zukWide()?[['Aus','Planung'],['Rl','Rücklagen']]:[['Aus','Ausblick'],['Chg','Änderungen'],['Rl','Rücklagen']]).map(([v,l])=>`<button class="${zukV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>${zukV=='Rl'?(rlAccN()&&rlRecs().length?rlCardH():'<div class="tip">Noch keine Rücklagen. Eine wiederkehrende Ausgabe, die seltener als monatlich anfällt, kann Rücklagen ansparen.</div>'):zukWide()?planWideHtml():zukV=='Chg'?chgPageHtml():ausHtml()+vsHtml()}
 `;
-  wishV='Monat';return viewWish()}
+  wishV='Zukunft';return viewWish()}
 function openDebt(i){const d=i>=0?Object.assign({},S.debts[i]):{n:'',total:'',interest:'',rate:'',start:ymd(Date.now()),match:'',note:''};
   $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Kredit"><div class="sheet-h"><button id="dX">Abbrechen</button><b>${i>=0?'Kredit bearbeiten':'Neuer Kredit'}</b><button id="dS" style="font-weight:600">Sichern</button></div>
   <div class="sheet-b"><div class="group">
