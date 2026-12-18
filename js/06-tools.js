@@ -1344,7 +1344,7 @@ function wasKommtH(o){const L=wkItems(o),f=L[0];
   return (f?'':`<div class="mmcard"><div class="empty">${o==null?'In den nächsten 60 Tagen':'Im '+period(o).m.toLocaleDateString('de-DE',{month:'long'})} ist nichts vorgemerkt.</div></div>`)
    +(rows?`<div class="sec"><div class="group">${rows}</div></div>`:'')+/* v546: Rücklagen als eigener Reiter unter Planen › Zukunft */''
    +`<div class="wk-links"><button class="link" data-wgo="Fixkosten">Monatliche Fixkosten</button><button class="link" data-set="sam">Sammelabrechnungen verwalten</button></div>`}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-wk]');if(!t)return;setView=null;curB=null;tab='wish';wishV='Kommt';render();scrollTo(0,0)});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-kommt]');if(!t)return;setView=null;curB=null;tab='wish';wishV='Kommt';render();scrollTo(0,0)});
 function kkPView(k){const[pid,ym]=String(k).split('|'),p=kkPv(pid);if(!p||!/^\d{4}-\d{2}$/.test(ym||'')){setView=setParent||null;setParent=null;return setView?viewSet(setView):''}
   const L=kkL(pid,ym).sort((a,b)=>b.t-a.t),a=kkSum(pid,ym);
   return `${appbar({title:p.n+' · '+samMon(ym,true),back:'setBack',noGear:true,stats:`<div class="hc-big"><span>${L.length} ${L.length==1?'Kauf':'Käufe'}</span><b>${eur(a)}</b></div><div class="hc-line">Abbuchung ca. ${samDM(samDue(p,ym))} · Käufe zählen schon im Budget</div>`})}
