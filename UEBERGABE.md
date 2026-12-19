@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.75.7 (Build 732, 19.12.): Bug – geplante Rückzahlungs-Buchung (z. B. Kaution, Typ Einnahme, Kategorie Rückzahlung) fehlte in Zukunftsmonaten der Buchungsliste, weil die 14-Tage-Regel (v728) auch dort griff. Gilt jetzt nur im laufenden Monat. Test v728/v732.
 Patch 1.75.6 (Build 731, 18.12.): Wunsch Nutzer – Rückzahlungen erscheinen in der Buchungsliste im Monat ihres Termins, in Zukunftsmonaten nach Datum zwischen den geplanten Zeilen (wie „Ausgabe erwartet“); laufender Monat ab 14 Tage vorher. v729 hatte einen Syntaxfehler auf main, v730 behob ihn (Lehre: bump/plausi-Ausgabe nie per Pipe prüfen). Test v728 erweitert.
 Patch 1.75.4 (Build 730, 18.12.): Wunsch Nutzer – (v729 enthielt einen Syntaxfehler, mit v730 behoben) fällige Rückzahlungen stehen immer offen als Karte in der Buchungsliste, nicht im zugeklappten Geplant-Block; Test v728 angepasst.
 Patch 1.75.2 (Build 728, 18.12.): Wunsch Nutzer – Buchungsliste zeigt Rückzahlungen (Geplant-Block, `rfShow`/`rfSoon` in 05-views) erst 14 Tage vor dem Termin; überfällige und ohne Termin bleiben sichtbar. Test v728. Feste Entscheidungen geprüft.
