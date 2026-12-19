@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-18
+Zuletzt aktualisiert: 2026-12-19
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.76 (Build 734, 19.12.): Wunsch Nutzer (Mockup /mnt/project-files/cashflow/anschaffungen/ freigegeben) – „Anschaffungen“ (js/06f-anschaffungen.js, S.ans): Übersicht, Detail mit Kosten pro Monat/je Nutzung/Break-even, Hinzufügen/Ändern, Vorschläge aus Buchungen ab Mindestbetrag, Penny-Jahresbilanz (Dez/Jan). Ersetzt „Größere Ausgaben“ in den Werkzeugen (Eins raus); vsView bleibt nur über den Link in Planen erreichbar. Test v734.
 Patch 1.75.7 (Build 732, 19.12.): Bug – geplante Rückzahlungs-Buchung (z. B. Kaution, Typ Einnahme, Kategorie Rückzahlung) fehlte in Zukunftsmonaten der Buchungsliste, weil die 14-Tage-Regel (v728) auch dort griff. Gilt jetzt nur im laufenden Monat. Test v728/v732.
 Patch 1.75.6 (Build 731, 18.12.): Wunsch Nutzer – Rückzahlungen erscheinen in der Buchungsliste im Monat ihres Termins, in Zukunftsmonaten nach Datum zwischen den geplanten Zeilen (wie „Ausgabe erwartet“); laufender Monat ab 14 Tage vorher. v729 hatte einen Syntaxfehler auf main, v730 behob ihn (Lehre: bump/plausi-Ausgabe nie per Pipe prüfen). Test v728 erweitert.
 Patch 1.75.4 (Build 730, 18.12.): Wunsch Nutzer – (v729 enthielt einen Syntaxfehler, mit v730 behoben) fällige Rückzahlungen stehen immer offen als Karte in der Buchungsliste, nicht im zugeklappten Geplant-Block; Test v728 angepasst.

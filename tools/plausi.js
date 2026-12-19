@@ -97,6 +97,23 @@ if(g('Barauslage')||g('Ausgleichsbuchung'))o.push('Barauslage/Ausgleichsbuchung 
 const l=g('Lebensmittel');if(l&&l.on)o.push('Lebensmittel sollte aus sein');const a=g('Auto');if(!a||!a.on)o.push('Auto sollte an sein');else if(M.sa&&a.pot!=M.sa)o.push('Auto gehört in '+M.sa+', nicht '+a.pot);
 if(M.sa&&M.proj.length!=6)o.push('Verlauf nicht 6 Monate');const t0=M.tot;S.vsCfg={Reisen:{on:false}};M=vsModel();if(g('Reisen').on||!(M.tot<t0))o.push('Auswahl wirkt nicht');
 vsHtml();if(S.exp.length!=n0)o.push('Vorschau darf nichts buchen');if(!/Meine größeren Ausgaben/.test(vsView()))o.push('Auswahl im Rückblick fehlt');if(/Meine größeren Ausgaben/.test(vsHtml()))o.push('Auswahl gehört in den Rückblick');if(vsDefault('Nebenkosten').on||vsDefault('Sport').on)o.push('Nebenkosten/Sport sollten aus sein')}finally{ARCH=old[0];S.vsCfg=old[1]}return o.join('; ')})()`);
+  /* v734: Anschaffungen „Lohnt sich das?“ – Kosten pro Monat, Nutzung, Break-even, Vorschläge ohne Buchen, Penny-Jahresbilanz, Werkzeug ersetzt „Größere Ausgaben“ */
+  await REG('Anschaffungen: Kosten pro Monat, Nutzung, Break-even, Vorschläge, nur Auswertung (v734)','2026-12-19T10:30',`(()=>{const o=[],old=S.ans,n0=S.exp.length,r0=JSON.stringify([calc(BUDG[0]).rest]),at=ansDate('2027-01-14').getTime(),near=(a,b)=>Math.abs(a-b)<.02;try{S.ans=undefined;const A=ansGet();
+const k={id:'k1',n:'Kaffeemaschine',a:649,d:'2025-03-14',rep:{n:'Coffee to go',pm:45.6,run:15},use:{on:true,log:['2026-01-01','2026-01-02','2026-01-03','2026-01-04']}};A.items.push(k);
+let c=ansCalc(k,at);if(!near(c.per,649/c.mo))o.push('Kosten pro Monat falsch');if(!near(c.perUse,649/4))o.push('Kosten je Nutzung falsch');if(!near(c.s,30.6))o.push('Ersparnis falsch '+c.s);if(c.st!='ok'&&c.st!='fast')o.push('Break-even-Status falsch '+c.st);
+const c2=ansCalc(k,at+365*864e5);if(!(c2.per<c.per))o.push('Kosten pro Monat müssen mit der Zeit sinken');
+const j={id:'k2',n:'Jacke',a:320,d:'2026-11-14'};if(ansCalc(j,at).st!='dear')o.push('junge Anschaffung sollte noch teuer sein');
+const l={id:'k3',n:'Laptop',a:1500,d:'2023-09-14'};if(ansCalc(l,at).st!='ok')o.push('alte Anschaffung sollte sich lohnen');
+const so={id:'k4',n:'Rad',a:1000,d:'2024-01-01',sold:{d:'2026-01-01',a:400}};const cs=ansCalc(so,at);if(!near(cs.net,600)||cs.st!='sold')o.push('Verkauf zählt nicht');
+if(!ansCalc({id:'x',n:'x',a:100,d:'2027-01-14'},at).mo>=1)o.push('mindestens 1 Monat');
+A.items.push(j,l);const P=ansPenny(true);if(!P||P.best.i.n==P.worst.i.n)o.push('Jahresbilanz fehlt');
+S.exp.push({id:uid(),type:'out',b:BUDG[0],c:'Elektronik',a:899,n:'Fernseher',t:Date.now()-864e5});S.exp.push({id:uid(),type:'out',b:BUDG[0],c:'Versicherung',a:900,n:'KFZ',t:Date.now()-864e5});const n1=S.exp.length,r1=JSON.stringify([calc(BUDG[0]).rest]);
+const sg=ansSuggest();if(!sg.some(e=>e.n=='Fernseher'))o.push('Vorschlag fehlt');if(sg.some(e=>e.n=='KFZ'))o.push('Versicherung darf nicht vorgeschlagen werden');
+const e0=sg.find(e=>e.n=='Fernseher');if(e0){ansAddFrom(e0);if(ansSuggest().some(e=>e.n=='Fernseher'))o.push('eingetragener Kauf wird erneut vorgeschlagen');if(ansAddFrom(e0))o.push('doppelt eingetragen')}
+A.no.push(ansKey(S.exp[S.exp.length-1]));A.min=1000;if(ansSuggest().some(e=>e.a<1000))o.push('Mindestbetrag wirkt nicht');
+ansView();ansDetail('k1');if(S.exp.length!=n1||JSON.stringify([calc(BUDG[0]).rest])!=r1)o.push('Anschaffungen dürfen nichts buchen');
+if(!/Anschaffungen/.test(toolBar(['ans'])))o.push('Werkzeug fehlt');if(/Größere Ausgaben/.test(toolBar(['ans','report'])))o.push('Größere Ausgaben gehört nicht mehr in die Werkzeuge');
+const w=ansView();if(!/Anschaffung/.test(w))o.push('Übersicht fehlt');}finally{S.ans=old;S.exp.length=n0;}return o.join('; ')})()`);
   /* v662: Planen neu – eine Liste S.planChg ersetzt monthOv/planNext; Vorrang ein Monat > von–bis > ab; Schalter aus zählt nicht; Migration lässt Werte gleich; „ab“ wird zum Monatsbeginn Basis */
   await REG('Penny bewertet: Auffälligkeiten, Rechnung unverändert','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),mk=(off,a)=>S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a,n:['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November'][Math.abs(off)-1]+' Lokal',t:period(off).s.getTime()+3*864e5}),
     mi=(off)=>S.exp.push({id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:3000,n:'Gehalt '+off,t:period(off).s.getTime()+864e5});
