@@ -30,7 +30,7 @@ function openBg(k){const draw=()=>{const x=S.bg[k]||{g:0};$('sheetRoot').innerHT
     cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const prev=S.bg[k];S.bg[k]={img:cv.toDataURL('image/jpeg',.72)};
     try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){S.bg[k]=prev;$('bgMsg').textContent='Das Foto ist zu groß für den Speicher. Bitte ein anderes wählen.';return}draw()};im.src=rd.result};rd.readAsDataURL(f)}};draw()}
 let swipeDir='';
-let tab='dash',curB=null,off=0,flt='Alle',q='',repB='Alle',repV='Analyse',setView=null;
+let tab='dash',curB=null,off=0,flt='Alle',q='',qMon=false,repB='Alle',repV='Analyse',setView=null;
 const TABS=[["dash","Heute",'<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/>'],["list","Buchungen",'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'],
 ["wish","Planen",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>'],["geld","Vermögen",'<path d="M5 11a6 5 0 0 1 11-3l3-1v4l1 1v3h-2l-2 3h-2v-2H9v2H7l-1-3a5 5 0 0 1-1-4z"/><circle cx="14" cy="10" r=".7"/>'],["rep","Rückblick",'<path d="M5 20V10M12 20V4M19 20v-7"/>'],["more","Einstellungen",IC.gear]];
 let prevTab='dash',showF=false,showPuf=false;
