@@ -115,11 +115,11 @@ function migPlanChg(){const L=S.planChg=S.planChg||[],ov=S.monthOv||{},pn=S.plan
 const budFor=(b,p)=>{if(S.sinkReal&&b==sinkAcc()&&p.s.getTime()>=S.sinkReal)return 0;if(S.sink3&&b==sinkAcc()&&p.s.getTime()>=S.sink3){const k=pkey(p),past=p.e.getTime()<Date.now();if(past&&S.sinkIn&&S.sinkIn[k]!=null)return S.sinkIn[k];const v=sinkSum()+(+S.sinkExtra||0);if(!past&&p.s.getTime()<=Date.now())(S.sinkIn||(S.sinkIn={}))[k]=v;return v}const c=chgGet('b',b,p);if(c)return c.a;return S.budgets[b]||0};
 const monS=p=>p.m.toLocaleDateString('de-DE',{month:'short'}).replace('.','');
 /* Eine Quelle für den Betrag einer wiederkehrenden Buchung in einem Monat: normal · Monats-Ausnahme · Vormerkung · neuer Betrag */
-function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=null;const mn=c=>String(c.lab||'').split(' ')[0],c=chgGet('r',r.id,p);
-  if(c){a=c.a;src=c.id;if(chgOnce(c)){kind='once';lab='nur '+monS(p)}else{kind='next';lab='ab '+mn(c)+(c.to?' bis '+(c.lab2||''):'')}}
-  else{const pa=pufAcc();if(r.type=='tr'&&pa&&r.b==pa.n&&(r.every||1)==1){const cb=chgGet('b',r.to,p);if(cb&&!chgOnce(cb)){a=cb.a;kind='next';src='b:'+cb.id;lab='ab '+mn(cb)}}}
+function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=null,late=0;const mn=c=>String(c.lab||'').split(' ')[0],c=chgGet('r',r.id,p);
+  if(c){a=c.a;src=c.id;if(chgOnce(c)){kind='once';lab='nur '+monS(p)}else{kind='next';lab='ab '+mn(c)+(c.to?' bis '+(c.lab2||''):'');if(k!=c.from)late=1}}
+  else{const pa=pufAcc();if(r.type=='tr'&&pa&&r.b==pa.n&&(r.every||1)==1){const cb=chgGet('b',r.to,p);if(cb&&!chgOnce(cb)){a=cb.a;kind='next';src='b:'+cb.id;lab='ab '+mn(cb);if(k!=cb.from)late=1}}}
   if(!kind&&r.hist&&r.hist.length>1){const L=r.hist[r.hist.length-1],pv=r.hist[r.hist.length-2];if(L.ab&&pv.a!==L.a&&L.ab>=ymd(p.s.getTime())&&L.ab<ymd(p.e.getTime()))return{a,base:pv.a,d:a-pv.a,kind:'new',lab:'neu seit '+new Date(L.ab+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+'.'}}
-  if(!kind||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
+  if(!kind||late||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
 /* v621: EINE Auswahl der Fälligkeiten eines Monats: nicht pausiert, fällig, nicht übersprungen, (ohne all) noch nicht gebucht. Gibt [{r,d}] zurück. Alle Ansichten nutzen das statt eigener recDue-Schleifen. */
 function recOpen(P,all){const k=pkey(P),L=[];(S.rec||[]).forEach(r=>{if(r.paused||(r.skip||[]).includes(k))return;const d=recDue(r,P);if(!d)return;if(!all&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({r,d})});return L}
 const recA=(r,p)=>recView(r,p).a,adjOf=(r,p)=>{const v=recView(r,p);return v.kind?v:null};
