@@ -1,8 +1,10 @@
 /* ---------- v734: Anschaffungen – „Lohnt sich das?“ (Rückblick › Weitere Werkzeuge › Anschaffungen, ersetzt dort „Größere Ausgaben“) ----------
    S.ans = {min, no:[Schlüssel abgelehnter Vorschläge], items:[{id,n,a,d,life?,x?,rep?:{n,pm,run},use?:{on,log:[Datum]},sold?:{d,a}}]}.
    Anschaffungen sind keine Buchungen: nur Auswertung (Kosten pro Monat seit Kauf, je Nutzung, Break-even). Vorschläge kommen aus den Ausgaben-Buchungen
-   ab Mindestbetrag (vsRows, ohne Miete/Versicherung/Barauslage …), nichts wird gebucht oder verändert (Feste Entscheidungen 3, 4, 14). */
-const ANS_MIN=200,ANS_LIFE=3;
+   ab Mindestbetrag (ansRows, ohne Miete/Versicherung/Barauslage …), nichts wird gebucht oder verändert (Feste Entscheidungen 3, 4, 14). */
+const ANS_MIN=200,ANS_LIFE=3,ANS_EX=/barauslage|bargeld|ausgleich|korrektur|fix|versicher|abo|miete|steuer|gehalt|spar|umbuch|darlehen|kredit|rate\b/i;
+/* Ausgaben, die als Anschaffung in Frage kommen: echte Ausgaben ohne Geplantes/Rückzahlungen, ohne Miete, Versicherung, Abos, Barauslage … (inkl. MoneyControl-Archiv) */
+function ansRows(){const out=[],h=histT();(S.exp||[]).forEach(e=>{const c=cls(e);if(c.aus&&!c.plan&&!c.rid&&!c.rf&&e.t>=h)out.push(e)});if(typeof archIn=='function'&&ARCH)archIn(0,h).forEach(e=>{if(cls(e).aus&&!e.rid)out.push(e)});return out.filter(e=>!(e.c&&ANS_EX.test(e.c)))}
 function ansGet(){if(!S.ans||!Array.isArray(S.ans.items))S.ans={min:ANS_MIN,no:[],items:[]};S.ans.no=S.ans.no||[];if(!(S.ans.min>=0))S.ans.min=ANS_MIN;return S.ans}
 const ansNum=v=>{const n=parseFloat(String(v==null?'':v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0};
 const ansDate=d=>new Date(String(d).slice(0,10)+'T12:00');
@@ -24,7 +26,7 @@ function ansPill(st){const p=ANS_ST[st]||ANS_ST.run;return `<span class="pill" s
 /* Vorschläge: Ausgaben ab Mindestbetrag, nicht schon eingetragen, nicht abgelehnt, die neuesten zuerst */
 const ansKey=e=>e.id||('a'+e.t+'|'+e.a+'|'+(e.n||e.c||''));
 const ANS_NO=/etf|fonds|depot|sparplan|wertpapier|aktie|\bvl\b|vermögenswirk|krypto|bitcoin/i;
-function ansSuggest(){const A=ansGet();return vsRows().filter(e=>e.a>=A.min&&!ANS_NO.test((e.c||'')+' '+(e.n||''))&&!A.no.includes(ansKey(e))&&!ansLinked(ansKey(e))).sort((a,b)=>b.t-a.t).slice(0,8)}
+function ansSuggest(){const A=ansGet();return ansRows().filter(e=>e.a>=A.min&&!ANS_NO.test((e.c||'')+' '+(e.n||''))&&!A.no.includes(ansKey(e))&&!ansLinked(ansKey(e))).sort((a,b)=>b.t-a.t).slice(0,8)}
 const ansName=e=>String(e.n||e.c||'Anschaffung').trim()||'Anschaffung';
 const ansYmd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function ansAddFrom(e){const A=ansGet();if(A.items.some(i=>i.x==ansKey(e)))return null;const it={id:uid(),n:ansName(e),a:e.a,d:ansYmd(e.t),x:ansKey(e)};A.items.push(it);return it}
@@ -79,7 +81,7 @@ function ansMinSheet(){const A=ansGet();ansSheet(`<div class="group"><div class=
   $('anOk').onclick=()=>{const v=ansNum($('anM').value);A.min=v>0?v:ANS_MIN;save();$('sheetRoot').innerHTML='';render()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ans]');if(!b)return;const k=b.dataset.ans,i=k.indexOf(':'),a=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1),A=ansGet();
   if(a=='f'){ansFlt=id;render();return}if(a=='add'){ansEdit();return}if(a=='min'){ansMinSheet();return}if(a=='o'){setParent=setView;setView='ansp:'+id;render();scrollTo(0,0);return}if(a=='e'){ansEdit(id);return}
-  if(a=='y'){const e=vsRows().find(x=>ansKey(x)==id);if(e&&ansAddFrom(e)){save();render();toast('Anschaffung eingetragen.')}return}
+  if(a=='y'){const e=ansRows().find(x=>ansKey(x)==id);if(e&&ansAddFrom(e)){save();render();toast('Anschaffung eingetragen.')}return}
   if(a=='n'){if(!A.no.includes(id))A.no.push(id);save();render();return}
   if(a=='mx'){const [iid,k]=id.split('|'),t=A.items.find(x=>x.id==iid);if(t){t.more=(t.more||[]).filter(m=>m.k!=k);save();render()}return}
   const it=A.items.find(x=>x.id==id);if(!it)return;
@@ -87,7 +89,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
   if(a=='u-'){if(it.use&&it.use.log.length){it.use.log.pop();save();render()}}});
 
 /* v735: Buchungen den Anschaffungen zuweisen (aus der Buchungsmaske und aus der Suche über alle Zeiträume). Eine Anschaffung kann aus mehreren Buchungen bestehen (it.more). */
-const ansBk=id=>S.exp.find(e=>e.id==id);
+const ansBk=id=>S.exp.find(e=>e.id==id)||(typeof ARCH!='undefined'&&ARCH&&ARCH.rows.find(e=>e.id==id))||null;
 function ansBtnHtml(id){const e=ansBk(id);if(!e||e.type!='out'||e.corr)return '';const A=ansGet(),L=ansLinked(id);
   return `<div class="sec"><div class="group">${L?`<button class="cell" data-ansb="open:${L.id}" style="width:100%;text-align:left">Anschaffung: ${esc(L.n)} ›</button>`:`<button class="cell" data-ansb="new:${id}" style="width:100%;text-align:left">Als Anschaffung eintragen</button>${A.items.length?`<button class="cell" data-ansb="pick:${id}" style="width:100%;text-align:left">Zu Anschaffung hinzufügen …</button>`:''}`}</div></div>`}
 function ansTag(e){const L=e&&e.id?ansLinked(e.id):null;return L?` <span style="font-size:10px;border-radius:8px;padding:1px 6px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)">Anschaffung</span>`:''}
@@ -96,9 +98,12 @@ function ansAddMore(it,e){if(ansLinked(ansKey(e)))return false;it.more=it.more||
 /* Treffer der Suche zu einer Anschaffung bündeln: der älteste Beleg wird die Hauptbuchung, die anderen kommen dazu */
 function ansFromRows(name,rows){const L=rows.filter(e=>e.type=='out'&&!ansLinked(ansKey(e))).sort((a,b)=>a.t-b.t);if(!L.length)return null;const A=ansGet(),e0=L[0],it={id:uid(),n:name||ansName(e0),a:e0.a,d:ansYmd(e0.t),x:ansKey(e0)};L.slice(1).forEach(e=>{it.more=it.more||[];it.more.push({k:ansKey(e),a:e.a,d:ansYmd(e.t),n:ansName(e)})});A.items.push(it);return it}
 function ansGroupSheet(rows,name){const L=rows.filter(e=>e.type=='out'&&!ansLinked(ansKey(e))).sort((a,b)=>b.t-a.t).slice(0,60);
-  ansSheet(`<div class="group"><div class="cell plain"><label for="agN">Name</label><input id="agN" value="${esc(name)}" style="text-align:right"></div></div><div class="group">${L.map((e,i)=>`<div class="cell plain"><label for="ag${i}" style="flex:1;min-width:0"><b>${esc(ansName(e))}</b><br><small>${new Date(e.t).toLocaleDateString('de-DE')} · ${eur(e.a)}</small></label><input id="ag${i}" type="checkbox" class="switch" checked></div>`).join('')}</div><div class="note">Der älteste gewählte Beleg bestimmt das Kaufdatum, die Preise werden zusammengezählt. Es wird nichts gebucht oder verändert.</div>`,'Als Anschaffung eintragen');
+  ansSheet(`<div class="group"><div class="cell plain"><label for="agN">Name</label><input id="agN" value="${esc(name)}" style="text-align:right"></div></div><div class="group">${L.map((e,i)=>`<div class="cell plain"><label for="ag${i}" style="flex:1;min-width:0"><b>${esc(ansName(e))}</b><br><small>${new Date(e.t).toLocaleDateString('de-DE')} · ${eur(e.a)}</small></label><input id="ag${i}" type="checkbox" class="switch" ${L.length==1?'checked':''}></div>`).join('')}</div><div class="note">Wähle die Buchungen aus, die zu einer Anschaffung gehören. Der älteste gewählte Beleg bestimmt das Kaufdatum, die Preise werden zusammengezählt. Es wird nichts gebucht oder verändert.</div>`,'Als Anschaffung eintragen');
   $('anOk').onclick=()=>{const sel=L.filter((e,i)=>$('ag'+i).checked),n=$('agN').value.trim();if(!sel.length){toast('Bitte mindestens eine Buchung wählen.');return}const it=ansFromRows(n,sel);if(it){save();ansGo(it.id);toast('Anschaffung eingetragen.')}}}
 function ansPickSheet(id){const A=ansGet(),e=ansBk(id);if(!e)return;ansSheet(`<div class="group">${A.items.map(i=>`<button class="cell" data-ansb="to:${id}|${i.id}" style="width:100%;text-align:left">${esc(i.n)} · ${eur0(ansTot(i))}</button>`).join('')}</div>`,'Zu Anschaffung hinzufügen');$('anOk').style.visibility='hidden'}
+/* v736: Archiv-Buchungen (MoneyControl) sind in der Suche antippbar: Details und „Als Anschaffung eintragen“ */
+function ansArchSheet(id){const e=ansBk(id);if(!e)return;ansSheet(`<div class="group"><div class="cell plain"><span>${esc(ansName(e))}</span><b>${eur(e.a)}</b></div><div class="cell plain"><span>${new Date(e.t).toLocaleDateString('de-DE')}</span><span>${esc(e.c||'')}${e.b?' · '+esc(e.b):''}</span></div></div>${ansBtnHtml(id)||'<div class="note">Nur Ausgaben können Anschaffungen sein.</div>'}<div class="note">Archivbuchung aus MoneyControl, sie wird nicht verändert.</div>`,'Archivbuchung');$('anOk').style.visibility='hidden'}
+document.addEventListener('click',ev=>{const r=ev.target.closest&&ev.target.closest('[data-archx]');if(r)ansArchSheet(r.dataset.archx)});
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ansb]');if(!b)return;const k=b.dataset.ansb,i=k.indexOf(':'),a=k.slice(0,i),id=k.slice(i+1),A=ansGet();
   if(a=='open'){ansGo(id);return}
   if(a=='new'){const e=ansBk(id);if(!e)return;const it=ansAddFrom(e);if(it){save();ansGo(it.id);toast('Anschaffung eingetragen.')}return}
