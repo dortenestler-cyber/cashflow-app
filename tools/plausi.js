@@ -97,7 +97,7 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
 const k={id:'k1',n:'Kaffeemaschine',a:649,d:'2025-03-14',rep:{n:'Coffee to go',pm:45.6,run:15},use:{on:true,log:['2026-01-01','2026-01-02','2026-01-03','2026-01-04']}};A.items.push(k);
 let c=ansCalc(k,at);if(!near(c.per,649/c.mo))o.push('Kosten pro Monat falsch');if(!near(c.perUse,649/4))o.push('Kosten je Nutzung falsch');if(!near(c.s,30.6))o.push('Ersparnis falsch '+c.s);if(c.st!='ok'&&c.st!='fast')o.push('Break-even-Status falsch '+c.st);
 const c2=ansCalc(k,at+365*864e5);if(!(c2.per<c.per))o.push('Kosten pro Monat müssen mit der Zeit sinken');
-const j={id:'k2',n:'Jacke',a:320,d:'2026-11-14'};if(ansCalc(j,at).st!='dear')o.push('junge Anschaffung sollte noch teuer sein');
+const j={id:'k2',n:'Jacke',a:320,d:'2026-11-14'};if(ansCalc(j,at).st!='dear')o.push('junge Anschaffung sollte noch jung sein');
 const l={id:'k3',n:'Laptop',a:1500,d:'2023-09-14'};if(ansCalc(l,at).st!='ok')o.push('alte Anschaffung sollte sich lohnen');
 const so={id:'k4',n:'Rad',a:1000,d:'2024-01-01',sold:{d:'2026-01-01',a:400}};const cs=ansCalc(so,at);if(!near(cs.net,600)||cs.st!='sold')o.push('Verkauf zählt nicht');
 if(!ansCalc({id:'x',n:'x',a:100,d:'2027-01-14'},at).mo>=1)o.push('mindestens 1 Monat');
@@ -134,7 +134,7 @@ if(ca.mo<75||ca.mo>77)o.push('Nutzungszeit '+ca.mo+' statt ca. 76 Monate');
 if(ansPrev(A.items[1])!=A.items[0]||ansNext(A.items[0])!=A.items[1])o.push('Kette Vor/Nach falsch');
 if(ansLink('s','b','a'))o.push('Schleife nicht verhindert');if(ansLink('p','a','b'))o.push('Schleife (Vorgänger) nicht verhindert');if(ansLink('p','b','a'))o.push('Doppelte Verknüpfung erlaubt');
 if(!ansLink('s','b','c'))o.push('Nachfolger setzen schlägt fehl');if(ansNext(A.items[1])!=A.items[2])o.push('Nachfolger nicht gesetzt');
-const T=ansTotals();if(!near(T.per,ansCalc(A.items[2]).per))o.push('beendete Anschaffungen dürfen nicht in Kosten im Monat zählen');
+const T=ansTotals();if(!near(T.per,ansCalc(A.items[2]).perRun))o.push('beendete Anschaffungen dürfen nicht in Kosten im Monat zählen');
 if(!/Vorgänger: Sony/.test(ansPrevLine(A.items[1])))o.push('Vorgängerzeile fehlt');const h=ansChainHtml(A.items[1]);if(!/Sony/.test(h)||!/Neu/.test(h)||!/Vorgänger hinzufügen/.test(h))o.push('Kette im Detail fehlt');
 {const h3=ansChainHtml(A.items[2]);if(!/data-ansc="lp:a"/.test(h3))o.push('Ältester Eintrag der Kette braucht „Vorgänger hinzufügen“');if(!/data-ansc="ls:c"/.test(h3))o.push('Neuester Eintrag braucht „Ersetzt durch“');if(/data-ansc="lp:b"/.test(h3))o.push('Mittlerer Eintrag darf keinen zweiten Vorgänger bekommen')}
 if(!ansLife().length)o.push('Penny: Nutzungsdauer fehlt');if(!/Jahresbilanz/.test(ansPennyHtml(ansPenny(true))))o.push('Jahresbilanz fehlt');
@@ -156,7 +156,7 @@ A.items.length=0;A.items.push({id:'z1',n:'A',a:10,d:'2024-01-01',k:'X'},{id:'z2'
   await REG('Anschaffungen: Gruppen, Summe und laufende Kosten, Filter, aus Suche eintragen (v741)','2026-12-20T11:00',`(()=>{const o=[],old=[S.ans,ansGrpF],near=(a,b)=>Math.abs(a-b)<.05,n0=S.exp.length;try{S.ans=undefined;const A=ansGet();
 A.items.push({id:'g1',n:'Seil',a:180,d:'2023-10-10',grp:'Klettern'},{id:'g2',n:'La Sportiva',a:150,d:'2023-08-10',grp:'Klettern',nx:'g3',k:'Schuhe'},{id:'g3',n:'Scarpa',a:165,d:'2024-10-10',grp:'klettern ',k:'Schuhe'},{id:'g4',n:'Laptop',a:1499,d:'2023-09-14',grp:'Technik'},{id:'g5',n:'Sofa',a:1180,d:'2022-10-01'});
 const G=ansGroups(),k=G.find(g=>g.n=='Klettern');if(!k||k.items.length!=3)return 'Gruppe Klettern (Groß-/Kleinschreibung egal) falsch: '+G.map(g=>g.n+g.items.length);
-if(!near(k.tot,495))o.push('Summe falsch '+k.tot);const run=ansCalc(A.items[0]).per+ansCalc(A.items[2]).per;if(!near(k.per,run))o.push('laufend ohne ersetzte Teile falsch');if(k.yr[2023]!=330||k.yr[2024]!=165)o.push('Käufe je Jahr falsch');
+if(!near(k.tot,495))o.push('Summe falsch '+k.tot);const run=ansCalc(A.items[0]).perRun+ansCalc(A.items[2]).perRun;if(!near(k.per,run))o.push('laufend ohne ersetzte Teile falsch');if(k.yr[2023]!=330||k.yr[2024]!=165)o.push('Käufe je Jahr falsch');
 const v=ansGroupView('Klettern');if(!/Teile in der Gruppe/.test(v)||!/Seil/.test(v)||!/Penny/.test(v))o.push('Gruppenseite unvollständig');if(!/Als Gruppe eintragen|Teil hinzufügen/.test(v))o.push('Aktionen fehlen');
 ansGrpF='Klettern';let h=ansView();if(h.includes('o:g4'))o.push('Filter Klettern zeigt Technik');if(!h.includes('o:g1'))o.push('Filter Klettern zeigt Seil nicht');ansGrpF='~none';h=ansView();if(!h.includes('o:g5')||h.includes('o:g1'))o.push('Ohne Gruppe falsch');ansGrpF='';
 if(!/Gruppen/.test(ansGroupCard()))o.push('Gruppenkarte fehlt');
@@ -175,6 +175,8 @@ const it2=ansAddFromKey('k1','Klettern');if(!it2||it2.grp!='Klettern')o.push('Ü
 if(S.exp.length!=n1)o.push('darf nichts buchen')}finally{S.ans=old[0];ARCH=old[1];$('sheetRoot').innerHTML='';S.exp.length=n0}return o.join('; ')})()`);
   /* v743: bestehende Gruppen/Arten als Chips statt datalist (iOS) */
   await REG('Bearbeiten: Gruppen und Arten als Chips, kein datalist (v743)','2026-12-20T12:00',`(()=>{const o=[],old=S.ans;try{S.ans=undefined;const A=ansGet();A.items.push({id:'z1',n:'Seil',a:50,d:'2026-01-01',grp:'Klettern',kind:'Seil'});ansEdit();const h=$('sheetRoot').innerHTML;if(/<datalist/.test(h))o.push('datalist noch da');if(!/data-chipv="Klettern"/.test(h)||!/data-chipv="Seil"/.test(h))o.push('Chips fehlen');const b=document.querySelector('[data-chips="anG"] [data-chipv]');b.click();if($('anG').value!='Klettern')o.push('Chip setzt Gruppe nicht');b.click();if($('anG').value!='')o.push('Chip löscht nicht')}finally{S.ans=old;$('sheetRoot').innerHTML=''}return o.join('; ')})()`);
+  /* v744: laufende Kosten: junge Käufe auf erwartete Nutzungsdauer verteilt (Bilanz zeigte 1.186 €/Monat) */
+  await REG('Anschaffungen: laufende Kosten ohne Ausreißer durch junge Käufe (v744)','2026-12-20T12:00',`(()=>{const o=[],old=S.ans;try{S.ans=undefined;const A=ansGet(),d=n=>ansYmd(Date.now()-n*864e5);A.items.push({id:'n1',n:'Jacke',a:360,d:d(5),grp:'Klettern'},{id:'n2',n:'Seil',a:120,d:d(400),grp:'Klettern'});const c=ansCalc(A.items[0]);if(Math.abs(c.perRun-360/36)>.5)o.push('perRun jung '+c.perRun);const T=ansTotals();if(T.per>360/36+120/ (400/30.4375)+1)o.push('Summe zu hoch '+T.per);const g=ansGroupOf('Klettern');if(g.per>T.per+.01)o.push('Gruppe '+g.per)}finally{S.ans=old}return o.join('; ')})()`);
   /* v662: Planen neu – eine Liste S.planChg ersetzt monthOv/planNext; Vorrang ein Monat > von–bis > ab; Schalter aus zählt nicht; Migration lässt Werte gleich; „ab“ wird zum Monatsbeginn Basis */
   await REG('Penny bewertet: Auffälligkeiten, Rechnung unverändert','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),mk=(off,a)=>S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a,n:['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November'][Math.abs(off)-1]+' Lokal',t:period(off).s.getTime()+3*864e5}),
     mi=(off)=>S.exp.push({id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:3000,n:'Gehalt '+off,t:period(off).s.getTime()+864e5});
