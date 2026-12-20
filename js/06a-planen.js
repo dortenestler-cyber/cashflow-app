@@ -211,7 +211,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
   const b=e.target.closest&&e.target.closest('[data-zuk]');if(!b)return;zukV=b.dataset.zuk;render();scrollTo(0,0)});
 
 /* ---------- v676: Desktop-Seite „Planung“ (Ausblick und Änderungen nebeneinander) ---------- */
-function planWideHtml(){return `<div class="pw"><div class="pw-l">${chgPageHtml(true)}</div><div class="pw-r">${ausHtml()}${vsHtml()}</div></div>`}
+function planWideHtml(){return `<div class="pw"><div class="pw-l">${chgPageHtml(true)}</div><div class="pw-r">${ausHtml()}</div></div>`}
 const zukWide=()=>window.matchMedia&&matchMedia('(min-width:900px)').matches;
 (()=>{let w=zukWide();window.addEventListener('resize',()=>{const n=zukWide();if(n!=w){w=n;if(typeof tab!='undefined'&&tab=='wish'&&wishV=='Zukunft'&&!document.querySelector('.sheet'))render()}})})();
 
