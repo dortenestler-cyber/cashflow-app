@@ -25,8 +25,8 @@ function ansCalc(it,at){const nx=ansNext(it),end=nx?Math.max(ansDate(nx.d).getTi
   else st=prog>=1?'ok':prog<.25?'dear':'run';
   if(it.sold)st='sold';if(nx)st='end';
   const score=it.rep&&s>0?saved/Math.max(net,1):prog;
-  return{mo,net,per,L,prog,uses,perUse,s,saved,rest,beMo,st,score,ended:!!nx,bar:Math.min(1,it.rep&&s>0?saved/Math.max(net,1):prog)}}
-const ANS_ST={ok:['lohnt sich','g'],fast:['Break-even fast','g'],run:['läuft','n'],dear:['noch teuer','w'],sold:['verkauft','n'],end:['beendet','n']};
+  return{mo,net,per,perRun:net/Math.max(mo,L*12),L,prog,uses,perUse,s,saved,rest,beMo,st,score,ended:!!nx,bar:Math.min(1,it.rep&&s>0?saved/Math.max(net,1):prog)}}
+const ANS_ST={ok:['lohnt sich','g'],fast:['Break-even fast','g'],run:['läuft','n'],dear:['noch jung','w'],sold:['verkauft','n'],end:['beendet','n']};
 function ansPill(st){const p=ANS_ST[st]||ANS_ST.run;return `<span class="pill" style="font-size:11px;border-radius:10px;padding:2px 8px;white-space:nowrap;background:${p[1]=='g'?'color-mix(in srgb,var(--accent) 16%,transparent)':p[1]=='w'?'color-mix(in srgb,#C58A2B 22%,transparent)':'var(--fill)'};color:${p[1]=='g'?'var(--accent)':p[1]=='w'?'#8a5f12':'var(--muted)'}">${p[0]}</span>`}
 /* Vorschläge: Ausgaben ab Mindestbetrag, nicht schon eingetragen, nicht abgelehnt, die neuesten zuerst */
 const ansKey=e=>e.id||('a'+e.t+'|'+e.a+'|'+(e.n||e.c||''));
@@ -65,12 +65,12 @@ function ansPenny(force){const m=new Date().getMonth();if(!force&&m!=11&&m!=0)re
   L.sort((a,b)=>b.c.score-a.c.score);return{best:L.length>=2?L[0]:null,worst:L.length>=2?L[L.length-1]:null,life}}
 function ansPennyHtml(P){if(!P)return '';const b=P.best,w=P.worst,t=x=>esc(x.i.n)+' ('+eur(x.c.per)+' im Monat'+(x.c.perUse!=null?', '+eur(x.c.perUse)+' je Nutzung':'')+')';
   return `<div class="mmcard anac"><div class="anah"><i class="ana-dot ana-g"></i><div><b>Penny: Jahresbilanz</b><span>${b?`Am besten gelohnt: ${t(b)}.${w.i.id!=b.i.id?` Bisher am teuersten: ${t(w)}.`:''} `:''}${P.life.join(' ')}</span></div></div></div>`}
-function ansTotals(){const L=ansGet().items,C=L.map(i=>ansCalc(i));return{n:L.length,sum:L.reduce((s,i)=>s+ansTot(i),0),per:C.reduce((s,c,k)=>s+(L[k].sold||c.ended?0:c.per),0)}}
+function ansTotals(){const L=ansGet().items,C=L.map(i=>ansCalc(i));return{n:L.length,sum:L.reduce((s,i)=>s+ansTot(i),0),per:C.reduce((s,c,k)=>s+(L[k].sold||c.ended?0:c.perRun),0)}}
 let ansFlt='cur',ansGrpF='';
 /* v741: Gruppen (it.grp = Thema/Hobby, z. B. Klettern) – eine Ebene über der Art. Nur Auswertung. */
 const ansGLow=g=>String(g||'').trim().toLowerCase();
 function ansGroups(){const G={};ansGet().items.forEach(i=>{const g=String(i.grp||'').trim();if(!g)return;const k=ansGLow(g),o=G[k]=G[k]||{n:g,items:[]};o.items.push(i)});
-  return Object.values(G).map(g=>{const C=g.items.map(i=>ansCalc(i)),tot=g.items.reduce((t,i)=>t+ansTot(i),0),per=g.items.reduce((t,i,k)=>t+(i.sold||C[k].ended?0:C[k].per),0),first=Math.min(...g.items.map(i=>ansDate(i.d).getTime())),mo=ansMonths(ansYmd(first)),yr={};
+  return Object.values(G).map(g=>{const C=g.items.map(i=>ansCalc(i)),tot=g.items.reduce((t,i)=>t+ansTot(i),0),per=g.items.reduce((t,i,k)=>t+(i.sold||C[k].ended?0:C[k].perRun),0),first=Math.min(...g.items.map(i=>ansDate(i.d).getTime())),mo=ansMonths(ansYmd(first)),yr={};
     g.items.forEach(i=>{const y=ansDate(i.d).getFullYear();yr[y]=(yr[y]||0)+ansTot(i)});return{n:g.n,items:g.items,tot,per,first,mo,avg:tot/mo,yr}}).sort((a,b)=>b.items.length-a.items.length||b.tot-a.tot)}
 const ansGroupOf=n=>ansGroups().find(g=>ansGLow(g.n)==ansGLow(n))||null;
 function ansGrpPenny(g){const by={};g.items.forEach(i=>{const a=ansArt(i)||i.n;by[a]=(by[a]||0)+ansTot(i)});const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],E=g.items.filter(i=>ansArt(i)==top[0]&&ansNext(i));
@@ -109,6 +109,7 @@ function ansView(){const A=ansGet(),T=ansTotals(),sg=ansSuggest(),F=ansFlt,
    ${ansGroupCard()}
    ${ansGroups().length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0">${[['','Alle'],...ansGroups().map(g=>[g.n,g.n]),['~none','Ohne Gruppe']].map(x=>`<button class="chip ${ansGrpF==x[0]?'on':''}" data-ans="gf:${esc(x[0])}" style="width:auto">${esc(x[1])}</button>`).join('')}</div>`:''}
    ${T.n?`<div class="seg" style="margin:10px 0 4px">${[['cur','Aktuell'],['ok','Lohnt sich'],['open','Offen'],['all','Alle']].map(x=>`<button class="${F==x[0]?'on':''}" data-ans="f:${x[0]}">${x[1]}</button>`).join('')}</div><div class="mmcard">${L.map(ansRow).join('')||'<div class="tip">Nichts in dieser Auswahl.</div>'}</div>`:''}
+   ${T.n?'<div class="note"><b>So lesen sich die Marken:</b> <b>noch jung</b> = erst unter 25 % der erwarteten Nutzungsdauer vorbei (Standard 3 Jahre, je Anschaffung änderbar). <b>läuft</b> = 25 bis 99 %. <b>lohnt sich</b> = Nutzungsdauer erreicht. Bei „Ersetzt etwas“ zählt stattdessen: lohnt sich, sobald die Ersparnis den Preis erreicht. Der Balken zeigt den Fortschritt. Die €/Monat sinken, je länger du etwas nutzt.</div>':''}
    ${sg.length?`<div class="sh" style="margin-top:12px"><span>Aus deinen Buchungen gefunden</span><span class="a-s">ab ${eur0(A.min)}</span></div><div class="mmcard">${sg.map(e=>`<div class="srow" style="flex-direction:row;align-items:center;gap:8px;padding:9px 14px"><div style="flex:1;min-width:0"><b>${esc(ansName(e))}</b><div class="a-s">${eur0(e.a)} · ${new Date(e.t).toLocaleDateString('de-DE')}${e.c?' · '+esc(e.c):''}</div></div><button class="chip" style="flex:none;width:auto" data-ans="y:${esc(ansKey(e))}">Ja</button><button class="chip" style="flex:none;width:auto" data-ans="n:${esc(ansKey(e))}">Nein</button></div>`).join('')}</div><div class="note">„Nein“ merkt sich die Buchung, sie wird nicht erneut vorgeschlagen.</div>`:''}
    <button class="btn" data-ans="add" style="margin-top:12px;white-space:nowrap;font-size:15px">+ Anschaffung hinzufügen</button><div style="display:flex;gap:8px;margin-top:8px"><button class="btn soft" data-ans="min" style="flex:1;white-space:nowrap;font-size:15px;padding:12px 8px">Vorschläge ab ${eur0(A.min)}</button><button class="btn soft" data-ans="pat" style="flex:1;white-space:nowrap;font-size:15px;padding:12px 8px">Muster einstellen</button></div>
    <div class="note">Nur Auswertung: Anschaffungen sind keine Buchungen und ändern keine Konten oder Budgets. Mindestbetrag für Vorschläge einstellbar.</div></div>`}
