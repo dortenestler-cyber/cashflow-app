@@ -11,17 +11,22 @@ const ansDate=d=>new Date(String(d).slice(0,10)+'T12:00');
 const ansMonths=(d,at)=>Math.max(1,((at||Date.now())-ansDate(d).getTime())/(30.4375*864e5));
 const ansTot=it=>(+it.a||0)+(it.more||[]).reduce((s,m)=>s+(+m.a||0),0);
 const ansLinked=k=>((S.ans&&S.ans.items)||[]).find(i=>i.x==k||(i.more||[]).some(m=>m.k==k))||null;
+/* v737: „ersetzt durch“ – it.nx = Id des Nachfolgers. Die Anschaffung endet am Kaufdatum des Nachfolgers, Kosten pro Monat zählen nur über die echte Nutzungszeit. */
+const ansNext=it=>it&&it.nx?ansGet().items.find(x=>x.id==it.nx)||null:null;
+const ansPrev=it=>ansGet().items.filter(x=>x.nx==it.id).sort((a,b)=>ansDate(b.d)-ansDate(a.d))[0]||null;
+const ansChainHas=(from,id)=>{let x=from,n=0;while(x&&n++<50){if(x.id==id)return true;x=ansNext(x)}return false};
+const ansYrs=m=>String((m/12).toFixed(1)).replace('.',',');
 const ansF=n=>String(n).replace('.',',');
 /* Rechnung je Anschaffung: Kosten pro Monat (Preis abzüglich Verkaufserlös ÷ Monate), je Nutzung, Break-even bei Ersatz, Fortschritt gegen die erwartete Nutzungsdauer */
-function ansCalc(it,at){const mo=ansMonths(it.d,at),net=Math.max(0,ansTot(it)-(it.sold?+it.sold.a||0:0)),per=net/mo,L=it.life>0?it.life:ANS_LIFE,prog=mo/(L*12),
+function ansCalc(it,at){const nx=ansNext(it),end=nx?Math.max(ansDate(nx.d).getTime(),ansDate(it.d).getTime()+30.4375*864e5):null,mo=ansMonths(it.d,end||at),net=Math.max(0,ansTot(it)-(it.sold?+it.sold.a||0:0)),per=net/mo,L=it.life>0?it.life:ANS_LIFE,prog=mo/(L*12),
   uses=it.use&&it.use.on?it.use.log.length:0,perUse=uses?net/uses:null,s=it.rep?(+it.rep.pm||0)-(+it.rep.run||0):0;
   let st,saved=0,rest=0,beMo=0;
   if(it.rep&&s>0){saved=s*mo;rest=Math.max(0,net-saved)/s;beMo=net/s;st=saved>=net?'ok':saved>=.85*net?'fast':'run'}
   else st=prog>=1?'ok':prog<.25?'dear':'run';
-  if(it.sold)st='sold';
+  if(it.sold)st='sold';if(nx)st='end';
   const score=it.rep&&s>0?saved/Math.max(net,1):prog;
-  return{mo,net,per,L,prog,uses,perUse,s,saved,rest,beMo,st,score,bar:Math.min(1,it.rep&&s>0?saved/Math.max(net,1):prog)}}
-const ANS_ST={ok:['lohnt sich','g'],fast:['Break-even fast','g'],run:['läuft','n'],dear:['noch teuer','w'],sold:['verkauft','n']};
+  return{mo,net,per,L,prog,uses,perUse,s,saved,rest,beMo,st,score,ended:!!nx,bar:Math.min(1,it.rep&&s>0?saved/Math.max(net,1):prog)}}
+const ANS_ST={ok:['lohnt sich','g'],fast:['Break-even fast','g'],run:['läuft','n'],dear:['noch teuer','w'],sold:['verkauft','n'],end:['beendet','n']};
 function ansPill(st){const p=ANS_ST[st]||ANS_ST.run;return `<span class="pill" style="font-size:11px;border-radius:10px;padding:2px 8px;white-space:nowrap;background:${p[1]=='g'?'color-mix(in srgb,var(--accent) 16%,transparent)':p[1]=='w'?'color-mix(in srgb,#C58A2B 22%,transparent)':'var(--fill)'};color:${p[1]=='g'?'var(--accent)':p[1]=='w'?'#8a5f12':'var(--muted)'}">${p[0]}</span>`}
 /* Vorschläge: Ausgaben ab Mindestbetrag, nicht schon eingetragen, nicht abgelehnt, die neuesten zuerst */
 const ansKey=e=>e.id||('a'+e.t+'|'+e.a+'|'+(e.n||e.c||''));
@@ -31,21 +36,24 @@ const ansName=e=>String(e.n||e.c||'Anschaffung').trim()||'Anschaffung';
 const ansYmd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function ansAddFrom(e){const A=ansGet();if(A.items.some(i=>i.x==ansKey(e)))return null;const it={id:uid(),n:ansName(e),a:e.a,d:ansYmd(e.t),x:ansKey(e)};A.items.push(it);return it}
 /* Penny: einmal im Jahr (Dezember/Januar) die besten und schlechtesten Käufe; ab 3 Monaten Nutzung, mindestens zwei Käufe */
-function ansPenny(force){const m=new Date().getMonth();if(!force&&m!=11&&m!=0)return null;const A=ansGet(),L=A.items.filter(i=>!i.sold&&ansMonths(i.d)>=3).map(i=>({i,c:ansCalc(i)}));if(L.length<2)return null;
-  L.sort((a,b)=>b.c.score-a.c.score);return{best:L[0],worst:L[L.length-1]}}
+function ansLife(){const A=ansGet(),E=A.items.filter(i=>ansNext(i)),L=[];if(!E.length)return L;const avg=E.reduce((t,i)=>t+ansCalc(i).mo,0)/E.length;L.push('Ersetzte Anschaffungen hieltest du im Schnitt '+ansYrs(avg)+' Jahre.');
+  A.items.filter(i=>!ansPrev(i)&&i.nx).forEach(h=>{const ch=[];let x=h;while(x&&ch.length<30){ch.push(x);x=ansNext(x)}const en=ch.filter(i=>i.nx);if(en.length>=2){const a=ansCalc(en[0]).mo,b=ansCalc(en[en.length-1]).mo;if(b<a*.85)L.push(esc(ch[ch.length-1].n)+': Du ersetzt schneller als früher ('+ansYrs(a)+' → '+ansYrs(b)+' Jahre).')}});return L}
+function ansPenny(force){const m=new Date().getMonth();if(!force&&m!=11&&m!=0)return null;const A=ansGet(),L=A.items.filter(i=>!i.sold&&!i.nx&&ansMonths(i.d)>=3).map(i=>({i,c:ansCalc(i)})),life=ansLife();if(L.length<2&&!life.length)return null;
+  L.sort((a,b)=>b.c.score-a.c.score);return{best:L.length>=2?L[0]:null,worst:L.length>=2?L[L.length-1]:null,life}}
 function ansPennyHtml(P){if(!P)return '';const b=P.best,w=P.worst,t=x=>esc(x.i.n)+' ('+eur(x.c.per)+' im Monat'+(x.c.perUse!=null?', '+eur(x.c.perUse)+' je Nutzung':'')+')';
-  return `<div class="mmcard anac"><div class="anah"><i class="ana-dot ana-g"></i><div><b>Penny: Jahresbilanz</b><span>Am besten gelohnt: ${t(b)}.${w.i.id!=b.i.id?` Bisher am teuersten: ${t(w)}.`:''}</span></div></div></div>`}
-function ansTotals(){const L=ansGet().items,C=L.map(i=>ansCalc(i));return{n:L.length,sum:L.reduce((s,i)=>s+ansTot(i),0),per:C.reduce((s,c,k)=>s+(L[k].sold?0:c.per),0)}}
-let ansFlt='all';
+  return `<div class="mmcard anac"><div class="anah"><i class="ana-dot ana-g"></i><div><b>Penny: Jahresbilanz</b><span>${b?`Am besten gelohnt: ${t(b)}.${w.i.id!=b.i.id?` Bisher am teuersten: ${t(w)}.`:''} `:''}${P.life.join(' ')}</span></div></div></div>`}
+function ansTotals(){const L=ansGet().items,C=L.map(i=>ansCalc(i));return{n:L.length,sum:L.reduce((s,i)=>s+ansTot(i),0),per:C.reduce((s,c,k)=>s+(L[k].sold||c.ended?0:c.per),0)}}
+let ansFlt='cur';
+function ansPrevLine(it){const p=ansPrev(it);if(!p)return '';const c=ansCalc(p);return `<div class="a-s" style="margin-top:3px">↳ Vorgänger: ${esc(p.n)} (${ansYrs(c.mo)} Jahre · ${eur(c.per)}/Monat)</div>`}
 function ansRow(it){const c=ansCalc(it),sub=it.rep&&c.s>0&&!it.sold?`${eur0(c.saved)} von ${eur0(c.net)} zurückgespart${c.st=='ok'?'':' · noch ~'+Math.max(1,Math.ceil(c.rest))+' Monat'+(Math.ceil(c.rest)>1?'e':'')}`:`<b style="color:var(--fg)">${eur(c.per)} / Monat</b>${c.perUse!=null?' · '+eur(c.perUse)+' je Nutzung':''}`;
   return `<button class="srow" data-ans="o:${it.id}" style="display:block;width:100%;text-align:left;padding:10px 14px;border:0;background:none;color:inherit;font:inherit"><div class="srow-h"><b>${esc(it.n)}</b><span></span>${ansPill(c.st)}</div><div class="a-s">${eur0(ansTot(it))}${(it.more||[]).length?' ('+(1+it.more.length)+' Buchungen)':''} · ${ansDate(it.d).toLocaleDateString('de-DE',{month:'short',year:'numeric'})} · ${Math.floor(c.mo)} Monat${Math.floor(c.mo)==1?'':'e'}${it.rep?' · ersetzt '+esc(it.rep.n):''}</div>
-   <div style="height:7px;border-radius:4px;background:var(--fill);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c.bar*100)}%;background:${c.st=='dear'?'#C58A2B':'var(--accent)'}"></i></div><div class="a-s">${sub}${it.rep&&c.s>0&&!it.sold?` · <b style="color:var(--fg)">${eur(c.per)} / Monat</b>`:''}</div></button>`}
+   <div style="height:7px;border-radius:4px;background:var(--fill);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c.bar*100)}%;background:${c.st=='dear'?'#C58A2B':'var(--accent)'}"></i></div><div class="a-s">${sub}${it.rep&&c.s>0&&!it.sold?` · <b style="color:var(--fg)">${eur(c.per)} / Monat</b>`:''}</div>${ansPrevLine(it)}</button>`}
 function ansView(){const A=ansGet(),T=ansTotals(),sg=ansSuggest(),F=ansFlt,
-  L=A.items.filter(i=>{const s=ansCalc(i).st;return F=='all'||(F=='ok'?s=='ok':s!='ok'&&s!='sold')}).sort((a,b)=>ansDate(b.d)-ansDate(a.d));
+  L=A.items.filter(i=>{const s=ansCalc(i).st;return F=='all'||(s!='end'&&(F=='cur'||(F=='ok'?s=='ok':s!='ok'&&s!='sold')))}).sort((a,b)=>ansDate(b.d)-ansDate(a.d));
   return `${appbar({title:'Anschaffungen',back:'setBack',noGear:true,slim:true})}<div class="sec" style="text-align:left">
    ${ansPennyHtml(ansPenny())}
    <div class="mmcard anac"><div class="anah"><i class="ana-dot ana-g"></i><div><b>${T.n?T.n+' Anschaffung'+(T.n==1?'':'en')+' · '+eur0(T.sum):'Noch keine Anschaffungen'}</b><span>${T.n?'Zusammen kosten sie dich aktuell '+eur0(T.per)+' im Monat – je länger du sie nutzt, desto weniger.':'Trage teure Käufe ein, dann siehst du, wie sie sich über die Zeit lohnen.'}</span></div></div></div>
-   ${T.n?`<div class="seg" style="margin:10px 0 4px">${[['all','Alle'],['ok','Lohnt sich'],['open','Offen']].map(x=>`<button class="${F==x[0]?'on':''}" data-ans="f:${x[0]}">${x[1]}</button>`).join('')}</div><div class="mmcard">${L.map(ansRow).join('')||'<div class="tip">Nichts in dieser Auswahl.</div>'}</div>`:''}
+   ${T.n?`<div class="seg" style="margin:10px 0 4px">${[['cur','Aktuell'],['ok','Lohnt sich'],['open','Offen'],['all','Alle']].map(x=>`<button class="${F==x[0]?'on':''}" data-ans="f:${x[0]}">${x[1]}</button>`).join('')}</div><div class="mmcard">${L.map(ansRow).join('')||'<div class="tip">Nichts in dieser Auswahl.</div>'}</div>`:''}
    ${sg.length?`<div class="sh" style="margin-top:12px"><span>Aus deinen Buchungen gefunden</span><span class="a-s">ab ${eur0(A.min)}</span></div><div class="mmcard">${sg.map(e=>`<div class="srow" style="flex-direction:row;align-items:center;gap:8px;padding:9px 14px"><div style="flex:1;min-width:0"><b>${esc(ansName(e))}</b><div class="a-s">${eur0(e.a)} · ${new Date(e.t).toLocaleDateString('de-DE')}${e.c?' · '+esc(e.c):''}</div></div><button class="chip" style="flex:none;width:auto" data-ans="y:${esc(ansKey(e))}">Ja</button><button class="chip" style="flex:none;width:auto" data-ans="n:${esc(ansKey(e))}">Nein</button></div>`).join('')}</div><div class="note">„Nein“ merkt sich die Buchung, sie wird nicht erneut vorgeschlagen.</div>`:''}
    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-ans="add" style="flex:1;white-space:nowrap;font-size:15px">+ Anschaffung hinzufügen</button><button class="btn soft" data-ans="min" style="width:auto;flex:none;white-space:nowrap;font-size:15px">Ab ${eur0(A.min)}</button></div>
    <div class="note">Nur Auswertung: Anschaffungen sind keine Buchungen und ändern keine Konten oder Budgets. Mindestbetrag für Vorschläge einstellbar.</div></div>`}
@@ -60,23 +68,29 @@ function ansDetail(id){const A=ansGet(),it=A.items.find(i=>i.id==id);if(!it)retu
    <div class="mmcard anac"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(it.n)} · ${eur0(ansTot(it))}</b>${ansPill(c.st)}</div><div class="a-s">Gekauft ${ansDate(it.d).toLocaleDateString('de-DE')} · ${Math.floor(c.mo)} Monat${Math.floor(c.mo)==1?'':'e'}${it.sold?' · verkauft für '+eur0(+it.sold.a||0):''}</div>${ansChart(it,c)}
     <div class="a-s">Kosten pro Monat sinken mit der Zeit: heute ${eur(c.per)}, in einem Jahr ${eur(inYear)}.</div></div>
    <div class="vst" style="margin-top:8px;grid-template-columns:1fr 1fr"><div class="kpi">Kosten pro Monat<b>${eur(c.per)}</b><span>seit dem Kauf</span></div><div class="kpi">${c.perUse!=null?'Kosten je Nutzung':'Nutzungsdauer'}<b>${c.perUse!=null?eur(c.perUse):Math.round(c.prog*100)+' %'}</b><span>${c.perUse!=null?c.uses+'× genutzt':'von erwarteten '+ansF(c.L)+' Jahren'}</span></div></div>
-   ${be}${use}${(it.more||[]).length?`<div class="sh" style="margin-top:10px"><span>Enthaltene Buchungen</span></div><div class="mmcard">${[{k:it.x,a:it.a,d:it.d,n:it.n}].concat(it.more).map(m=>`<div class="srow" style="flex-direction:row;align-items:center;gap:8px;padding:9px 14px"><div style="flex:1;min-width:0"><b>${esc(m.n||'Buchung')}</b><div class="a-s">${ansDate(m.d).toLocaleDateString('de-DE')} · ${eur(m.a)}</div></div>${m.k!=it.x?`<button class="chip" style="flex:none;width:auto" data-ans="mx:${it.id}|${esc(m.k)}" aria-label="Buchung entfernen">✕</button>`:''}</div>`).join('')}</div>`:''}
+   ${ansChainHtml(it)}${be}${use}${(it.more||[]).length?`<div class="sh" style="margin-top:10px"><span>Enthaltene Buchungen</span></div><div class="mmcard">${[{k:it.x,a:it.a,d:it.d,n:it.n}].concat(it.more).map(m=>`<div class="srow" style="flex-direction:row;align-items:center;gap:8px;padding:9px 14px"><div style="flex:1;min-width:0"><b>${esc(m.n||'Buchung')}</b><div class="a-s">${ansDate(m.d).toLocaleDateString('de-DE')} · ${eur(m.a)}</div></div>${m.k!=it.x?`<button class="chip" style="flex:none;width:auto" data-ans="mx:${it.id}|${esc(m.k)}" aria-label="Buchung entfernen">✕</button>`:''}</div>`).join('')}</div>`:''}
    <button class="btn soft" data-ans="e:${it.id}" style="margin-top:12px">Bearbeiten</button>
    <div class="note">Nur Auswertung. Preis abzüglich Verkaufserlös ÷ Monate seit dem Kauf (mindestens 1 Monat).</div></div>`}
+function ansChainHtml(it){const back=[];let p=ansPrev(it),n=0;while(p&&n++<30){back.unshift(p);p=ansPrev(p)}const fwd=[];let x=ansNext(it);n=0;while(x&&n++<30){fwd.push(x);x=ansNext(x)}const ch=back.concat([it],fwd);
+  const row=(i,cur)=>{const c=ansCalc(i),end=ansNext(i);return `<div class="srow" style="padding:9px 14px"><div class="srow-h"><b>${esc(i.n)}${cur?' ·  diese':''}</b><span></span>${ansPill(c.st)}</div><div class="a-s">${eur0(ansTot(i))} · ${ansDate(i.d).toLocaleDateString('de-DE',{month:'short',year:'numeric'})}${end?' – '+ansDate(end.d).toLocaleDateString('de-DE',{month:'short',year:'numeric'}):''} · <b style="color:var(--fg)">${Math.round(c.mo)} Monate</b> · ${eur(c.per)}/Monat${i.sold?' · verkauft für '+eur0(+i.sold.a||0):''}${i.id!=it.id&&(i.nx==it.id||it.nx==i.id)?` <button class="chip" style="width:auto" data-ansc="unl:${i.nx==it.id?i.id:it.id}">lösen</button>`:''}</div></div>`};
+  const pv=ansPrev(it),cmp=pv&&!it.nx?(()=>{const pm=ansCalc(pv).mo,c=ansCalc(it);return `<div class="note">Der Vorgänger hielt ${ansYrs(pm)} Jahre. Hält diese Anschaffung genauso lange, sinkt sie auf ${eur(c.net/pm)} im Monat.</div>`})():'';
+  return `<div class="sh" style="margin-top:10px"><span>Vorgänger und Nachfolger</span></div><div class="mmcard">${ch.length>1?ch.map(i=>row(i,i.id==it.id)).join(''):'<div class="tip">Noch keine Kette. Ersetzt diese Anschaffung etwas Älteres oder wurde sie ersetzt?</div>'}</div>${cmp}
+   <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="chip" data-ansc="lp:${it.id}">+ Vorgänger hinzufügen</button>${it.nx?'':`<button class="chip" data-ansc="ls:${it.id}">Ersetzt durch …</button>`}</div>`}
 function ansSheet(h,lab){$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="${lab}"><div class="sheet-h"><button id="anX">Abbrechen</button><b>${lab}</b><button id="anOk" style="font-weight:600">Fertig</button></div><div class="sheet-b">${h}</div></div>`;$('scrim').onclick=$('anX').onclick=()=>{$('sheetRoot').innerHTML=''}}
-function ansEdit(id){const A=ansGet(),old=id?A.items.find(i=>i.id==id):null,it=old||{n:'',a:'',d:today()};
+let ansPre=null;
+function ansEdit(id,pre){ansPre=pre||null;const A=ansGet(),old=id?A.items.find(i=>i.id==id):null,it=old||{n:'',a:'',d:today()};
   const row=(l,i,v,ex)=>`<div class="cell plain"><label for="${i}">${l}</label><input id="${i}" ${ex||'inputmode="decimal"'} value="${esc(v)}" style="text-align:right"></div>`,chk=(l,i,on)=>`<div class="cell plain"><label for="${i}">${l}</label><input id="${i}" type="checkbox" class="switch" ${on?'checked':''}></div>`;
   ansSheet(`<div class="group">${row('Name','anN',it.n,'placeholder="z. B. Kaffeemaschine"')}${row('Preis (€)','anA',it.a===''?'':ansF(it.a),'inputmode="decimal" placeholder="0"')}<div class="cell plain"><label for="anD">Gekauft am</label><input id="anD" type="date" value="${esc(String(it.d).slice(0,10))}" max="${today()}"></div>${row('Erwartete Nutzung (Jahre)','anL',it.life>0?ansF(it.life):'',`inputmode="decimal" placeholder="${ANS_LIFE}"`)}</div>
    <div class="group">${chk('Ersetzt etwas?','anR',!!it.rep)}<div id="anRb" style="display:${it.rep?'':'none'}">${row('Was (z. B. Coffee to go)','anRn',it.rep?it.rep.n:'','placeholder="Was wird ersetzt?"')}${row('Spart im Monat (€)','anRp',it.rep&&it.rep.pm?ansF(it.rep.pm):'')}${row('Laufende Kosten im Monat (€)','anRr',it.rep&&it.rep.run?ansF(it.rep.run):'')}</div>${chk('Nutzung zählen','anU',!!(it.use&&it.use.on))}</div>
    <div class="group">${row('Verkauft für (€, leer = behalten)','anS',it.sold?ansF(it.sold.a):'','inputmode="decimal" placeholder="–"')}</div>${old?'<button class="btn soft" id="anDel" style="margin:12px 0;color:var(--bad)">Anschaffung löschen</button>':''}`,old?'Anschaffung ändern':'Anschaffung hinzufügen');
   $('anR').onchange=()=>{$('anRb').style.display=$('anR').checked?'':'none'};
-  if(old)$('anDel').onclick=()=>{const i=A.items.findIndex(x=>x.id==id),o=A.items[i];A.items.splice(i,1);save();$('sheetRoot').innerHTML='';setView='ans';render();tell('Anschaffung gelöscht.',()=>{A.items.push(o);save();render()})};
+  if(old)$('anDel').onclick=()=>{const i=A.items.findIndex(x=>x.id==id),o=A.items[i],lk=A.items.filter(x=>x.nx==id);lk.forEach(x=>delete x.nx);A.items.splice(i,1);save();$('sheetRoot').innerHTML='';setView='ans';render();tell('Anschaffung gelöscht.',()=>{A.items.push(o);lk.forEach(x=>x.nx=id);save();render()})};
   $('anOk').onclick=()=>{const n=$('anN').value.trim(),a=ansNum($('anA').value);if(!n||!(a>0)){toast('Bitte Name und Preis eintragen.');return}
     const o=old||{id:uid()};o.n=n;o.a=a;o.d=$('anD').value||today();const L=ansNum($('anL').value);if(L>0)o.life=L;else delete o.life;
     if($('anR').checked)o.rep={n:$('anRn').value.trim(),pm:ansNum($('anRp').value),run:ansNum($('anRr').value)};else delete o.rep;
     const lg=o.use&&o.use.log||[];if($('anU').checked)o.use={on:true,log:lg};else if(o.use)o.use.on=false;
     const sv=$('anS').value.trim();if(sv&&ansNum(sv)>=0)o.sold={d:o.sold?o.sold.d:today(),a:ansNum(sv)};else delete o.sold;
-    if(!old)A.items.push(o);save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}}
+    if(!old)A.items.push(o);if(!old&&ansPre){ansLink(ansPre.mode,ansPre.id,o.id);ansPre=null}save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}}
 function ansMinSheet(){const A=ansGet();ansSheet(`<div class="group"><div class="cell plain"><label for="anM">Vorschläge ab (€)</label><input id="anM" inputmode="decimal" value="${ansF(A.min)}" style="text-align:right"></div></div><div class="note">Ausgaben ab diesem Betrag schlägt die App als Anschaffung vor.</div>`,'Mindestbetrag');
   $('anOk').onclick=()=>{const v=ansNum($('anM').value);A.min=v>0?v:ANS_MIN;save();$('sheetRoot').innerHTML='';render()}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ans]');if(!b)return;const k=b.dataset.ans,i=k.indexOf(':'),a=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1),A=ansGet();
@@ -110,3 +124,21 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
   if(a=='pick'){ansPickSheet(id);return}
   if(a=='to'){const [bid,iid]=id.split('|'),e=ansBk(bid),it=A.items.find(x=>x.id==iid);if(e&&it&&ansAddMore(it,e)){save();ansGo(it.id);toast('Buchung zur Anschaffung hinzugefügt.')}return}
   if(a=='grp'){ansGroupSheet(qAllRows(),String(q).replace(/^#/,'').replace(/^./,c=>c.toUpperCase()))}});
+
+/* v737: Verknüpfen. mode p = Vorgänger für id wählen (Wahl.nx = id), s = Nachfolger für id wählen (id.nx = Wahl) */
+function ansLink(mode,id,other){const A=ansGet(),it=A.items.find(x=>x.id==id),o=A.items.find(x=>x.id==other);if(!it||!o||it.id==o.id)return false;
+  if(mode=='p'){if(o.nx||ansChainHas(it,o.id))return false;o.nx=it.id}else{if(it.nx||ansChainHas(o,it.id))return false;it.nx=o.id}return true}
+function ansLinkSheet(mode,id){const A=ansGet(),it=A.items.find(x=>x.id==id);if(!it)return;
+  const C=A.items.filter(c=>c.id!=id&&(mode=='p'?(!c.nx&&!ansChainHas(it,c.id)):(!it.nx&&!ansChainHas(c,id))));
+  ansSheet(`<div class="group">${C.map(c=>`<button class="cell" data-ansc="set:${mode}|${id}|${c.id}" style="width:100%;text-align:left">${esc(c.n)} · ${eur0(ansTot(c))} · ${ansDate(c.d).toLocaleDateString('de-DE',{month:'short',year:'numeric'})}</button>`).join('')}<button class="cell" data-ansc="find:${mode}|${id}" style="width:100%;text-align:left">Aus Buchungen suchen …</button><button class="cell" data-ansc="new:${mode}|${id}" style="width:100%;text-align:left">Neue Anschaffung anlegen …</button></div><div class="note">${mode=='p'?'Die Anschaffung '+esc(it.n)+' ersetzt die gewählte: Diese endet am Kaufdatum von '+esc(it.n)+'.':esc(it.n)+' endet am Kaufdatum der gewählten Anschaffung.'} Auch historische Buchungen und das MoneyControl-Archiv lassen sich wählen.</div>`,mode=='p'?'Vorgänger wählen':'Ersetzt durch');$('anOk').style.visibility='hidden'}
+function ansFindRows(t){const s=String(t||'').toLowerCase().trim();if(!s)return[];let L=(S.exp||[]).filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e));if(typeof archIn=='function'&&ARCH)L=L.concat(archIn(0,histT()).filter(e=>e.type=='out'));
+  return L.filter(e=>qMatch(e,s)).sort((a,b)=>b.t-a.t).slice(0,30)}
+function ansFindSheet(mode,id){ansSheet(`<div class="group"><div class="cell plain"><label for="anQ">Suchen</label><input id="anQ" type="search" placeholder="Name, Kategorie, Betrag" style="text-align:right"></div></div><div class="group" id="anQR"></div>`,'Buchung als '+(mode=='p'?'Vorgänger':'Nachfolger')+' wählen');$('anOk').style.visibility='hidden';
+  const draw=()=>{const L=ansFindRows($('anQ').value);$('anQR').innerHTML=L.length?L.map(e=>`<button class="cell" data-ansc="fx:${mode}|${id}|${esc(ansKey(e))}" style="width:100%;text-align:left"><span style="flex:1;min-width:0"><b>${esc(ansName(e))}</b><br><small>${new Date(e.t).toLocaleDateString('de-DE')} · ${esc(e.c||'')}</small></span><b>${eur(e.a)}</b></button>`).join(''):`<div class="tip">${$('anQ').value?'Nichts gefunden.':'Tippe einen Namen ein, z. B. „Sony“.'}</div>`};$('anQ').oninput=draw;draw();$('anQ').focus()}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ansc]');if(!b)return;const k=b.dataset.ansc,i=k.indexOf(':'),a=k.slice(0,i),p=k.slice(i+1).split('|'),A=ansGet();
+  if(a=='lp'){ansLinkSheet('p',p[0]);return}if(a=='ls'){ansLinkSheet('s',p[0]);return}
+  if(a=='set'){if(ansLink(p[0],p[1],p[2])){save();$('sheetRoot').innerHTML='';render();toast('Verknüpft.')}else toast('Das ergäbe eine Schleife.');return}
+  if(a=='find'){ansFindSheet(p[0],p[1]);return}
+  if(a=='new'){$('sheetRoot').innerHTML='';ansEdit(null,{mode:p[0],id:p[1]});return}
+  if(a=='fx'){const e=ansBk(p[2]);if(!e)return;const ex=ansLinked(ansKey(e)),o=ex||ansAddFrom(e);if(o&&ansLink(p[0],p[1],o.id)){save();$('sheetRoot').innerHTML='';render();toast('Verknüpft.')}else{if(!ex&&o)A.items.splice(A.items.indexOf(o),1);toast('Das ergäbe eine Schleife.')}return}
+  if(a=='unl'){const o=A.items.find(x=>x.id==p[0]);if(o){const old=o.nx;delete o.nx;save();render();tell('Verknüpfung gelöst.',()=>{o.nx=old;save();render()})}}});

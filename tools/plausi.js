@@ -125,6 +125,21 @@ const h=bkSearchAll();if(!/data-archx="mc0"/.test(h))o.push('Archivzeile nicht a
 const it=ansAddFrom(e);if(!it||it.n!='Headset B'||it.d!='2025-07-05'||Math.abs(ansTot(it)-195)>.01)o.push('Archivbuchung nicht übernommen');if(!ansLinked('mc0'))o.push('Verknüpfung fehlt');
 ansArchSheet('mc0');if(!/Archivbuchung/.test($('sheetRoot').innerHTML))o.push('Archiv-Sheet fehlt');$('sheetRoot').innerHTML='';
 if(typeof vsHtml!='undefined'||typeof vsView!='undefined')o.push('Größere Ausgaben sollte entfernt sein');if(/Reicht Sinking/.test(planWideHtml()))o.push('Karte „Reicht Sinking Funds?“ gehört nicht mehr in Planen')}finally{ARCH=old[0];S.ans=old[1];q=old[2];qMon=old[3];flt=old[4];tflt=old[5];$('sheetRoot').innerHTML=''}return o.join('; ')})()`);
+  /* v737: „ersetzt durch“ – Vorgänger endet am Kaufdatum des Nachfolgers, Kosten nur über echte Nutzungszeit, Ketten ohne Schleifen, Archivbuchung als Vorgänger */
+  await REG('Anschaffungen: ersetzt durch, Vorgänger nachträglich, Kette, Schleifenschutz (v737)','2026-12-20T09:00',`(()=>{const o=[],old=[S.ans,ARCH],near=(a,b)=>Math.abs(a-b)<.02;try{S.ans=undefined;const A=ansGet();
+A.items.push({id:'a',n:'Sony',a:299,d:'2019-03-14',sold:{d:'2025-07-05',a:60}},{id:'b',n:'Beats',a:195,d:'2025-07-05'},{id:'c',n:'Neu',a:250,d:'2026-12-01'});
+if(!ansLink('p','b','a'))o.push('Vorgänger verknüpfen schlägt fehl');const ca=ansCalc(A.items[0]),cb=ansCalc(A.items[0],Date.now()+900*864e5);
+if(ca.st!='end'||!ca.ended)o.push('Vorgänger sollte beendet sein');if(!near(ca.mo,cb.mo))o.push('Nutzungszeit des Vorgängers darf nicht weiterlaufen');if(!near(ca.per,239/ca.mo))o.push('Kosten pro Monat über echte Nutzungszeit falsch');
+if(ca.mo<75||ca.mo>77)o.push('Nutzungszeit '+ca.mo+' statt ca. 76 Monate');
+if(ansPrev(A.items[1])!=A.items[0]||ansNext(A.items[0])!=A.items[1])o.push('Kette Vor/Nach falsch');
+if(ansLink('s','b','a'))o.push('Schleife nicht verhindert');if(ansLink('p','a','b'))o.push('Schleife (Vorgänger) nicht verhindert');if(ansLink('p','b','a'))o.push('Doppelte Verknüpfung erlaubt');
+if(!ansLink('s','b','c'))o.push('Nachfolger setzen schlägt fehl');if(ansNext(A.items[1])!=A.items[2])o.push('Nachfolger nicht gesetzt');
+const T=ansTotals();if(!near(T.per,ansCalc(A.items[2]).per))o.push('beendete Anschaffungen dürfen nicht in Kosten im Monat zählen');
+if(!/Vorgänger: Sony/.test(ansPrevLine(A.items[1])))o.push('Vorgängerzeile fehlt');const h=ansChainHtml(A.items[1]);if(!/Sony/.test(h)||!/Neu/.test(h)||!/Vorgänger hinzufügen/.test(h))o.push('Kette im Detail fehlt');
+if(!ansLife().length)o.push('Penny: Nutzungsdauer fehlt');if(!/Jahresbilanz/.test(ansPennyHtml(ansPenny(true))))o.push('Jahresbilanz fehlt');
+ansFlt='cur';if(/Sony/.test(ansView().replace(/Vorgänger: Sony[^<]*/,'')))o.push('beendete Anschaffung steht unter Aktuell');ansFlt='all';if(!/Sony/.test(ansView()))o.push('Alle zeigt beendete nicht');ansFlt='cur';
+archSet({t:0,cut:0,rows:[[new Date(2016,4,5).getTime(),0,80,'Elektronik','N26','','Alter Wecker','','',0]]});const R=ansFindRows('wecker');if(R.length!=1)o.push('Suche für Vorgänger findet Archiv nicht');else{const n=ansAddFrom(R[0]);if(!n||!ansLink('p','a',n.id)||ansNext(n)!=A.items[0])o.push('Archivbuchung als Vorgänger fehlgeschlagen')}
+}finally{S.ans=old[0];ARCH=old[1];ansFlt='cur'}return o.join('; ')})()`);
   /* v662: Planen neu – eine Liste S.planChg ersetzt monthOv/planNext; Vorrang ein Monat > von–bis > ab; Schalter aus zählt nicht; Migration lässt Werte gleich; „ab“ wird zum Monatsbeginn Basis */
   await REG('Penny bewertet: Auffälligkeiten, Rechnung unverändert','2026-12-10T06:46',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),mk=(off,a)=>S.exp.push({id:uid(),type:'out',b,c:'PlausiRest',a,n:['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November'][Math.abs(off)-1]+' Lokal',t:period(off).s.getTime()+3*864e5}),
     mi=(off)=>S.exp.push({id:uid(),type:'in',b:S.accts.find(x=>x.kind=='konto').n,c:'',a:3000,n:'Gehalt '+off,t:period(off).s.getTime()+864e5});
