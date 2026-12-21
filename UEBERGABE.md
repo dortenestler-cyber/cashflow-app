@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-19
+Zuletzt aktualisiert: 2026-12-21
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch 1.87.1 (Build 746, 21.12.): Wunsch Nutzer – Ausgabenkurve (Rückblick › Auswertung › Monat) zeigt das echte Budget inkl. Übertrag und Zugängen (`budReal`, wie hbChart) statt nur des Monatsbudgets; Linie, Plan, Hochrechnung und Satz darüber. Test v746. Feste Entscheidungen geprüft.
 Release 1.87 (Build 745, 20.12.): Anschaffung-Detail – Kette als Zeitleiste (Punkte, Balken Haltedauer, Preissprung ▲/▼ je Wechsel), Upgrade-Muster als Säulen mit Sprüngen und Ø. Mockup mockup-kette. Test v745.
 Release 1.86 (Build 744, 20.12.): Fix Anschaffungen – „im Monat laufend“ (Summe, Gruppen, Penny-Bilanz) verteilt junge Käufe auf die erwartete Nutzungsdauer (perRun), vorher teilte ein Kauf von vor Tagen den ganzen Preis durch 1 Monat. Marke „noch teuer“ heißt jetzt „noch jung“ (nur Alter unter 25 % der Nutzungsdauer), Erklärung unter der Liste. Test v744.
 Release 1.85 (Build 743, 20.12.): Gruppe und Art im Bearbeiten-Fenster (und „Als Gruppe eintragen“) zeigen vorhandene Namen als Chips statt datalist (iOS-App zeigt keine Vorschläge); freie Eingabe bleibt. Test v743.

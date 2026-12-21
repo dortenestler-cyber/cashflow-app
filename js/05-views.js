@@ -393,11 +393,12 @@ const isRecE=e=>!!(e.rid||e.tpl);
 let repK='Alle';const kOk=(e,kf)=>!kf||kf=='Alle'||(kf=='Wiederkehrend')==isRecE(e);
 const used=(e,bs,kf)=>!isCorrE(e)&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
 function recPlan(bs,o){const p=period(o);return (S.rec||[]).filter(r=>!r.paused&&bs.includes(r.b)&&(r.type=='out'||(r.type=='tr'&&!r.alloc&&!bs.includes(r.to)))&&recDue(r,p)).reduce((s,r)=>s+recA(r,p),0)}
-function kindLim(bs,o,kf){const b=budOf(bs),rp=recPlan(bs,o),hasB=bs.some(x=>!isK(x));
+function kindLim(bs,o,kf,real){const b=real?budReal(bs,o):budOf(bs),rp=recPlan(bs,o),hasB=bs.some(x=>!isK(x));
   if(kf=='Wiederkehrend'){if(bs===ALL||bs.length==ALL.length){const F=fixInfo(o),lv=F.rw+F.perSum;return{v:lv,label:'Richtwert '+eur0(lv)}}return{v:rp,label:'Geplant '+eur0(rp)}}
   if(!hasB)return kf=='Einmalig'?null:{v:rp,label:'Fixkosten geplant '+eur0(rp)};
   if(kf=='Einmalig')return{v:Math.max(b-rp,0),label:'Frei für Einmaliges '+eur0(Math.max(b-rp,0))};return{v:b,label:'Budget '+eur0(b)}}
 const usedSum=(bs,o,kf)=>{const p=period(o);return RX().reduce((s,e)=>s+(inP(e,p)&&!isPlan(e)?used(e,bs,kf):0),0)};
+const budReal=(bs,o)=>Math.max(bs.reduce((s,b)=>s+(isK(b)||isStock(b)?0:calc(b,o).total),0),0)/* v746: echtes Budget inkl. Übertrag/Zugängen (wie hbChart) */;
 const budOf=bs=>bs.reduce((s,b)=>s+(S.budgets[b]||0),0);
 const budNow=(bs,o=0)=>o==0?bs.reduce((s,b)=>s+(typeof fundWait=='function'&&fundWait(period(0),b)?Math.max(calc(b).total,0):(S.budgets[b]||0)),0):budOf(bs);
 function hbChart(bs){const{p,v}=dayVals(bs,0),lim=Math.max(bs.reduce((q,b)=>q+calc(b).total,0),0),/* v687: echtes Monatsbudget inkl. Übertrag, Zugängen */ n=p.len,W=330,H=130,pt=16,pb=20,k=Math.min(p.idx,n);let c=0;const cum=v.map(x=>c+=x).slice(0,k),sp=cum.length?cum[cum.length-1]:0,mx=Math.max(lim,...cum,1),X=i=>i/(n-1)*W,Y=x=>H-pb-x/mx*(H-pb-pt);
@@ -457,7 +458,7 @@ function pmChartH(){let bd;const o=pmO=Math.max(0,Math.min(12,pmO)),M=pmModel(o)
    <div class="note" style="padding:4px 4px 0">Alle Konten und Budgets ohne Sparen, Rücklagen und Vermögen. Prognose aus geplanten Buchungen, Budgets gleichmäßig auf die Tage verteilt.</div></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pmd],[data-pmt]');if(!t||t.disabled)return;pmO=t.dataset.pmt?0:pmO+(+t.dataset.pmd);render()});
 document.addEventListener('change',e=>{if(!e.target||e.target.id!='pmAcc')return;pmAcc=e.target.checked;try{localStorage.setItem('cf_pmAcc',pmAcc?'1':'0')}catch(x){}render()});
-function cumChart(bs,o,col,kf){const{p,v}=dayVals(bs,o,kf),pr=dayVals(bs,o-1,kf),L0=kf===undefined?{v:budNow(bs,o),label:'Budget '+eur0(budNow(bs,o))}:kindLim(bs,o,kf),lim=L0?L0.v:0,n=p.len;
+function cumChart(bs,o,col,kf){const{p,v}=dayVals(bs,o,kf),pr=dayVals(bs,o-1,kf),L0=kf===undefined?{v:budReal(bs,o),label:'Budget '+eur0(budReal(bs,o))}:kindLim(bs,o,kf,1),lim=L0?L0.v:0,n=p.len;
   let c=0,cum=v.map((x,i)=>(c+=x,o==0&&i>=p.idx?null:c));let c2=0,cum2=pr.v.map(x=>c2+=x).slice(0,n);while(cum2.length<n)cum2.push(c2);
   const ideal=Array.from({length:n},(_,i)=>lim*(i+1)/n);
   const lab=[0,Math.floor(n/2),n-1].map(i=>({i,t:dayAt(p.s.getTime(),i).getDate()+'.'}));
@@ -661,7 +662,7 @@ function quoteSec(ms,lab,mlab,insl){const A=ms.map(o=>{try{return anaData(o)}cat
 function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[repB]):viewCatYear(drill);const p=period(off),bs0=repB=='Alle'?TOT.filter(b=>!isStock(b)):[repB],bs=repB=='Alle'&&repK=='Wiederkehrend'?ALL:bs0,col=repB=='Alle'?'var(--blue)':COL[repB],kf=repK,kseg=`<div class="seg kseg" id="repK">${[['Alle','Alle'],['Einmalig','Einmalig'],['Wiederkehrend','Wiederkehrend']].map(([v,l])=>`<button class="${repK==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`;
   const head=appbar({title:'Rückblick',big:'Bericht',month:true,right:repV=='Analyse'?'':`<label class="ab-sel">${I('wallet',15)}<select id="repBsel" aria-label="Konto"><optgroup label="Budgets">${['Alle',...BUDG,...(sinkAcc()&&BN.includes(sinkAcc())?[sinkAcc()]:[])].map(b=>`<option value="${esc(b)}" ${repB==b?'selected':''}>${b=='Alle'?'Alle':esc(SHORT[b])}</option>`).join('')}</optgroup><optgroup label="Konten">${BN.filter(b=>isK(b)&&!WH(b)&&b!=rlAccN()).map(b=>`<option value="${esc(b)}" ${repB==b?'selected':''}>${esc(SHORT[b])}</option>`).join('')}</optgroup></select></label>`,tabs:{id:'repG',cur:repGrp(repV),items:REPG.map(g=>[g[0],g[1]])}})+repSub();
   if(['Analyse','Monat','Budget'].includes(repV)&&period(off).e.getTime()<=histT())return head+`<div class="mmcard"><div class="empty">Dieser Monat liegt vor dem ${new Date(histT()).toLocaleDateString('de-DE')} und ist historisch. Er zählt nicht in Auswertungen. Den Stichtag änderst du unter Einstellungen › Finanzmonat.</div></div>`;
-  if(repV=='Monat'){const{v}=dayVals(bs,off,kf),KL=kindLim(bs,off,kf),lim=KL?KL.v:0;
+  if(repV=='Monat'){const{v}=dayVals(bs,off,kf),KL=kindLim(bs,off,kf,1),lim=KL?KL.v:0;
     const parts=[];bs.forEach(b=>{const by={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&e.type=='out'&&e.b==b&&kOk(e,kf)).forEach(e=>by[e.c]=(by[e.c]||0)+e.a);
       Object.entries(by).sort((x,y)=>y[1]-x[1]).forEach(([k,val],i)=>parts.push({b,c:k,k:repB=='Alle'?k+' · '+SHORT[b]:k,v:val,ico:icoOf(b,k),col:`color-mix(in srgb,${HEX[b]} ${100-i*14}%,var(--card))`}))});
     parts.sort((a,b)=>b.v-a.v);const tot=parts.reduce((s,x)=>s+x.v,0);
