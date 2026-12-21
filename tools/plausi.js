@@ -239,15 +239,18 @@ if(S.exp.length!=n1)o.push('darf nichts buchen')}finally{S.ans=old[0];ARCH=old[1
     if(salAt(D(2026,12)).eg!='9b'||salAt(D(2027,1)).eg!='10'||salAt(D(2027,1)).st!=2)o.push('Höhergruppierung');ck('Tabelle E10 St2 (Erhöhung 04/2027 noch nicht)',salAt(D(2027,2)).tab,4438.16);ck('halber Umfang',salAt(D(2027,6)).tab,salR2(4438.16*1.025/2));
     if(salAt(D(2028,12)).st!=2||salAt(D(2029,1)).st!=3)o.push('Stufe läuft nach Stunden-Änderung weiter');
     /* Einmalzahlung: im Verlauf, nie in der Prognose */
-    S.sal.ev=[];const p0=JSON.stringify(salProg(3).Y.map(y=>y.br)),mk=(d,a)=>S.exp.push({id:uid(),type:'in',b:S.exp[0].b,c:'Gehalt',a,n:'Gehalt',t:new Date(d+'T12:00').getTime()});
+    S.sal.ev=[];const p0=JSON.stringify(salProg(3).Y.map(y=>y.br)),mk=(d,a)=>S.exp.push({id:'plx'+uid(),type:'in',b:S.exp[0].b,c:'Gehalt',a,n:'Gehalt',t:new Date(d+'T12:00').getTime()});
     mk('2026-10-28',3000);mk('2026-11-28',3000);mk('2026-11-29',1780);S.sal.ev.push({id:'e1',d:'2026-11-29',art:'Jahressonderzahlung',br:2500,net:1780});
     const m11=salMonth({s:new Date(2026,10,1).getTime(),e:new Date(2026,11,1).getTime()});ck('Monat gesamt',m11.tot,4780);ck('Monat Einmalzahlung',m11.one,1780);ck('Monat regelmäßig',m11.reg,3000);
     if(JSON.stringify(salProg(3).Y.map(y=>y.br))!==p0)o.push('Einmalzahlung verändert die Prognose');
-    const P=salProg(5);if(P.Y.length!=5||!(P.Y[1].jsz>3000)||!(P.q>0.6&&P.q<0.8))o.push('Prognose: '+JSON.stringify(P.Y[0])+' Quote '+P.q);if(!P.T.some(x=>/Stufe 4/.test(x.t)))o.push('Stufe 4 fehlt in den Terminen');
+    /* v728: Einmalzahlung ohne erfasste Besonderheit wird erkannt, Median statt Mittel, Quote ohne Ausreißer */
+    S.exp=S.exp.filter(e=>!/^plx/.test(e.id));S.sal.ev=[];for(let i=1;i<=5;i++){const d=new Date(2026,11-i,25,12);if(i!=1)mk(d.toISOString().slice(0,10),3000)}mk('2026-11-25',3000);mk('2026-11-26',5741.42);
+    {const mm=salMonth({s:new Date(2026,10,1).getTime(),e:new Date(2026,11,1).getTime()});ck('Nov erkannt gesamt',mm.tot,8741.42);if(!mm.auto)o.push('Einmalzahlung nicht erkannt');ck('Nov regelmäßig',mm.reg,3000);const q=salQuote();if(!(q>0.6&&q<0.8))o.push('Quote durch Einmalzahlung verfälscht '+q)}
+    S.exp=S.exp.filter(e=>!/^plx/.test(e.id));mk('2026-10-28',3000);mk('2026-11-28',3000);mk('2026-11-29',1780);S.sal.ev=[{id:'e1',d:'2026-11-29',art:'Jahressonderzahlung',br:2500,net:1780}];const P=salProg(5);if(P.Y.length!=5||!(P.Y[1].jsz>3000)||!(P.q>0.6&&P.q<0.8))o.push('Prognose: '+JSON.stringify(P.Y[0])+' Quote '+P.q);if(!P.T.some(x=>/Stufe 4/.test(x.t)))o.push('Stufe 4 fehlt in den Terminen');
     const ms=[0,1,2].map(i=>{const d=new Date(2026,9+i,1);return{s:d.getTime(),e:new Date(2026,10+i,1).getTime(),l:'m'+i,ll:'M'+i}});if(!/Gehalt/.test(salCardHtml(ms,[]))||!/Jahressonderzahlung/.test(salCardHtml(ms,[])))o.push('Karte');
     if(!moreItems()['g:buchen'][3].some(x=>x[0]=='@salSet')||!/data-act="salSet"/.test(viewMoreGroup('g:buchen')))o.push('Zeile Gehalt fehlt in Buchen & Kategorien');
     if(moreItems()['g:berichte'][3].some(x=>x[0]=='yearrev'))o.push('Dein Jahr steht wieder in Mehr (eins raus, v725)');
-    if(b4!==JSON.stringify([calc(BUDG[0]).rest,S.exp.length-3]))o.push('Gehalt-Ansicht hat Salden verändert');return o.join('; ')})()`);
+    if(b4!==JSON.stringify([calc(BUDG[0]).rest,S.exp.filter(e=>!/^plx/.test(e.id)).length]))o.push('Gehalt-Ansicht hat Salden verändert');return o.join('; ')})()`);
   await REG('Auffälligkeiten: zurückgezahlte Ausgabe zählt nicht mehr (v688)','2026-12-17T10:00',`(()=>{const o=[],b=BUDG.find(x=>!isStock(x)&&!isK(x)),k=S.accts.find(x=>x.kind=='konto').n,mk=(off,a,id)=>S.exp.push({id:id||uid(),type:'out',b,c:'PlausiElek',a,n:'Shop '+off,t:period(off).s.getTime()+3*864e5});
     [-2,-3,-4,-5,-6,-7].forEach(v=>{mk(v,50);S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(v).s.getTime()+864e5})});mk(-1,150,'plzx');S.exp.push({id:uid(),type:'in',b:k,c:'',a:3000,n:'Gehalt',t:period(-1).s.getTime()+864e5});S.hist='2020-01-01';if(typeof RX.v!='undefined')RX.v=null;
     if(!anaPack(-1).flags.some(x=>x.k=='cat'&&x.c=='PlausiElek'))o.push('ohne Rückzahlung muss Auffälligkeit da sein');
