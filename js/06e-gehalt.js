@@ -27,12 +27,25 @@ function salAt(d){const s=salGet(),B=salBase(d),row=SAL_T[B.eg]||SAL_T['9b'],t=s
   return{eg:B.eg,st:B.st,tz:B.tz,next:B.next,tab:t,zul:salR2(z),br:salR2(t+z)}}
 const salJszPct=eg=>/^(1|2|2Ü|3|4|5|6|7|8)$/.test(eg)?90:/^(9a|9b|9c|10|11|12)$/.test(eg)?80:60;
 /* Gehaltsbuchungen: Einnahmen der Kategorie „Gehalt“, echt (nicht geplant, keine Korrektur) */
-const salIn=(s,e)=>S.exp.filter(x=>{const c=cls(x);return c.ein&&!c.plan&&x.c=='Gehalt'&&x.t>=s&&x.t<e});
+/* v729: auch Buchungen mit Zahltag später im Monat zählen sofort (Dodo ändert die geplante Buchung und der Balken füllt sich) */
+const salIn=(s,e)=>S.exp.filter(x=>{const c=cls(x);return c.ein&&x.c=='Gehalt'&&x.t>=s&&x.t<e});
+const salMk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+/* Plan-Gehalt des laufenden Monats aus den Wiederkehrenden (nur über planned()), solange noch nichts gebucht ist */
+function salPlan(m){if(m.e<=Date.now())return 0;let a=0;[...new Set((S.rec||[]).filter(r=>r.type=='in'&&!r.paused&&/gehalt/i.test(r.c||r.n||'')).map(r=>r.b))].forEach(b=>[0,1].forEach(o=>planned(b,o,true).forEach(x=>{if(x.dir=='in'&&x.src=='rec'&&/gehalt/i.test(x.n||'')&&x.d.getTime()>=m.s&&x.d.getTime()<m.e)a+=x.a})));return salR2(a)}
 const salEv=(s,e)=>salGet().ev.filter(x=>SAL_ART.some(a=>a[0]==x.art&&a[1])&&salD(x.d)&&salD(x.d).getTime()>=s&&salD(x.d).getTime()<e);
 /* Typisches Monatsnetto: Median der Gehaltsbuchungen je Monat der letzten 12 Monate (v728). Ein Monat mit > 25 % darüber und ohne erfasste Besonderheit gilt als Einmalzahlung (erkannt), der Überschuss zählt nicht zum regelmäßigen Netto. */
 function salMed(){const n=new Date(),L=[];for(let i=0;i<12;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1);const v=salIn(d.getTime(),new Date(d.getFullYear(),d.getMonth()+1,1).getTime()).reduce((a,x)=>a+x.a,0);if(v>0)L.push(v)}L.sort((a,b)=>a-b);return L.length?L[Math.floor((L.length-1)/2)]:0}
-function salMonth(m,med){const bk=salIn(m.s,m.e).reduce((a,x)=>a+x.a,0),ev=salEv(m.s,m.e);let one=ev.reduce((a,x)=>a+(+x.net||0),0),auto=false;if(med==null)med=salMed();if(!one&&med>0&&bk>med*1.25){one=bk-med;auto=true}
-  return{tot:salR2(bk),one:salR2(Math.min(one,bk)),reg:salR2(Math.max(0,bk-one)),ev,auto}}
+function salDetect(m,med){const bk=salIn(m.s,m.e).reduce((a,x)=>a+x.a,0);return med>0&&bk>med*1.25?salR2(bk-med):0}
+function salMonth(m,med){const bk=salIn(m.s,m.e).reduce((a,x)=>a+x.a,0),ev=salEv(m.s,m.e);let one=ev.reduce((a,x)=>a+(+x.net||0),0),auto=ev.some(e=>e.auto);if(med==null)med=salMed();if(!ev.length){one=salDetect(m,med);auto=one>0}
+  return{tot:salR2(bk),one:salR2(Math.min(one,bk)),reg:salR2(Math.max(0,bk-one)),ev,auto,plan:bk>0?0:salPlan(m)}}
+/* Erkannte Einmalzahlungen werden als Besonderheit angelegt (Begründung folgt von Dodo) und folgen der Buchung, bis sie bearbeitet oder entfernt werden */
+function salSync(){const s=salGet();if(!s.on)return;s.evOff=s.evOff||[];const med=salMed(),n=new Date();let ch=0;
+  for(let i=0;i<12;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1),m={s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime()},k=salMk(d),mine=s.ev.filter(e=>e.mk==k&&e.auto),other=s.ev.some(e=>!e.auto&&SAL_ART.some(a=>a[0]==e.art&&a[1])&&String(e.d).startsWith(k)),det=salDetect(m,med);
+    if(other||s.evOff.includes(k)){continue}
+    if(det>0&&!mine.length){const L=salIn(m.s,m.e).sort((a,b)=>b.t-a.t);s.ev.push({id:'e'+uid(),d:new Date(L[0].t).toISOString().slice(0,10),art:'Einmalzahlung',net:det,n:'',auto:1,mk:k});ch=1}
+    else if(mine.length&&det>0&&Math.abs(mine[0].net-det)>.004){mine[0].net=det;ch=1}
+    else if(mine.length&&!(det>0)){s.ev=s.ev.filter(e=>e!==mine[0]);ch=1}}
+  if(ch)save()}
 /* Nettoquote: regelmäßiges Netto ÷ Tabellen-Brutto der letzten bis zu 6 vollen Monate mit Gehaltsbuchung */
 function salQuote(){const n=new Date(),L=[],med=salMed();for(let i=1;i<=6;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1,12),m=salMonth({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime()},med);if(m.reg>0)L.push(m.reg/salAt(d).br)}return L.length?L.reduce((a,x)=>a+x,0)/L.length:0}
 /* Prognose: Jahre ab heute, Ø Brutto/Monat und Netto/Monat (Nettoquote), Jahressonderzahlung im November brutto, Termine */
@@ -47,21 +60,21 @@ function salProg(years){const n=new Date(),q=salQuote(),s=salGet(),Y=[],T=[];
     p=a}
   return{Y,T,q}}
 const salM=d=>d.toLocaleDateString('de-DE',{month:'2-digit',year:'numeric'});
-function salCardHtml(ms,lab,detail){const s=salGet(),hd=`<div class="dch"><i class="c3"></i><b>Gehalt</b><span style="display:flex;gap:14px">${s.on&&!detail?`<button class="link" data-set="sal">Mehr</button>`:''}<button class="link" data-sal="set">Einstellungen</button></span></div>`;
+function salCardHtml(ms,lab,detail){const s=salGet();salSync();const hd=`<div class="dch"><i class="c3"></i><b>Gehalt</b><span style="display:flex;gap:14px">${s.on&&!detail?`<button class="link" data-set="sal">Mehr</button>`:''}<button class="link" data-sal="set">Einstellungen</button></span></div>`;
   if(!s.on)return `<div class="dcard">${hd}<div class="mmcard"><div class="srow" style="color:var(--muted);font-size:13px">Verlauf deines Gehalts mit Prognose nach TVöD (VKA): Entgeltgruppe, Stufe, persönliche Zulage und Besonderheiten wie Prämien. Unter „Einstellungen“ einrichten.</div></div></div>`;
   const med=salMed(),M=ms.map(m=>Object.assign({},m,{x:salMonth(m,med)})),vals=M.map(m=>m.x.reg),have=M.filter(m=>m.x.tot>0),one=M.reduce((a,m)=>a+m.x.one,0),reg=have.length?have.reduce((a,m)=>a+m.x.reg,0)/have.length:0;
   const half=Math.floor(M.length/2),A=M.slice(0,half).filter(m=>m.x.reg>0),B=M.slice(half).filter(m=>m.x.reg>0),av=L=>L.length?L.reduce((a,m)=>a+m.x.reg,0)/L.length:0,ch=av(A)>0&&av(B)>0?av(B)/av(A)-1:null;
   const T=(l,v)=>`<div class="dt">${l}<b>${v}</b></div>`,cur=salAt(new Date(now.getFullYear(),now.getMonth(),1,12)),P=salProg(5);
-  const tl=i=>{const x=M[i].x;return M[i].ll+(x.one?' ★ gesamt '+eur0(x.tot)+', davon '+(x.auto?'Einmalzahlung (erkannt) ':'Einmalzahlung ')+eur0(x.one):'')};
+  const tl=i=>{const x=M[i].x;return M[i].ll+(x.one?' ★ gesamt '+eur0(x.tot)+', davon '+(x.auto?'Einmalzahlung (erkannt) ':'Einmalzahlung ')+eur0(x.one):'')+(x.plan?' · geplant (noch nicht gebucht)':'')+(x.tot&&salIn(M[i].s,M[i].e).some(b=>b.t>Date.now())?' · gebucht, Zahltag '+new Date(Math.max(...salIn(M[i].s,M[i].e).map(b=>b.t))).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):'')};
   const evs=s.ev.slice().sort((a,b)=>a.d<b.d?1:-1);
   return `<div class="dcard">${hd}<div class="dgrid">${T('Ø netto / Monat',reg?eur0(reg):'–')}${T('Einmalzahlungen',one?eur0(one):'–')}${T('Brutto laut Tabelle',eur0(cur.br))}${ch==null?'':T('Veränderung',(ch>=0?'+':'−')+String(Math.abs(ch*100).toFixed(1)).replace('.',',')+' %')}</div>
-   <div class="dgrp">Verlauf netto (regelmäßig)</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:reg?{v:reg,label:'Ø '+eur0(reg)}:null,flat:true,h:150,tipLab:tl,tipName:'Regelmäßig'})}</div>
+   <div class="dgrp">Verlauf netto (regelmäßig)</div><div class="chartbox">${barChart({vals,col:'var(--accent)',labels:lab,ref:reg?{v:reg,label:'Ø '+eur0(reg)}:null,flat:true,h:150,tipLab:tl,tipName:'Regelmäßig',ext:M.map(m=>m.x.one),plan:M.map(m=>m.x.plan)})}</div>
    <div class="dgrp">Entgelt jetzt</div><div class="mmcard"><div class="srow"><div class="srow-h"><span>E ${cur.eg} · Stufe ${cur.st}${cur.tz<100?' · '+cur.tz+' %':''}</span><span></span><b>${eur(cur.tab)}</b></div></div>${cur.zul?`<div class="srow"><div class="srow-h"><span>Persönliche Zulage</span><span></span><b>+ ${eur(cur.zul)}</b></div></div>`:''}${cur.next?`<div class="srow"><div class="srow-h"><span>Nächste Stufe ${cur.next.st}</span><span></span><b>${salM(cur.next.d)}</b></div></div>`:''}</div>
    <div class="dgrp">Prognose ${P.q?'netto':'brutto'} je Monat</div>${barChart({vals:P.Y.map(y=>P.q?y.net:y.br),col:'var(--accent)',labels:P.Y.map((y,i)=>({i,t:String(y.y)})),flat:true,h:130,tipLab:i=>String(P.Y[i].y)+(P.q?' · brutto '+eur0(P.Y[i].br):''),tipName:P.q?'Netto':'Brutto'})}
    ${P.T.length?`<div class="mmcard">${P.T.slice(0,6).map(x=>`<div class="srow"><div class="srow-h"><span>${salM(x.d)} · ${esc(x.t)}</span><span></span><b>${eur0(P.q?x.br*P.q:x.br)}</b></div></div>`).join('')}</div>`:''}
    ${P.q?`<div class="note">Netto = Brutto laut Tabelle × deine Nettoquote (${Math.round(P.q*100)} %, aus dem regelmäßigen Netto der letzten Monate). Dabei zählen Einmalzahlungen nicht mit.${s.jsz&&P.Y[1]&&P.Y[1].jsz?` Jahressonderzahlung im November: etwa ${eur0(P.Y[1].jsz*P.q)} netto (grob, sie wird höher besteuert).`:''}</div>`:`<div class="note">Für das Netto fehlen Gehaltsbuchungen (Kategorie „Gehalt“) der letzten Monate.${s.jsz&&P.Y[0].jsz?` Jahressonderzahlung im November: etwa ${eur0(P.Y[0].jsz)} brutto.`:''}</div>`}
    <div class="note">Tabelle TVöD-VKA ab 05/2026, ohne Gewähr. Tariferhöhung ab ${esc(s.tarAb)}: Annahme ${String(s.tar).replace('.',',')} % je Jahr, änderbar. Nur Anzeige, ändert keine Pläne.</div>
-   <div class="dgrp">Besonderheiten</div>${evs.length?`<div class="mmcard">${evs.map(e=>`<div class="srow"><div class="srow-h"><span>${esc(e.art)}${e.n?' · '+esc(e.n):''} <small style="color:var(--muted)">${esc(String(e.d).split('-').reverse().join('.'))}</small></span><span></span><b>${e.net?eur0(e.net)+' netto':e.br?eur0(e.br)+' brutto':e.eg?'E '+esc(e.eg)+(e.st?' St. '+e.st:''):e.tz?e.tz+' %':''}</b><button class="link" data-sal="del:${e.id}" aria-label="Entfernen">✕</button></div></div>`).join('')}</div>`:''}
+   <div class="dgrp">Besonderheiten</div>${evs.length?`<div class="mmcard">${evs.map(e=>`<div class="srow" data-sal="edit:${e.id}" style="cursor:pointer"><div class="srow-h"><span>${esc(e.art)} <small style="color:var(--muted)">${esc(String(e.d).split('-').reverse().join('.'))}${e.auto?' · erkannt':''}</small>${SAL_ART.some(a=>a[0]==e.art&&a[1])&&!e.n?'<br><small style="color:var(--warn)">Begründung fehlt</small>':e.n?'<br><small style="color:var(--muted)">'+esc(e.n)+'</small>':''}</span><span></span><b>${e.net?eur0(e.net)+' netto':e.br?eur0(e.br)+' brutto':e.eg?'E '+esc(e.eg)+(e.st?' St. '+e.st:''):e.tz?e.tz+' %':''}</b><button class="link" data-sal="del:${e.id}" aria-label="Entfernen" style="margin-left:8px">✕</button></div></div>`).join('')}</div>`:''}
    <button class="btn soft" data-sal="add" style="margin-top:8px">+ Besonderheit erfassen</button></div>`}
 function salView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),l:d.toLocaleDateString('de-DE',{month:'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
   while(ms.length>3&&!salIn(ms[0].s,ms[0].e).length)ms.shift();
@@ -83,18 +96,18 @@ function salSetSheet(){const s=salGet(),Z=JSON.parse(JSON.stringify(s.zul)),rd=(
    document.querySelectorAll('[data-sldel]').forEach(b=>b.onclick=()=>{rd();Z.splice(+b.dataset.sldel,1);draw()});
    $('slOk').onclick=()=>{rd();s.zul=Z.filter(z=>z.a>0);s.on=true;save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}};
   draw()}
-function salAddSheet(){const s=salGet(),td=new Date().toISOString().slice(0,10);
-  salSheet(`<div class="group"><div class="cell plain"><label for="saArt">Art</label><select id="saArt">${SAL_ART.map(a=>`<option>${a[0]}</option>`).join('')}</select></div>
-   <div class="cell plain"><label for="saD">Datum</label><input id="saD" type="date" value="${td}"></div>
-   <div id="saOne"><div class="cell plain"><label for="saBr">Brutto (€)</label><input id="saBr" inputmode="decimal" style="text-align:right"></div><div class="cell plain"><label for="saNet">Netto (€)</label><input id="saNet" inputmode="decimal" style="text-align:right"></div></div>
+function salAddSheet(ex){const s=salGet(),td=new Date().toISOString().slice(0,10);
+  salSheet(`<div class="group"><div class="cell plain"><label for="saArt">Art</label><select id="saArt">${SAL_ART.map(a=>`<option ${ex&&ex.art==a[0]?'selected':''}>${a[0]}</option>`).join('')}</select></div>
+   <div class="cell plain"><label for="saD">Datum</label><input id="saD" type="date" value="${esc(ex?ex.d:td)}"></div>
+   <div id="saOne"><div class="cell plain"><label for="saBr">Brutto (€)</label><input id="saBr" inputmode="decimal" value="${ex&&ex.br?String(ex.br).replace('.',','):''}" style="text-align:right"></div><div class="cell plain"><label for="saNet">Netto (€)</label><input id="saNet" inputmode="decimal" value="${ex&&ex.net?String(ex.net).replace('.',','):''}" style="text-align:right"></div></div>
    <div id="saHg" hidden><div class="cell plain"><label for="saEg">Neue Entgeltgruppe</label><select id="saEg">${SAL_EG.map(g=>`<option ${g==s.eg?'selected':''}>${g}</option>`).join('')}</select></div><div class="cell plain"><label for="saSt">Neue Stufe</label><select id="saSt">${[1,2,3,4,5,6].map(i=>`<option>${i}</option>`).join('')}</select></div></div>
    <div id="saTz" hidden><div class="cell plain"><label for="saTzV">Neuer Umfang in %</label><input id="saTzV" inputmode="numeric" value="${s.tz}" style="text-align:right"></div></div>
-   <div class="cell plain"><label for="saN">Notiz</label><input id="saN" style="text-align:right" placeholder="optional"></div></div>
-   <div class="note">Prämien und andere Einmalzahlungen erscheinen im Verlauf, nie in der Prognose. Höhergruppierung und Stunden ändern die Basis ab dem Datum. Die Zahlung selbst bleibt eine normale Buchung (Kategorie „Gehalt“).</div>`,'Besonderheit');
+   <div class="cell plain"><label for="saN">Begründung</label><input id="saN" value="${esc(ex?ex.n||'':'')}" style="text-align:right" placeholder="z. B. Jahressonderzahlung"></div></div>
+   <div class="note">Prämien und andere Einmalzahlungen erscheinen im Verlauf, nie in der Prognose. Höhergruppierung und Stunden ändern die Basis ab dem Datum. Die Zahlung selbst bleibt eine normale Buchung (Kategorie „Gehalt“).</div>`,ex?'Besonderheit bearbeiten':'Besonderheit');
   const sw=()=>{const a=$('saArt').value,one=SAL_ART.find(x=>x[0]==a)[1];$('saOne').hidden=!one;$('saHg').hidden=a!='Höhergruppierung';$('saTz').hidden=a!='Stunden'};$('saArt').onchange=sw;sw();
-  $('slOk').onclick=()=>{const a=$('saArt').value,e={id:'e'+uid(),d:$('saD').value||td,art:a,n:$('saN').value.trim()};if(SAL_ART.find(x=>x[0]==a)[1]){e.br=salNum($('saBr').value);e.net=salNum($('saNet').value);if(!e.br&&!e.net){toast('Betrag fehlt.');return}}
+  $('slOk').onclick=()=>{const a=$('saArt').value,e={id:ex?ex.id:'e'+uid(),d:$('saD').value||td,art:a,n:$('saN').value.trim()};if(ex&&ex.mk)e.mk=ex.mk;if(SAL_ART.find(x=>x[0]==a)[1]){e.br=salNum($('saBr').value);e.net=salNum($('saNet').value);if(!e.br&&!e.net){toast('Betrag fehlt.');return}}
     else if(a=='Höhergruppierung'){e.eg=$('saEg').value;e.st=+$('saSt').value}else{e.tz=Math.min(100,Math.max(1,Math.round(salNum($('saTzV').value))||100))}
-    s.ev.push(e);s.on=true;save();$('sheetRoot').innerHTML='';render();toast('Besonderheit gespeichert.')}}
+    if(ex)s.ev=s.ev.filter(x=>x.id!=ex.id);s.ev.push(e);s.on=true;save();$('sheetRoot').innerHTML='';render();toast('Besonderheit gespeichert.')}}
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-act="salSet"]');if(a){salSetSheet();return}const b=ev.target.closest&&ev.target.closest('[data-sal]');if(!b)return;const k=b.dataset.sal;
-  if(k=='set'){salSetSheet();return}if(k=='add'){salAddSheet();return}
-  if(k.startsWith('del:')){const s=salGet(),i=s.ev.findIndex(e=>e.id==k.slice(4));if(i<0)return;const old=s.ev.splice(i,1)[0];save();render();tell('Besonderheit entfernt.',()=>{s.ev.push(old);save();render()})}});
+  if(k=='set'){salSetSheet();return}if(k=='add'){salAddSheet();return}if(k.startsWith('edit:')){if(ev.target.closest('[data-sal^="del:"]'))return;const x=salGet().ev.find(e=>e.id==k.slice(5));if(x)salAddSheet(x);return}
+  if(k.startsWith('del:')){const s=salGet(),i=s.ev.findIndex(e=>e.id==k.slice(4));if(i<0)return;const old=s.ev.splice(i,1)[0];if(old.mk){s.evOff=s.evOff||[];s.evOff.push(old.mk)}save();render();tell('Besonderheit entfernt.',()=>{s.ev.push(old);if(old.mk)s.evOff=(s.evOff||[]).filter(k=>k!=old.mk);save();render()})}});
