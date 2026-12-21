@@ -83,7 +83,7 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
      ${st.how=='bis'&&!single()?`<div class="cell plain"><label for="pcMo2">Bis</label>${mSel('pcMo2',st.mo,st.mo2)}</div>`:''}
      ${single()||zins()?'':`<div class="cell plain"><label for="pcOn">Aktiv</label><input type="checkbox" class="switch" id="pcOn" ${st.on?'checked':''} style="margin-left:auto"></div>`}</div>
     ${wirk?`<div class="note" style="margin-top:8px">${wirk}</div>`:''}
-    ${zins()?'<div class="note">Der Zins gilt ab dem Monat und steht danach auch in Konto › Zinsen.</div>':''}
+    ${zins()?'':''}
     ${st.ids||st.zf?`<button class="btn danger" id="pcDel" style="margin-top:12px">Änderung löschen</button>`:''}</div></div>`);
    const close=()=>put('');
    if($('scrim'))$('scrim').onclick=close;$('pcX').onclick=close;
@@ -228,7 +228,7 @@ function openDist(){const T=distTargets();if(!T.length){tell('Keine Konten zum V
    close=()=>$('sheetRoot').innerHTML='',mSel=(id,v,o0)=>`<select id="${id}" style="margin-left:auto">${[...Array(12).keys()].map(i=>i+1).filter(o=>o>=o0).map(o=>`<option value="${o}" ${v==o?'selected':''}>${esc(period(o).label)}</option>`).join('')}</select>`;
   const draw=()=>{if(st.how=='bis'&&st.mo2<st.mo)st.mo2=st.mo;const pv=prev(),sum=st.mode=='pct'?T.reduce((a,n)=>a+(+st.v[n]||0),0):0;
     $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Rest verteilen"><div class="sheet-h"><button id="pdX">Abbrechen</button><b>Rest verteilen</b><button id="pdOk" style="font-weight:600">Sichern</button></div><div class="sheet-b">
-     <div class="note">Nur Planung: Es wird nichts umgebucht. Du siehst die Wirkung im Ausblick und in den Charts.</div>
+     
      <div class="seg" id="pdHow" style="margin-top:8px">${[['nur','Nur ein Monat'],['ab','Jeden Monat ab'],['bis','Von – bis']].map(([k,l])=>`<button class="${st.how==k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
      <div class="group" style="margin-top:8px"><div class="cell plain"><label for="pdMo">${st.how=='nur'?'Im Monat':st.how=='bis'?'Von':'Ab'}</label>${mSel('pdMo',st.mo,1)}</div>${st.how=='bis'?`<div class="cell plain"><label for="pdMo2">Bis</label>${mSel('pdMo2',st.mo2,st.mo)}</div>`:''}</div>
      <div class="seg" id="pdMode" style="margin-top:8px;flex-wrap:wrap;overflow:visible">${[['pct','Prozent'],['eur','Betrag'],['eq','Gleichmäßig'],['one','Ein Topf']].map(([k,l])=>`<button class="${st.mode==k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>

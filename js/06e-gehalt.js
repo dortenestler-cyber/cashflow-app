@@ -81,7 +81,7 @@ function salCardHtml(ms,lab,detail){const s=salGet();salSync();const hd=`<div cl
    <button class="btn soft" data-sal="add" style="margin-top:8px">+ Besonderheit erfassen</button></div>`}
 /* v730: gezählte Gehaltsbuchungen der letzten 3 Monate (nur Kategorie „Gehalt“), antippbar */
 function salBkHtml(ms){const L=ms.slice(-3).reverse().map(m=>{const w=salW(m),B=salIn(w.s,w.e).sort((a,b)=>a.t-b.t);return B.length?`<div class="dgrp">${esc(m.ll)}</div><div class="mmcard">${B.map(b=>`<div class="srow" data-sal="bk:${b.id}" style="cursor:pointer"><div class="srow-h"><span>${esc(b.n||b.c)} <small style="color:var(--muted)">${new Date(b.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${esc(b.b||'')}</small></span><span></span><b>${eur(b.a)}</b></div></div>`).join('')}</div>`:''}).join('');
-  return L?`<div class="dgrp">Gezählte Buchungen</div><div class="note">Nur Einnahmen der Kategorie „Gehalt“ zählen, andere Einnahmen nicht. Tippen öffnet die Buchung.</div>${L}`:''}
+  return L?`<div class="dgrp">Gezählte Buchungen</div>${L}`:''}
 function salView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1);ms.push({s:d.getTime(),e:new Date(d.getFullYear(),d.getMonth()+1,1).getTime(),l:d.toLocaleDateString('de-DE',{month:'short'}),ll:d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})})}
   while(ms.length>3){const w=salW(ms[0]);if(salIn(w.s,w.e).length)break;ms.shift()}
   const lab=ms.map((m,i)=>({i,t:m.l})).filter((x,i)=>i%2==0||i==ms.length-1);return `${appbar({title:'Gehalt',back:'setBack',noGear:true})}${salCardHtml(ms,lab,true)}`}
@@ -109,7 +109,7 @@ function salAddSheet(ex){const s=salGet(),td=new Date().toISOString().slice(0,10
    <div id="saHg" hidden><div class="cell plain"><label for="saEg">Neue Entgeltgruppe</label><select id="saEg">${SAL_EG.map(g=>`<option ${g==s.eg?'selected':''}>${g}</option>`).join('')}</select></div><div class="cell plain"><label for="saSt">Neue Stufe</label><select id="saSt">${[1,2,3,4,5,6].map(i=>`<option>${i}</option>`).join('')}</select></div></div>
    <div id="saTz" hidden><div class="cell plain"><label for="saTzV">Neuer Umfang in %</label><input id="saTzV" inputmode="numeric" value="${s.tz}" style="text-align:right"></div></div>
    <div class="cell plain"><label for="saN">Begründung</label><input id="saN" value="${esc(ex?ex.n||'':'')}" style="text-align:right" placeholder="z. B. Jahressonderzahlung"></div></div>
-   <div class="note">Prämien und andere Einmalzahlungen erscheinen im Verlauf, nie in der Prognose. Höhergruppierung und Stunden ändern die Basis ab dem Datum. Die Zahlung selbst bleibt eine normale Buchung (Kategorie „Gehalt“).</div>`,ex?'Besonderheit bearbeiten':'Besonderheit');
+   `,ex?'Besonderheit bearbeiten':'Besonderheit');
   const sw=()=>{const a=$('saArt').value,one=SAL_ART.find(x=>x[0]==a)[1];$('saOne').hidden=!one;$('saHg').hidden=a!='Höhergruppierung';$('saTz').hidden=a!='Stunden'};$('saArt').onchange=sw;sw();
   $('slOk').onclick=()=>{const a=$('saArt').value,e={id:ex?ex.id:'e'+uid(),d:$('saD').value||td,art:a,n:$('saN').value.trim()};if(ex&&ex.mk)e.mk=ex.mk;if(SAL_ART.find(x=>x[0]==a)[1]){e.br=salNum($('saBr').value);e.net=salNum($('saNet').value);if(!e.br&&!e.net){toast('Betrag fehlt.');return}}
     else if(a=='Höhergruppierung'){e.eg=$('saEg').value;e.st=+$('saSt').value}else{e.tz=Math.min(100,Math.max(1,Math.round(salNum($('saTzV').value))||100))}
