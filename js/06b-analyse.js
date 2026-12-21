@@ -7,7 +7,7 @@ function anaRf(x){return x.type=='out'?S.exp.reduce((t,y)=>t+(y.rfOf==x.id?y.a:0
 function anaRfIn(x){return x.type=='in'&&x.rfOf&&S.exp.some(y=>y.id==x.rfOf&&y.type=='out')}
 function anaMon(o){const p=period(o),R=anaRows(p.s.getTime(),p.e.getTime()),m={p,inc:0,out:0,cat:{},fix:{},n:{},has:false,arch:false};
   R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b))||anaRfIn(x))return;m.has=true;if(x.t<histT())m.arch=true;
-    if(x.type=='in')m.inc+=x.a;else if(x.type=='out'){const a=Math.max(0,x.a-anaRf(x));m.out+=a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+a;m.n[c]=(m.n[c]||0)+1;if(isFixE(x))m.fix[c]=(m.fix[c]||0)+a}});return m}
+    if(x.type=='in')m.inc+=x.a});/* v730: Ausgaben aus der gemeinsamen Quelle (netto, ohne Vermögen, mit Archiv) */spendRows(p.s.getTime(),p.e.getTime(),anaSO()).forEach(r=>{m.has=true;if(r.arch)m.arch=true;m.out+=r.a;m.cat[r.c]=(m.cat[r.c]||0)+r.a;m.n[r.c]=(m.n[r.c]||0)+1;if(isFixE(r.e))m.fix[r.c]=(m.fix[r.c]||0)+r.a});return m}
 /* Normalwert aus bis zu 12 vollen Monaten davor (App + Archiv); n = Anzahl Monate mit Daten */
 function anaNorm(o){const M=[];for(let i=1;i<=12;i++){const m=anaMon(o-i);if(m.has&&m.out>0)M.push(m)}
   const av={},cats=new Set();M.forEach(m=>Object.keys(m.cat).forEach(c=>cats.add(c)));
@@ -17,8 +17,8 @@ function anaNorm(o){const M=[];for(let i=1;i<=12;i++){const m=anaMon(o-i);if(m.h
 function anaSpan(s,e){const R=anaRows(s,e),m={s,e,inc:0,out:0,tr:0,cat:{},fix:{},n:{},it:{},ini:[],fixL:{},acc:{}};
   R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b))||anaRfIn(x))return;
     if(x.type=='in'){m.inc+=x.a;m.ini.push(x)}
-    else if(x.type=='out'){const rf=anaRf(x);if(rf>0)x=Object.assign({},x,{a:Math.max(0,x.a-rf)});m.out+=x.a;const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+x.a;m.n[c]=(m.n[c]||0)+1;(m.it[c]=m.it[c]||[]).push(x);if(x.b)m.acc[x.b]=(m.acc[x.b]||0)+x.a;if(isFixE(x)){m.fix[c]=(m.fix[c]||0)+x.a;const k=x.n||c;m.fixL[k]=(m.fixL[k]||0)+x.a}}
-    else if(x.type=='tr')m.tr+=x.a});return m}
+    else if(x.type=='tr')m.tr+=x.a});/* v730: Ausgaben aus der gemeinsamen Quelle */spendRows(s,e,anaSO()).forEach(r=>{let x=r.e;if(r.a!==x.a)x=Object.assign({},x,{a:r.a});const c=r.c;m.out+=x.a;m.cat[c]=(m.cat[c]||0)+x.a;m.n[c]=(m.n[c]||0)+1;(m.it[c]=m.it[c]||[]).push(x);if(x.b)m.acc[x.b]=(m.acc[x.b]||0)+x.a;if(isFixE(x)){m.fix[c]=(m.fix[c]||0)+x.a;const k=x.n||c;m.fixL[k]=(m.fixL[k]||0)+x.a}});return m}
+function anaSO(){return{net:true,arch:true,accs:ANA_ACC?[ANA_ACC]:null}}
 function anaMonOff(t){for(let o=3;o>=-120;o--){const p=period(o);if(p.s.getTime()<=t&&t<p.e.getTime())return o}return 0}
 function anaPackSpan(s,e,label){const o0=anaMonOff(s),mo=Math.max(1,Math.round((e-s)/(30.44*864e5))),cur=anaSpan(s,e),one=mo==1&&Math.abs(period(o0).e.getTime()-e)<2*864e5,
     pv=one?[period(o0-1).s.getTime(),period(o0-1).e.getTime()]:[s-(e-s),s],prev=anaSpan(pv[0],pv[1]),nm0=anaNorm(o0),
@@ -143,7 +143,7 @@ Object.assign(TIPFN,{buyOk:a=>{const[id,m]=String(a).split('|');S.anaRem=S.anaRe
 /* ---------- Trend über Jahre (bis 10 Jahre, App + MoneyControl-Archiv), auch für Penny/KI ---------- */
 function anaYears(n){n=Math.min(15,Math.max(2,n||10));const ck=DV+'|'+(typeof ARCH!='undefined'&&ARCH?ARCH.rows.length:0);if(anaYears.k===ck&&anaYears.n===n&&anaYears.v)return anaYears.v;const cy=new Date().getFullYear(),Y=[];
   for(let y=cy-n+1;y<=cy;y++){const R=anaRows(new Date(y,0,1).getTime(),new Date(y+1,0,1).getTime()),m={y,inc:0,out:0,cat:{},mon:new Set()};
-    R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b)))return;if(x.type=='in'){m.inc+=x.a;m.mon.add(new Date(x.t).getMonth())}else if(x.type=='out'){m.out+=x.a;m.mon.add(new Date(x.t).getMonth());const c=x.c||'Sonstiges';m.cat[c]=(m.cat[c]||0)+x.a}});
+    R.forEach(x=>{if(isPlan(x)||isCorrE(x)||x.virt||(x.b&&WH(x.b)))return;if(x.type=='in'){m.inc+=x.a;m.mon.add(new Date(x.t).getMonth())}});/* v730: Ausgaben aus der gemeinsamen Quelle */spendRows(new Date(y,0,1).getTime(),new Date(y+1,0,1).getTime(),anaSO()).forEach(r=>{m.out+=r.a;m.mon.add(new Date(r.e.t).getMonth());m.cat[r.c]=(m.cat[r.c]||0)+r.a});
     if(m.mon.size){m.months=m.mon.size;m.full=m.months>=11&&y<cy;m.saldo=m.inc-m.out;m.quote=m.inc>0?m.saldo/m.inc:null;Y.push(m)}}
   const F=Y.filter(x=>x.full),res={Y,first:F[0],last:F[F.length-1]};
   if(res.first&&res.last&&res.last.y>res.first.y){const k=res.last.y-res.first.y,g=(a,b)=>a>0&&b>0?Math.pow(b/a,1/k)-1:null;res.cagrInc=g(res.first.inc,res.last.inc);res.cagrOut=g(res.first.out,res.last.out);

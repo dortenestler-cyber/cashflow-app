@@ -619,7 +619,7 @@ function yplanStatus(){const it=yplanItems().map(x=>{const d=yplanNext(x),mo=Mat
     x.got=Math.min(x.a,gSaved(x.g));x.exp=exp;x.behind=Math.max(0,exp-x.got);x.ok=x.behind<1;x.need=(x.a-x.got)/moE;x.moE=moE;x.skipNext=(x.skip||[]).includes(pkey(period(1)))});return it}
 /* 8 Dein Jahr */
 let yrY=null;
-function yearData(y){const s=new Date(y,0,1).getTime(),e=new Date(y+1,0,1).getTime(),AR=archIn(s,e),L=RX().filter(x=>x.t>=s&&x.t<e&&!isPlan(x)&&!isCorrE(x)).concat(AR),VA=vaultAccs(),O=L.filter(x=>realOut(x)&&!VA.includes(x.b));
+function yearData(y){const s=new Date(y,0,1).getTime(),e=new Date(y+1,0,1).getTime(),AR=archIn(s,e),L=RX().filter(x=>x.t>=s&&x.t<e&&!isPlan(x)&&!isCorrE(x)).concat(AR),O=spendRows(s,e,{net:true,arch:true}).map(r=>r.a===r.e.a?r.e:Object.assign({},r.e,{a:r.a}));/* v730: Quelle */
   const FY=flowSum(L),inc=FY.inc,out=FY.out,saved=FY.sv;
   const mer={};O.filter(x=>x.n&&!x.rid&&!x.arch).forEach(x=>{const k=x.n.trim();mer[k]=mer[k]||{v:0,n:0};mer[k].v+=x.a;mer[k].n++});const top=Object.entries(mer).sort((a,b)=>b[1].v-a[1].v).slice(0,3);
   const cat={};O.forEach(x=>{const k=x.c||'Sonstiges';cat[k]=(cat[k]||0)+x.a});const cats=Object.entries(cat).sort((a,b)=>b[1]-a[1]);

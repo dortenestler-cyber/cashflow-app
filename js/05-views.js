@@ -528,7 +528,7 @@ function viewCatYear(d){const Y=period(0).m.getFullYear()+yOff,ms=[];
 let ctMore=false;
 function catTrend(bs){
   const ds0=dataStart(),ms=[];for(let i=5;i>=0;i--){const o=off-i;if(period(o).e.getTime()>ds0||i<2)ms.push(o)}const M=ms.length,rows=[],PC=period(off),run=off==0&&PC.idx<PC.len,fr=run?Math.max(PC.idx,1)/PC.len:1;
-  bs.forEach(b=>cats(b).forEach(c=>{const vals=ms.map(o=>{const pp=period(o);return RX().filter(e=>inP(e,pp)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&e.b==b&&e.c==c[0]).reduce((s,e)=>s+e.a,0)});
+  bs.forEach(b=>cats(b).forEach(c=>{const vals=ms.map(o=>{const pp=period(o);return spendRows(pp.s.getTime(),pp.e.getTime(),{accs:[b],net:true}).filter(r=>r.c==c[0]).reduce((s,r)=>s+r.a,0)});/* v730: Quelle */
     if(vals.some(x=>x>0)){const prev=vals.slice(0,-1),avg=prev.reduce((a,x)=>a+x,0)/prev.length,cur=vals[M-1];rows.push({b,c,vals,avg,cur,ch:avg?(cur-avg*fr)/(avg*fr):0,wait:run&&!cur})}}));
   /* v608: eine Zeile je Kategorie (Budgets als Chips), nach Ø sortiert; ohne Ausgaben im Zeitraum eingeklappt */
   const G={};rows.forEach(r=>{const k=r.c[0],g=G[k]=G[k]||{c:r.c,bs:[],vals:ms.map(()=>0)};g.bs.push(r.b);r.vals.forEach((v,i)=>g.vals[i]+=v)});
