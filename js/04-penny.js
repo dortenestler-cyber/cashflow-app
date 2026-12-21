@@ -47,7 +47,7 @@ function catFix(c){c=c||'Sonstiges';const v=(S.fixCat||{})[c];return v===undefin
 const catNorm=c=>!!(S.normCat||{})[c||'Sonstiges'];
 const isFixE=e=>fixLike(e)||catFix(e.c);
 function catOutliers(){const P=period(0);if(P.idx<5)return[];const cur={},avg={};
-  S.exp.forEach(e=>{if(e.type!='out'||e.corr||isPlan(e)||isRecE(e)||isTabu(e.b)||isFixE(e))return;const k=e.c||'Sonstiges';if(inP(e,P))cur[k]=(cur[k]||0)+e.a;else for(let o=-1;o>=-3;o--){if(inP(e,period(o))){avg[k]=(avg[k]||0)+e.a;break}}});
+  S.exp.forEach(e=>{if(e.type!='out'||e.corr||isPlan(e)||isRecE(e)||isTabu(e.b)||isFixE(e)||isDN(e))return;const k=e.c||'Sonstiges';/* v757: Dienstliches zählt nicht als privater Ausreißer */if(inP(e,P))cur[k]=(cur[k]||0)+e.a;else for(let o=-1;o>=-3;o--){if(inP(e,period(o))){avg[k]=(avg[k]||0)+e.a;break}}});
   let n=0;for(let o=-1;o>=-3;o--)if(period(o).e.getTime()>(S.since||0))n++;if(!n)return[];
   return Object.entries(cur).map(([k,v])=>({k,v,a:(avg[k]||0)/n})).filter(x=>!catNorm(x.k)&&x.a>5&&x.v>2*x.a&&x.v-x.a>30).sort((x,y)=>(y.v-y.a)-(x.v-x.a)).slice(0,2)}
 const subKey=t=>String(t||'').toLowerCase().replace(/\d+/g,'').replace(/[^a-zäöüß]+/g,' ').trim();
@@ -105,7 +105,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='756 (21.12.)';
+const APP_VER='757 (21.12.)';
 const REL='1.87',REL_B=745;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
