@@ -1,11 +1,13 @@
 /* v729: eine Quelle für Ausgaben nach Bereich › Kategorie (Etappe 1 der Vereinheitlichung).
    spendRows(s,e,o) liefert die echten Ausgaben eines Zeitraums, spendBy gruppiert sie.
    Optionen o: accs (Liste der Konten, sonst alle), kind ('Alle'|'Einmalig'|'Wiederkehrend'),
-   net (Rückzahlungen abziehen), arch (Archiv aus MoneyControl mitnehmen).
+   dn ('Privat' Standard | 'Dienstlich' | 'Alle'), net (Rückzahlungen abziehen), arch (Archiv aus MoneyControl mitnehmen).
    Filter immer: nicht geplant, keine Korrektur/Kontoabgleich, nicht virtuell, Tabu- und Vermögenskonten raus. */
+/* v754: dienstlich (Erstattung durch den Arbeitgeber, Durchlaufposten): je Kategorie (S.dnCat[Name]) oder je Buchung (e.dn 'd'/'p'); Standard in allen Auswertungen = nur Privat */
+const isDN=e=>!!e&&(e.dn=='d'||(e.dn!='p'&&!!(S.dnCat||{})[e.c]));
 function spendRows(s,e,o){o=o||{};const A=o.accs?new Set(o.accs):null,h=histT(),VA=new Set(vaultAccs());
   let L=RX().filter(x=>x.t>=s&&x.t<e&&x.t>=h);if(o.arch){try{L=L.concat(archIn(s,e))}catch(x){}}
-  const out=[];L.forEach(x=>{if(x.type!='out'||isPlan(x)||isCorrE(x)||x.virt)return;if(!x.arch){if(isTabu(x.b)||VA.has(x.b)||(A&&!A.has(x.b)))return;if(o.kind&&!kOk(x,o.kind))return}
+  const out=[];L.forEach(x=>{if(x.type!='out'||isPlan(x)||isCorrE(x)||x.virt)return;{const dn=isDN(x),m=o.dn||'Privat';if(m=='Privat'&&dn||m=='Dienstlich'&&!dn)return}if(!x.arch){if(isTabu(x.b)||VA.has(x.b)||(A&&!A.has(x.b)))return;if(o.kind&&!kOk(x,o.kind))return}
     let a=x.a;if(o.net)a=Math.max(0,a-S.exp.reduce((t,y)=>t+(y.rfOf==x.id?y.a:0),0));
     out.push({e:x,a,b:x.b,c:x.c||(x.arch?'Ohne Kategorie':'Sonstiges'),g:catBer(x.c,x.arch?'':x.b),arch:!!x.arch})});return out}
 function spendBy(s,e,o){const R=spendRows(s,e,o),G={},tot={v:0,n:0};
@@ -16,21 +18,21 @@ function spendBy(s,e,o){const R=spendRows(s,e,o),G={},tot={v:0,n:0};
 function catBer(c,b){const H=S.catHG||{};if(b){const k=H[b+'|'+c];if(k&&hgI(k))return k}
   const ks=Object.keys(H).filter(q=>q.slice(q.indexOf('|')+1)==c).sort();for(const q of ks)if(hgI(H[q]))return H[q];return hgOf(b||'',c)}
 /* v749 Etappe 3: eine Auswertungsseite. Zeitraum (Monat, 12 Monate, Jahr, Alles) × Ebene (Bereich, Kategorie, Konto, Händler). */
-let ovZ='Monat',ovE='Bereich',ovX='';
+let ovZ='Monat',ovE='Bereich',ovX='',ovA='Privat';
 function ovRange(){const P=period(off);if(ovZ=='Monat')return{s:P.s.getTime(),e:P.e.getTime(),mo:1,lab:P.label};
   if(ovZ=='12 Monate'){const a=period(off-11);return{s:a.s.getTime(),e:P.e.getTime(),mo:12,lab:a.label.split(' ')[0]+' '+a.m.getFullYear()+' – '+P.label}}
   if(ovZ=='Jahr'){const y=P.m.getFullYear();return{s:new Date(y,0,1).getTime(),e:new Date(y+1,0,1).getTime(),mo:12,lab:String(y)}}
   let s=0;try{if(ARCH&&ARCH.rows.length)s=Math.min(...ARCH.rows.map(r=>r.t))}catch(x){}if(!s)s=Math.max(histT(),dataStart());const mo=Math.max(1,Math.round((P.e.getTime()-s)/(30.44*864e5)));return{s,e:P.e.getTime(),mo,lab:new Date(s).getFullYear()+' – '+P.m.getFullYear()}}
-function ovKeys(r,E){if(E=='Bereich')return[r.g,r.c];if(E=='Kategorie')return[r.c,r.arch?'Archiv-Konto':r.b];if(E=='Konto')return[r.arch?'Archiv-Konto':r.b,r.c];const n=String(r.e.n||'').trim()||r.c;return[n,r.c]}
-function ovHtml(){const R=ovRange(),Q=spendRows(R.s,R.e,{net:true,arch:true}),M={};let tot=0;
+function ovKeys(r,E){const sc=r.e.sc?' › '+r.e.sc:'';if(E=='Bereich')return[r.g,r.c+sc];if(E=='Kategorie')return[r.c,r.e.sc||(r.arch?'Archiv-Konto':r.b)];if(E=='Konto')return[r.arch?'Archiv-Konto':r.b,r.c+sc];const n=String(r.e.n||'').trim()||r.c;return[n,r.c]}
+function ovHtml(){const R=ovRange(),Q=spendRows(R.s,R.e,{net:true,arch:true,dn:ovA}),M={};let tot=0;
   Q.forEach(r=>{const[k,sk]=ovKeys(r,ovE),m=M[k]||(M[k]={v:0,a:0,n:0,g:r.g,S:{}});m.v+=r.a;m.n++;if(r.arch)m.a+=r.a;m.S[sk]=(m.S[sk]||0)+r.a;tot+=r.a});
   const L=Object.entries(M).sort((a,b)=>b[1].v-a[1].v),mx=L.length?L[0][1].v:1,hg=g=>hgI(g)||['','','dot','#9CA3AF'],lab=k=>ovE=='Bereich'?hg(k)[1]||k:k,col=(k,m)=>ovE=='Bereich'?hg(k)[3]:ovE=='Konto'?(COL[k]||'var(--blue)'):ovE=='Kategorie'?hg(m.g)[3]:'var(--blue)';
-  const prevR=(()=>{const d=R.e-R.s;return spendBy(R.s-d,R.s,{net:true,arch:true}).tot})(),dl=ovZ=='Alles'||!prevR?'':(tot>=prevR?'+':'−')+Math.abs(Math.round((tot/prevR-1)*100))+' % zur Vorperiode';
+  const prevR=(()=>{const d=R.e-R.s;return spendBy(R.s-d,R.s,{net:true,arch:true,dn:ovA}).tot})(),dl=ovZ=='Alles'||!prevR?'':(tot>=prevR?'+':'−')+Math.abs(Math.round((tot/prevR-1)*100))+' % zur Vorperiode';
   const seg=(id,arr,cur)=>`<div class="seg" id="${id}">${arr.map(v=>`<button class="${cur==v?'on':''}" data-v="${v}">${v}</button>`).join('')}</div>`,aT=Q.filter(r=>r.arch).reduce((s,r)=>s+r.a,0);
-  return `${seg('ovZ',['Monat','12 Monate','Jahr','Alles'],ovZ)}${seg('ovE',['Bereich','Kategorie','Konto','Händler'],ovE)}
+  return `${seg('ovZ',['Monat','12 Monate','Jahr','Alles'],ovZ)}${seg('ovE',['Bereich','Kategorie','Konto','Händler'],ovE)}${(S.dnCat&&Object.keys(S.dnCat).length)||S.exp.some(e=>e.dn)?seg('ovA',['Privat','Dienstlich','Alle'],ovA):''}
   <div class="sec"><div class="sh">Ausgaben ${esc(R.lab)}</div><div class="mmcard"><div class="big" style="font-size:28px;font-weight:700">${eur0(tot)}</div><div class="note" style="padding:2px 0 6px">Ø ${eur0(tot/R.mo)} pro Monat${dl?' · '+dl:''}${aT>0?` · davon Archiv ${eur0(aT)}`:''}</div></div></div>
   <div class="sec"><div class="group">${L.length?L.slice(0,ovE=='Händler'?30:99).map(([k,m])=>{const c=col(k,m),open=ovX==ovE+'|'+k,S=Object.entries(m.S).sort((a,b)=>b[1]-a[1]);
-    return `<button class="cell" data-ovx="${esc(k)}"><div class="ico" style="background:color-mix(in srgb,${c} 18%,transparent);color:${c}">${I(ovE=='Bereich'?hg(k)[2]:'dot',16)}</div><div class="t"><div>${esc(lab(k))} <span class="hgn">${m.n}</span></div><div class="hgbar"><i style="width:${(m.v/mx*100).toFixed(0)}%;background:${c}${m.a>0?';opacity:.9':''}"></i></div></div><div class="v">${eur0(m.v)}<div class="s">${tot?Math.round(m.v/tot*100):0} %${m.a>0?' · Archiv '+eur0(m.a):''}</div></div></button>${open?`<div class="mmcard">${S.map(([s,v])=>`<div class="srow"><div class="srow-h"><span>${esc(s)}</span><span></span><b>${eur0(v)}</b></div></div>`).join('')}</div>`:''}`}).join(''):'<div class="empty">Keine Ausgaben in diesem Zeitraum.</div>'}</div>${noteOnce('ovInfo','Eine Seite für alle Auswertungen: oben Zeitraum, darunter die Ebene. Rückzahlungen sind abgezogen, das Archiv ist enthalten, Kontoabgleich und Geplantes zählen nie.')}</div>`}
+    return `<button class="cell" data-ovx="${esc(k)}"><div class="ico" style="background:color-mix(in srgb,${c} 18%,transparent);color:${c}">${I(ovE=='Bereich'?hg(k)[2]:'dot',16)}</div><div class="t"><div>${esc(lab(k))} <span class="hgn">${m.n}</span></div><div class="hgbar"><i style="width:${(m.v/mx*100).toFixed(0)}%;background:${c}${m.a>0?';opacity:.9':''}"></i></div></div><div class="v">${eur0(m.v)}<div class="s">${tot?Math.round(m.v/tot*100):0} %${m.a>0?' · Archiv '+eur0(m.a):''}</div></div></button>${open?`<div class="mmcard">${S.map(([s,v])=>`<div class="srow"><div class="srow-h"><span>${esc(s)}</span><span></span><b>${eur0(v)}</b></div></div>`).join('')}</div>`:''}`}).join(''):'<div class="empty">Keine Ausgaben in diesem Zeitraum.</div>'}</div>${noteOnce('ovInfo','Eine Seite für alle Auswertungen: oben Zeitraum, darunter die Ebene. Rückzahlungen sind abgezogen, das Archiv ist enthalten, Kontoabgleich und Geplantes zählen nie. Dienstliches (Einstellungen › Kategorien › Dienstl.) steht nur unter „Dienstlich“ und „Alle“.')}</div>`}
 /* v752: Kurven aus den bisherigen Reitern „Monat“ und „12 Monate“ leben jetzt in der Übersicht (Abschnitte werden aus deren Ansicht übernommen, Reiter entfallen) */
 let ovInnerF=false;
 function ovInner(m,keep){const sv=repV;ovInnerF=true;repV=m;let h='';try{h=viewRep()}finally{repV=sv;ovInnerF=false}
