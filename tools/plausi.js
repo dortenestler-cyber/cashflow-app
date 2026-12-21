@@ -22,7 +22,10 @@ const EXTRA=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(a=
   if(bs[0])S.exp.push({id:uid(),type:'out',b:bs[0].n,c:'Sonstiges',a:0.1,n:'Plausi 0,10',t:t(1)},{id:uid(),type:'out',b:bs[0].n,c:'Sonstiges',a:0.2,n:'Plausi 0,20',t:t(1)});
   if(bs[0])S.exp.push({id:uid(),type:'out',b:bs[0].n,c:'Sonstiges',a:50,n:'Plausi geplant',t:T+3*D});
   if(k)S.exp.push({id:uid(),type:'in',b:k.n,c:'',a:77,n:'Plausi Abgleich',t:t(1),corr:true},{id:uid(),type:'out',b:k.n,c:'',a:19,n:'Plausi Abgleich',t:t(1),corr:true});/* v513: Kontoabgleich zählt weder in Buchungen noch im Rückblick */
-  if(k)S.exp.push({id:uid(),type:'out',b:k.n,c:'Sonstiges',a:5000,n:'Plausi ins Minus',t:t(0)});})()`;
+  if(k)S.exp.push({id:uid(),type:'out',b:k.n,c:'Sonstiges',a:5000,n:'Plausi ins Minus',t:t(0)});
+  /* v760: Dienstliches (Kategorie-Kennzeichen und Ausnahme je Buchung) und Ausgaben auf Vermögenskonten zählen in Bericht/Jahr/Analyse nicht; Selbsttest „Bericht = Buchungen“ muss das erklären können */
+  S.dnCat=Object.assign({},S.dnCat,{'Plausi-Dienst':1});if(bs[0])S.exp.push({id:uid(),type:'out',b:bs[0].n,c:'Plausi-Dienst',a:40.5,n:'Plausi Dienstreise',t:t(1)},{id:uid(),type:'out',b:bs[0].n,c:'Sonstiges',a:7.25,n:'Plausi dienstlich je Buchung',dn:'d',t:t(1)});
+  {const vz=S.accts.find(a=>isVerm(a));if(vz)S.exp.push({id:uid(),type:'out',b:vz.n,c:'Sonstiges',a:3.3,n:'Plausi Gebühr Vermögen',t:t(1)})}})()`;
 
 /* Szenario Monatswechsel (Stichtag = letzter Werktag): Gehalt und eine Umbuchung heute, Zuweisungen und Fixkosten morgen */
 const WECHSEL=`(()=>{const k=S.accts.find(a=>a.kind=='konto'),bs=S.accts.filter(a=>a.kind=='budget'),T=Date.now(),tm=new Date();tm.setHours(0,0,0,0);const M=tm.getTime()+864e5+12*36e5;
