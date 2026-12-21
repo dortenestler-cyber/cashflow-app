@@ -10,6 +10,8 @@ function spendRows(s,e,o){o=o||{};const A=o.accs?new Set(o.accs):null,h=histT(),
   const out=[];L.forEach(x=>{if(x.type!='out'||isPlan(x)||isCorrE(x)||x.virt)return;{const dn=isDN(x),m=o.dn||'Privat';if(m=='Privat'&&dn||m=='Dienstlich'&&!dn)return}if(!x.arch){if(isTabu(x.b)||VA.has(x.b)||(A&&!A.has(x.b)))return;if(o.kind&&!kOk(x,o.kind))return}
     let a=x.a;if(o.net)a=Math.max(0,a-S.exp.reduce((t,y)=>t+(y.rfOf==x.id?y.a:0),0));
     out.push({e:x,a,b:x.b,c:x.c||(x.arch?'Ohne Kategorie':'Sonstiges'),g:catBer(x.c,x.arch?'':x.b),arch:!!x.arch})});return out}
+/* v760: Summe der Ausgaben im Zeitraum, die spendRows ausläßt (dienstlich, Tabu, Vermögenskonten). Erklärt, warum Rückblick/Bericht weniger zeigen als die Buchungsliste. */
+function spendExcl(s,e){const VA=new Set(vaultAccs());let v=0;RX().concat((()=>{try{return archIn(s,e)}catch(x){return[]}})()).forEach(x=>{if(x.type!='out'||x.t<s||x.t>=e||isPlan(x)||isCorrE(x)||x.virt)return;if(isDN(x)||isTabu(x.b)||VA.has(x.b))v+=x.a});return Math.round(v*100)/100}
 function spendBy(s,e,o){const R=spendRows(s,e,o),G={},tot={v:0,n:0};
   R.forEach(r=>{const g=G[r.g]||(G[r.g]={v:0,n:0,c:{}}),c=g.c[r.c]||(g.c[r.c]={v:0,n:0,L:[]});g.v+=r.a;g.n++;c.v+=r.a;c.n++;c.L.push(r.e);tot.v+=r.a;tot.n++});return{tot:tot.v,n:tot.n,g:G,rows:R}}
 
