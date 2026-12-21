@@ -43,3 +43,9 @@ function ovBars(R){const ms=[];if(ovZ=='Jahr'){for(let m=0;m<12;m++)ms.push([new
   return `<div class="sec"><div class="sh">Ausgaben ${yr?'je Jahr':'je Monat'}</div><div class="chartbox">${barChart({vals:v,col:'var(--blue)',flat:true,h:150,tipLab:i=>B[i].ll||B[i].l,tipName:'Ausgaben',labels:B.map((x,i)=>({i,t:x.l}))})}</div></div>`}
 function ovMore(){try{if(ovZ=='Monat')return ovInner('Monat',/^(Ausgabenkurve|Pro Tag|Größte Ausgaben|Mit Personen)/);if(ovZ=='12 Monate')return ovInner('Verlauf',/^(Ausgaben, 12 Monate|Übrig am Monatsende|Sparquote|Kategorien im Trend|Entwicklung)/);return ovBars(ovRange())}catch(e){cfWarn('Übersicht',e);return ''}}
 function viewOv(){return appbar({title:'Rückblick',big:'Bericht',month:ovZ=='Monat'||ovZ=='12 Monate',tabs:{id:'repG',cur:repGrp(repV),items:REPG.map(g=>[g[0],g[1]])}})+repSub()+ovHtml()+ovMore()}
+
+/* v755: feste Auswahl für Unterkategorien. S.subs[Kategoriename] = [Namen]; beim ersten Zugriff aus vorhandenen Buchungen gefüllt (nichts geht verloren). */
+function subsAll(){if(!S.subs){const m={};(S.exp||[]).concat(S.rec||[]).forEach(e=>{if(e&&e.sc&&e.c){(m[e.c]=m[e.c]||[]);if(!m[e.c].includes(e.sc))m[e.c].push(e.sc)}});Object.values(m).forEach(L=>L.sort((a,b)=>a.localeCompare(b,'de')));S.subs=m}return S.subs}
+function subList(c,extra){const L=(subsAll()[c]||[]).slice();if(extra&&!L.includes(extra))L.push(extra);return L}
+function subAdd(c,n){n=String(n||'').trim();if(!c||!n)return false;const m=subsAll();m[c]=m[c]||[];if(!m[c].some(x=>x.toLowerCase()==n.toLowerCase())){m[c].push(n);m[c].sort((a,b)=>a.localeCompare(b,'de'));save()}return true}
+function subDel(c,n){const m=subsAll();if(m[c]){m[c]=m[c].filter(x=>x!=n);if(!m[c].length)delete m[c];save()}}
