@@ -354,9 +354,9 @@ if(S.exp.length!=n1)o.push('darf nichts buchen')}finally{S.ans=old[0];ARCH=old[1
   await REG('Rückblick Verlauf: Kategorie getippt zeigt nur deren Verlauf im Chart, ✕ schaltet zurück (v667)','2026-12-14T12:00',`(()=>{const o=[],t0=tab,r0=repV,d0=S.devSel;tab='rep';repV='Verlauf';setView=null;curB=null;drill=null;const e=S.exp.find(x=>x.type=='out'&&x.c&&!isPlan(x)&&!isCorrE(x));if(!e)return 'keine Ausgabe';S.devSel={r:'1y',c:e.c,q:''};render();const a=$('vlChart');if(!a)o.push('kein Chart');else{if(!a.querySelector('[data-cfx]'))o.push('Chip fehlt');if(!a.querySelector('[data-cfl]'))o.push('Link fehlt')}const b=document.querySelector('[data-cfx]');if(b)b.click();if(document.querySelector('[data-cfx]'))o.push('Filter nicht aufgehoben');tab=t0;repV=r0;S.devSel=d0;return o.join('; ')})()`);
   /* v709 (Release 1.67): Rückblick gebündelt – zwei Reiter (Monat, Auswertung), Kategorien/Größte Posten nicht doppelt */
   await REG('Rückblick gebündelt: Reiter Monat + Auswertung (12 Monate/Monat), Größte Posten und Kategorienliste nicht doppelt (v710)','2026-12-14T12:00',`(()=>{const o=[],t0=tab,r0=repV;tab='rep';setView=null;curB=null;drill=null;
-    if(REPG.length!=2||REPG[1][1]!='Auswertung'||REPG[1][2].length!=3)o.push('Reiter nicht gebündelt');
+    if(REPG.length!=2||REPG[1][1]!='Auswertung'||REPG[1][2].length!=1)o.push('Reiter nicht gebündelt');
     repV='Analyse';render();let h=$('app').innerHTML;if(/Größte Posten/.test(h))o.push('Größte Posten noch im Monat');if(/>Ausgaben nach Kategorie</.test(h))o.push('Kategorien noch im Monat');
-    repV='Monat';render();h=$('app').innerHTML;if(!/Kategorien im Monat/.test(h))o.push('Kategorien im Monat fehlt');if(!/id="repV"/.test(h))o.push('Unterreiter fehlt');
+    repV='Monat';render();h=$('app').innerHTML;if(repV!='Ueb')o.push('Monat leitet nicht auf Übersicht um');if(!/Ausgabenkurve|Pro Tag/.test(h))o.push('Kurven im Monat fehlen (v752)');if(/Kategorien im Monat/.test(h))o.push('Kategorien doppelt');
     repV='Verlauf';render();h=$('app').innerHTML;if(!/Kategorien im Trend/.test(h))o.push('Kategorien im Trend fehlt');if(!/>12 Monate</.test(h))o.push('12 Monate fehlt');
     tab=t0;repV=r0;return o.join('; ')})()`);
   /* v668: Änderungen-Seite – bekannte Enden (Kündigung/Enddatum) als Liste, Übernehmen legt Ende-Änderung an; Hinzufügen-Knöpfe */
