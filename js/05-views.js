@@ -380,15 +380,17 @@ function lineChart({series,n,labels,refs=[],h=170,w=chWb(),top,tipLab,tips,marks
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||''),named=series.filter(s=>s.name),main=series.find(s=>s.dot||s.area)||series[series.length-1];
   const tp=tips||Array.from({length:n},(_,i)=>{const rows=(named.length?named:[main]).filter(s=>s.pts[i]!=null).map(s=>tcRow(s.name||'',s.pts[i],named.length>1?s.col:''));return rows.length?tcHead(TL(i))+rows.join('')+(tipAdd?tipAdd(i)||'':''):null});
   return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{W,H,xs:Array.from({length:n},(_,i)=>sx(i)),tips:tp,y0,y1:yt,pick})}
-function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName,go}){const W=chWb(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
-  const mx=top||nice(Math.max(1,...vals,ref?ref.v:0)*1.08),sy=v=>y0-v/mx*(y0-yt),gw=(x1-x0)/n,bw=Math.max(2,gw*.62);let g='';
+function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName,go,ext,plan}){const W=chWb(),H=h,x0=34,x1=W-6,y0=H-20,yt=12,n=vals.length;
+  const mx=top||nice(Math.max(1,...vals.map((v,i)=>v+((ext&&ext[i])||0)),...(plan||[]),ref?ref.v:0)*1.08),sy=v=>y0-v/mx*(y0-yt),gw=(x1-x0)/n,bw=Math.max(2,gw*.62);let g='';
   [0,.5,1].forEach(f=>{const v=mx*f;g+=`<line x1="${x0}" x2="${x1}" y1="${sy(v).toFixed(1)}" y2="${sy(v).toFixed(1)}" stroke="var(--sep)" stroke-width=".7"/><text x="${x0-5}" y="${(sy(v)+3).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--muted)">${kfmt(v)}</text>`});
   vals.forEach((v,i)=>{if(v<=0)return;const x=x0+i*gw+(gw-bw)/2,over=ref&&!flat&&v>ref.v;g+=`<rect x="${x.toFixed(1)}" y="${sy(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0-sy(v)).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${over?'var(--bad)':col}" opacity="${hi==null||hi==i?1:.6}"/>`});
+  if(ext)ext.forEach((e,i)=>{if(!(e>0))return;const x=x0+i*gw+(gw-bw)/2,t0=sy((vals[i]||0)+e),t1=sy(vals[i]||0);g+=`<rect x="${x.toFixed(1)}" y="${t0.toFixed(1)}" width="${bw.toFixed(1)}" height="${(t1-t0).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${col}" opacity=".35" stroke="${col}" stroke-dasharray="3 2"/>`});
+  if(plan)plan.forEach((e,i)=>{if(!(e>0)||vals[i]>0)return;const x=x0+i*gw+(gw-bw)/2;g+=`<rect x="${x.toFixed(1)}" y="${sy(e).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0-sy(e)).toFixed(1)}" rx="${Math.min(3,bw/2)}" fill="${col}" opacity=".18" stroke="${col}" stroke-dasharray="3 2"/>`});
   let lx=x1,la='end';if(ref){const k=Math.ceil((String(ref.label).length*6+8)/gw),hit=(a,b)=>vals.slice(a,b).some(v=>v>=ref.v*.9);if(!hit(0,k)){lx=x0+4;la='start'}else if(!hit(n-k,n)){lx=x1-4;la='end'}}
   if(ref)g+=`<line x1="${x0}" x2="${x1}" y1="${sy(ref.v).toFixed(1)}" y2="${sy(ref.v).toFixed(1)}" stroke="var(--fg)" stroke-dasharray="4 3" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(sy(ref.v)-4).toFixed(1)}" text-anchor="${la}" font-size="10" style="fill:var(--fg);paint-order:stroke;stroke:var(--bg,#fff);stroke-width:3px">${ref.label}</text>`;
   labels.forEach(l=>g+=`<text x="${(x0+l.i*gw+gw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${l.t}</text>`);
   const TL=i=>tipLab?tipLab(i):((labels.find(l=>l.i==i)||{}).t||'');
-  return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{go,W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
+  return tcWrap(`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`,{go,W,H,xs:vals.map((_,i)=>x0+i*gw+gw/2),bw:gw*.9,y0,y1:yt,tips:vals.map((v,i)=>tcHead(TL(i))+tcRow(tipName||'',v||(plan&&plan[i])||0,'')+(ref&&!flat&&v>ref.v?`<span class="tr" style="color:var(--bad)">über ${esc(ref.label)}</span>`:''))})}
 const isRecE=e=>!!(e.rid||e.tpl);
 let repK='Alle';const kOk=(e,kf)=>!kf||kf=='Alle'||(kf=='Wiederkehrend')==isRecE(e);
 const used=(e,bs,kf)=>!isCorrE(e)&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
