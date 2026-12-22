@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-21
+Zuletzt aktualisiert: 2026-12-22
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch (Build 769, 22.12.): Wunsch Dodo – Planen › Sparen und Rücklagen zeigt bei Umbuchungen das Ziel („Umbuchung → Konto“). Test v769. Feste Entscheidungen geprüft.
 Patch (Build 768, 21.12.): Wunsch Dodo – ca. 65 überflüssige Erklärtexte (`note`) in Werkzeugen, Einstellungen, Vermögen, Anschaffungen, Siri u. a. entfernt; Datenschutz-, Sicherheits- und Einrichtungshinweise bleiben. Bug: `wishS` war nicht definiert, Planen › Wünsche (Penny-Link, Push) warf einen Fehler; Test v768. Feste Entscheidungen geprüft.
 Patch (Build 750, 21.12.): Bug Dodo – Gehalt zählte im Kalendermonat; Zahltag ist aber Monatsbeginn (letzter Werktag). `salW` (06e-gehalt) mappt jeden Monat auf den Finanzmonat, der die Monatsmitte enthält; Verlauf, Plan, Erkennung (`salSync`), Median, Liste „Gezählte Buchungen“ nutzen das Fenster. Test mit `startLW` (30.10. → Nov, 30.11. → Dez, 31.12. → Jan).
 Patch (21.12.): Wunsch Dodo – Gehalt-Seite zeigt „Gezählte Buchungen“ der letzten 3 Monate (`salBkHtml`, nur Kategorie Gehalt, antippbar), um den November nachzuvollziehen.
