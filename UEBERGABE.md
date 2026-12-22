@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch (Build 780, 22.12.): Wunsch Nutzer – Buchungsmaske › „Geld kommt zurück“: Knopf „50 %“ setzt den Rückzahlungsbetrag auf die Hälfte der Ausgabe (`erf50`). Feste Entscheidungen geprüft.
 Patch (Build 769, 22.12.): Wunsch Nutzer – Planen › Sparen und Rücklagen zeigt bei Umbuchungen das Ziel („Umbuchung → Konto“). Test v769. Feste Entscheidungen geprüft.
 Patch (Build 768, 21.12.): Wunsch Nutzer – ca. 65 überflüssige Erklärtexte (`note`) in Werkzeugen, Einstellungen, Vermögen, Anschaffungen, Siri u. a. entfernt; Datenschutz-, Sicherheits- und Einrichtungshinweise bleiben. Bug: `wishS` war nicht definiert, Planen › Wünsche (Penny-Link, Push) warf einen Fehler; Test v768. Feste Entscheidungen geprüft.
 Patch (Build 750, 21.12.): Bug Nutzer – Gehalt zählte im Kalendermonat; Zahltag ist aber Monatsbeginn (letzter Werktag). `salW` (06e-gehalt) mappt jeden Monat auf den Finanzmonat, der die Monatsmitte enthält; Verlauf, Plan, Erkennung (`salSync`), Median, Liste „Gezählte Buchungen“ nutzen das Fenster. Test mit `startLW` (30.10. → Nov, 30.11. → Dez, 31.12. → Jan).
