@@ -670,7 +670,6 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const parts=[];bs.forEach(b=>{const by={};spendRows(p.s.getTime(),p.e.getTime(),{accs:[b],kind:kf}).forEach(r=>by[r.c]=(by[r.c]||0)+r.a);/* v729 */
       Object.entries(by).sort((x,y)=>y[1]-x[1]).forEach(([k,val],i)=>parts.push({b,c:k,k:repB=='Alle'?k+' · '+SHORT[b]:k,v:val,ico:icoOf(b,k),col:`color-mix(in srgb,${HEX[b]} ${100-i*14}%,var(--card))`}))});
     parts.sort((a,b)=>b.v-a.v);const tot=parts.reduce((s,x)=>s+x.v,0);
-    const pBy={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&kOk(e,kf)&&(e.bz||e.p)&&e.type=='out'&&bs.includes(e.b)).forEach(e=>{const k=e.bz||'mit '+e.p;pBy[k]=(pBy[k]||0)+e.a});
     const byN={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&kOk(e,kf)&&e.type=='out'&&bs.includes(e.b)&&e.n).forEach(e=>{const k=e.n.trim();byN[k]=(byN[k]||{v:0,n:0});byN[k].v+=e.a;byN[k].n++});
     const topN=Object.entries(byN).sort((a,b)=>b[1].v-a[1].v).slice(0,6);
     const tU=usedSum(bs,off,'Alle'),tR=usedSum(bs,off,'Wiederkehrend');
@@ -688,7 +687,7 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     <div class="sec"><div class="sh">Kategorien im Monat</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
      ${parts.length?`<div class="group">${parts.map(x=>`<button class="cell" data-dc="${esc(x.b)}|${esc(x.c)}"><div class="ico" style="background:${x.col};color:#fff">${x.ico}</div><div class="t"><div>${esc(x.k)}</div><div class="bar"><i style="width:${(x.v/tot*100).toFixed(0)}%;background:${x.col}"></i></div></div><div class="v">${eur(x.v)}<div class="s">${Math.round(x.v/tot*100)} %</div></div><span class="chev">›</span></button>`).join('')}</div>`:''}</div>
     ${topN.length?`<div class="sec"><div class="sh">Größte Ausgaben</div><div class="mmcard">${topN.map(([k,x],i)=>`<div class="srow"><div class="srow-h"><span>${i+1}. ${esc(k)}</span><span class="s" style="color:var(--muted);font-size:12px">${x.n}×</span><span class="out">${eur(x.v)}</span></div></div>`).join('')}</div></div>`:''}
-    ${Object.keys(pBy).length?`<div class="sec"><div class="sh">Nach Bezug</div><div class="group">${Object.entries(pBy).map(([k,val])=>`<div class="cell plain"><div class="t">${esc(k)}</div><div class="v">${eur(val)}</div></div>`).join('')}</div></div>`:''}`}
+    `}
   if(repV=='Analyse'){S.revOff=off;let bud='';{const sv=repV;repV='Budget';const s=viewRep();repV=sv;const i=s.indexOf('<div class="sec"><div class="sh">Budget gegen Ist');if(i>=0)bud=s.slice(i)}
     return head+(repB=='Alle'&&off<=0?anaCardHtml(off):'')+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv','ans'])}
   if(repV=='Jahr'){drill={k:'year'};return viewYear(bs)}
