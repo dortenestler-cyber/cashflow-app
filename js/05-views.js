@@ -199,7 +199,7 @@ function dayBlocks(L,parts){const CR=L.filter(e=>isCorrE(e)&&!isPlan(e));L=L.fil
   const crSum=Math.round(CR.reduce((s,e)=>s+(e.type=='in'?e.a:-e.a),0)*100)/100,corH=CR.length?`<div class="lplan"><button class="lp-row" id="corTg" aria-expanded="${corOpen}"><b>Korrekturen</b><span class="lp-n" aria-label="${CR.length} Korrektur${CR.length==1?'':'en'}">${CR.length}</span><span class="${crSum>=0?'in':'lp-o'}">${crSum>=0?'+':'−'}${eur(Math.abs(crSum))}</span><span class="lp-ch${corOpen?' on':''}">›</span></button>${corOpen?`<div class="mmcard">${CR.slice().sort((a,b)=>b.t-a.t).map(mmRow).join('')}</div>`:''}</div>`:'';
   const rest=todayH+(L.length||!fut.length?dayBlocks0(L):'');return parts?[planH+corH,rest]:planH+corH+rest}
 /* v735: Suche in den Buchungen über alle Zeiträume (inkl. Archiv), nach Monaten gruppiert; „Nur dieser Monat“ schaltet auf die alte Suche zurück */
-const qMatch=(e,s)=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' '),e.hg].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.'));
+const qMatch=(e,s)=>[e.n,e.c,e.p,e.bz,e.b,e.sc,(e.tg||[]).join(' '),e.hg].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.'));
 function qAllRows(){const s=String(q).toLowerCase().replace(/^#/,'');let L=(S.exp||[]).filter(e=>!isPlan(e)&&!isCorrE(e)&&!ruHide(e));if(typeof archIn=='function'&&ARCH)L=L.concat(archIn(0,histT()));
   L=L.filter(e=>qMatch(e,s));if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);if(tflt!='Alle')L=L.filter(e=>e.type==tflt);return L}
 function bkSearchAll(){const L=qAllRows().sort((a,b)=>b.t-a.t),by={};L.slice(0,400).forEach(e=>{const d=new Date(e.t),k=d.getFullYear()*100+d.getMonth();(by[k]=by[k]||[]).push(e)});
@@ -261,7 +261,7 @@ function heroFree(N){const b=N.free,[w,c]=eur(Math.abs(b)).split(','),sg=x=>(x<0
 function viewList(){const p=period(off);let L=expV(p.s.getTime(),p.e.getTime()).filter(e=>inP(e,p));
   const skE=e=>((e.type=='in'||e.type=='out')&&isSinkN(e.b))||(e.type=='tr'&&(isSinkN(e.to)||isSinkN(e.b)))/* v626: Sinking Funds (Bestand) steht nicht in der Buchungsliste und nicht im Kopf */;
   if(flt!='Alle')L=L.filter(e=>e.b==flt||e.to==flt);/* v647: Sinking-Buchungen stehen wieder in der Liste (Bestandsbuchung), nur die Kopfrechnung lässt sie weg */
-  if(q=='#lade')L=L.filter(e=>e.kwh>0||isCharge(e));else if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
+  if(q=='#lade')L=L.filter(e=>e.kwh>0||isCharge(e));else if(q){const s=q.toLowerCase().replace(/^#/,'');L=L.filter(e=>[e.n,e.c,e.p,e.bz,e.b,e.sc,(e.tg||[]).join(' ')].join(' ').toLowerCase().includes(s)||String(e.a).includes(s.replace(',','.')))}
   if(tflt!='Alle')L=L.filter(e=>e.type==tflt);
   const nH=L.filter(isHistE).length;if(!S.histShow)L=L.filter(e=>!isHistE(e));const hbar=nH?`<button class="chip histtg" id="histTg">${I('calendar',13)} ${S.histShow?'Historie ausblenden':'Historie zeigen ('+nH+')'}</button>`:'';
   const LW=wk?L.filter(e=>e.t>=wk[0]&&e.t<wk[1]):L;
@@ -670,7 +670,7 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const parts=[];bs.forEach(b=>{const by={};spendRows(p.s.getTime(),p.e.getTime(),{accs:[b],kind:kf}).forEach(r=>by[r.c]=(by[r.c]||0)+r.a);/* v729 */
       Object.entries(by).sort((x,y)=>y[1]-x[1]).forEach(([k,val],i)=>parts.push({b,c:k,k:repB=='Alle'?k+' · '+SHORT[b]:k,v:val,ico:icoOf(b,k),col:`color-mix(in srgb,${HEX[b]} ${100-i*14}%,var(--card))`}))});
     parts.sort((a,b)=>b.v-a.v);const tot=parts.reduce((s,x)=>s+x.v,0);
-    const pBy={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&kOk(e,kf)&&e.p&&e.type=='out'&&bs.includes(e.b)).forEach(e=>pBy[e.p]=(pBy[e.p]||0)+e.a);
+    const pBy={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&kOk(e,kf)&&(e.bz||e.p)&&e.type=='out'&&bs.includes(e.b)).forEach(e=>{const k=e.bz||'mit '+e.p;pBy[k]=(pBy[k]||0)+e.a});
     const byN={};RX().filter(e=>inP(e,p)&&!isPlan(e)&&kOk(e,kf)&&e.type=='out'&&bs.includes(e.b)&&e.n).forEach(e=>{const k=e.n.trim();byN[k]=(byN[k]||{v:0,n:0});byN[k].v+=e.a;byN[k].n++});
     const topN=Object.entries(byN).sort((a,b)=>b[1].v-a[1].v).slice(0,6);
     const tU=usedSum(bs,off,'Alle'),tR=usedSum(bs,off,'Wiederkehrend');
@@ -688,7 +688,7 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     <div class="sec"><div class="sh">Kategorien im Monat</div>${insl(insCat)}${parts.length?'':'<div class="chartbox"><div class="empty">Keine Ausgaben in diesem Zeitraum.</div></div>'}<!-- v394: sortierte Balken statt Donut -->
      ${parts.length?`<div class="group">${parts.map(x=>`<button class="cell" data-dc="${esc(x.b)}|${esc(x.c)}"><div class="ico" style="background:${x.col};color:#fff">${x.ico}</div><div class="t"><div>${esc(x.k)}</div><div class="bar"><i style="width:${(x.v/tot*100).toFixed(0)}%;background:${x.col}"></i></div></div><div class="v">${eur(x.v)}<div class="s">${Math.round(x.v/tot*100)} %</div></div><span class="chev">›</span></button>`).join('')}</div>`:''}</div>
     ${topN.length?`<div class="sec"><div class="sh">Größte Ausgaben</div><div class="mmcard">${topN.map(([k,x],i)=>`<div class="srow"><div class="srow-h"><span>${i+1}. ${esc(k)}</span><span class="s" style="color:var(--muted);font-size:12px">${x.n}×</span><span class="out">${eur(x.v)}</span></div></div>`).join('')}</div></div>`:''}
-    ${Object.keys(pBy).length?`<div class="sec"><div class="sh">Mit Personen</div><div class="group">${Object.entries(pBy).map(([k,val])=>`<div class="cell plain"><div class="t">${esc(k)}</div><div class="v">${eur(val)}</div></div>`).join('')}</div></div>`:''}`}
+    ${Object.keys(pBy).length?`<div class="sec"><div class="sh">Nach Bezug</div><div class="group">${Object.entries(pBy).map(([k,val])=>`<div class="cell plain"><div class="t">${esc(k)}</div><div class="v">${eur(val)}</div></div>`).join('')}</div></div>`:''}`}
   if(repV=='Analyse'){S.revOff=off;let bud='';{const sv=repV;repV='Budget';const s=viewRep();repV=sv;const i=s.indexOf('<div class="sec"><div class="sh">Budget gegen Ist');if(i>=0)bud=s.slice(i)}
     return head+(repB=='Alle'&&off<=0?anaCardHtml(off):'')+reviewBody(off).replace('<div class="sec"><div class="sh">Was gut lief</div>',bud+'<div class="sec"><div class="sh">Was gut lief</div>')+toolBar(['report','yearrev','tax','archiv','ans'])}
   if(repV=='Jahr'){drill={k:'year'};return viewYear(bs)}
