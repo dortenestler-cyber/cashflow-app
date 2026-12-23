@@ -105,7 +105,7 @@ const bTile=(e,tag,cc,ci)=>{if(S.brandLogos!==true||S.brandList===false||!e||e.t
   return false?`<${tag} class="ico bt blg"><img src="${bLogo(d)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('bflat');this.parentNode.style.setProperty('--bc','${bColor(d)}');this.outerHTML='${esc(bMono(d))}'">${badge}</${tag}>`:`<${tag} class="ico bt bflat" style="--bc:${bColor(d)}${bMono(d).length>2?';font-size:11px':''}">${esc(bMono(d))}${badge}</${tag}>`};
 
 /* ---------- Logo-Suche: Simple Icons, Webseiten-Icon, eigenes Bild → flaches Icon in Original-Umrissen ---------- */
-const SI_CDN='https://cdn.jsdelivr.net/npm/simple-icons@16';let SIX=null,SIXP=null;
+const SI_CDN='https://cdn.jsdelivr.net/npm/simple-icons@16.41.0';let SIX=null,SIXP=null;
 const siSlug=t=>(String(t).replace(/\+/g,'plus').replace(/^\./,'dot-').replace(/\./g,'dot').replace(/&/g,'and').replace(/đ/g,'d').replace(/ħ/g,'h').replace(/ı/g,'i').replace(/ĸ/g,'k').replace(/ŀ/g,'l').replace(/ł/g,'l').replace(/ß/g,'ss').replace(/ŧ/g,'t').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''));
 async function siIndex(){if(SIX)return SIX;if(SIXP)return SIXP;SIXP=(async()=>{const u=SI_CDN+'/data/simple-icons.json';let r=null;try{const c=await caches.open('cf-logos');r=await c.match(u);if(!r){r=await fetch(u);if(r.ok)await c.put(u,r.clone())}}catch(e){r=await fetch(u)}
   const d=await r.json();SIX=(Array.isArray(d)?d:d.icons||[]).map(x=>({t:x.title,hex:'#'+x.hex,slug:x.slug||siSlug(x.title),aka:[...((x.aliases&&x.aliases.aka)||[]),...Object.values((x.aliases&&x.aliases.loc)||{})].join(' ')}));return SIX})();try{return await SIXP}catch(e){SIXP=null;throw e}}
