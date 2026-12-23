@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Patch (Build 782, 23.12.): Planen › Änderungen: Ende aus Kündigung/Enddatum steht auch bei nicht monatlichen Posten (z. B. quartalsweise) in der Zeile. Test v782. Feste Entscheidungen geprüft.
 Patch (Build 781, 23.12.): Wunsch Dodo – Planen › Änderungen: bekannte Kündigungen/Enddaten zählen ohne „Übernehmen“ (Zeile zeigt „endet nach …“, Auswahl vorbelegt, Abschnitt „Bereits geplant“ entfernt); Ende-Auswahl mit kurzem Monatsnamen statt abgeschnittenem Zeitraum (`cxShort`). Test v781. Feste Entscheidungen geprüft.
 Patch (Build 780, 22.12.): Wunsch Dodo – Buchungsmaske › „Geld kommt zurück“: Knopf „50 %“ setzt den Rückzahlungsbetrag auf die Hälfte der Ausgabe (`erf50`). Feste Entscheidungen geprüft.
 Patch (Build 769, 22.12.): Wunsch Dodo – Planen › Sparen und Rücklagen zeigt bei Umbuchungen das Ziel („Umbuchung → Konto“). Test v769. Feste Entscheidungen geprüft.
