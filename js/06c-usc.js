@@ -2,7 +2,7 @@
    S.usc = {on,fee,sp:[{id,n,kw,lim,single,month,extra?}],vis:[{id,d,sp,st,open?,ap?}]}.
    v707: extra = Aufpreis je Besuch (z. B. Klettern), wird beim Erfassen als v.ap am Besuch gespeichert – Preisänderungen gelten nur für neue Besuche.
    Besuche sind keine Buchungen (nicht in cls()/planned()), liegen nur lokal. Nutzer pflegt Beitrag, Limits, Einzel-/Monatspreis selbst. */
-const USC_DEF=()=>({on:false,fee:59,sp:[{id:'s1',n:'Bouldern',kw:'bouldern, boulder, steinbock',lim:8,single:14.9,month:75},{id:'s2',n:'Fitness',kw:'fitness, fair fitness',lim:31,single:0,month:12.99}],vis:[]});
+const USC_DEF=()=>({on:false,fee:59,sp:[{id:'s1',n:'Bouldern',kw:'bouldern, boulder',lim:8,single:14.9,month:75},{id:'s2',n:'Fitness',kw:'fitness',lim:31,single:0,month:12.99}],vis:[]});
 function uscGet(){if(!S.usc||!S.usc.sp)S.usc=USC_DEF();S.usc.vis=S.usc.vis||[];return S.usc}
 const uscR2=v=>Math.round(v*100)/100;
 /* Kosten der Alternative bei n Besuchen: Einzelpreis × n, gedeckelt durch Monatskarte (je was es gibt) */
@@ -123,7 +123,7 @@ function uscSetSheet(){const U=uscGet(),num=v=>{const n=parseFloat(String(v).rep
    <div class="cell plain"><label for="ucM${i}">Monatskarte (€)</label><input id="ucM${i}" inputmode="decimal" value="${s.month?String(s.month).replace('.',','):''}" style="text-align:right"></div>
    <div class="cell plain"><label for="ucA${i}">Aufpreis je Besuch (€)</label><input id="ucA${i}" inputmode="decimal" value="${s.extra?String(s.extra).replace('.',','):''}" placeholder="0" style="text-align:right"></div></div></div>`).join('')}
    <button class="btn soft" id="ucAddSp" style="margin:4px 0 10px">+ Sportart hinzufügen</button>
-   <div class="note">Alternative je Sportart = günstiger aus Einzelpreis × Besuche und Monatskarte (oder Direktvertrag: nur Monatskarte eintragen). Die Stichwörter ordnen Kurzbefehl-Besuche (z. B. „Training Bouldern Halle“) der Sportart zu. Aufpreis: was du im Studio zusätzlich zum Club zahlst (z. B. Klettern). Er zählt zu den Club-Kosten dieser Sportart; die Zahlung selbst buchst du normal. Ein neuer Preis gilt nur für neue Besuche. Entfernen geht nur bei Sportarten ohne Besuche.</div>`,'Urban Sports Club');
+   <div class="note">Alternative je Sportart = günstiger aus Einzelpreis × Besuche und Monatskarte (oder Direktvertrag: nur Monatskarte eintragen). Die Stichwörter ordnen Kurzbefehl-Besuche (z. B. „Training Bouldern Halle Nord“) der Sportart zu. Aufpreis: was du im Studio zusätzlich zum Club zahlst (z. B. Klettern). Er zählt zu den Club-Kosten dieser Sportart; die Zahlung selbst buchst du normal. Ein neuer Preis gilt nur für neue Besuche. Entfernen geht nur bei Sportarten ohne Besuche.</div>`,'Urban Sports Club');
    $('ucAddSp').onclick=()=>{read();D.push({id:'s'+uid(),n:'Neue Sportart',kw:'',st:[],lim:0,single:0,month:0,extra:0});draw();const i=D.length-1;setTimeout(()=>{const el=$('ucN'+i);if(el){el.scrollIntoView({block:'center'});el.select()}},50)};
    document.querySelectorAll('[data-ucdel]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.ucdel,n=cnt(D[i].id);if(n){toast(D[i].n+' hat '+n+' Besuche und bleibt. Besuche zuerst löschen.');return}D.splice(i,1);draw()});
    $('ucOk').onclick=()=>{read();U.fee=fee;D.forEach(s=>{if(!s.kw)s.kw=s.n});U.sp=D;U.on=true;save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}};

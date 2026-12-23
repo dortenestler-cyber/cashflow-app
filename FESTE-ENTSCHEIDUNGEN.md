@@ -2,7 +2,7 @@
 
 Diese Liste gilt vor jeder Änderung. Vor dem Umsetzen prüfen, ob die Änderung einen Punkt berührt.
 Berührt sie einen Punkt oder eine Nutzereinstellung (Konten, Budgets, „Rest bleibt“, Zinsen, Wechselgeld …):
-**erst bei Nutzer nachfragen, nichts überschreiben**, auch nicht per Migration. Neue Entscheidungen hier mit Datum eintragen.
+**erst beim Nutzer nachfragen, nichts überschreiben**, auch nicht per Migration. Neue Entscheidungen hier mit Datum eintragen.
 Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste Entscheidungen“), `R` = Rechentest, `–` = nur Regel.
 
 | # | Entscheidung | Seit | Test |
@@ -36,5 +36,5 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 25 | Es gibt keinen Jahresplaner mehr: Termin-Posten sind Sparziele mit Zieldatum (einmalig oder jährlich), Verteilen betrifft nur das Konto „Ziele“. | 14.12.2026 | R |
 | 28 | Kein Monatsabschluss mehr. Die Monatsprognose (Chart, Konten, Anstehendes) liegt in Buchungen, Planen hat nur Zukunft und Ziele. Der Jahreswechsel erscheint nur im Dezember, wenn er ansteht; erledigte Schritte verschwinden. | 18.12.2026 | R |
 | 29 | Gehalt (Release 1.75): TVöD-VKA, Zulage als fester Betrag, Eingabe in Einstellungen › Buchen & Kategorien, Ansicht in Rückblick › Auswertung. Nur Anzeige: ändert nie Buchungen, Pläne oder Budgets. Einmalzahlungen (Prämie usw.) stehen im Verlauf, nie in der Prognose. „Dein Jahr“ ist dafür aus Mehr entfallen (weiter über Rückblick › Jahr). | 18.12.2026 | R |
-| 30 | Anschaffungen „Lohnt sich das?“ (Release 1.76): Rückblick › Weitere Werkzeuge › Anschaffungen ersetzt dort „Größere Ausgaben“. Nur Auswertung (Kosten pro Monat, je Nutzung, Break-even), keine Buchungen. „Größere Ausgaben“ ist ganz entfernt, auch die Karte „Reicht Sinking Funds?“ in Planen (20.12. auf Wunsch von Nutzer). | 19.12.2026 | R |
+| 30 | Anschaffungen „Lohnt sich das?“ (Release 1.76): Rückblick › Weitere Werkzeuge › Anschaffungen ersetzt dort „Größere Ausgaben“. Nur Auswertung (Kosten pro Monat, je Nutzung, Break-even), keine Buchungen. „Größere Ausgaben“ ist ganz entfernt, auch die Karte „Reicht Sinking Funds?“ in Planen (20.12. auf Wunsch vom Nutzer). | 19.12.2026 | R |
 | 31 | Schutz vor eingeschleustem Code (v783): Content-Security-Policy in `index.html` bleibt. Keine fremden Skripte, kein `eval`. Neuer Netz-Host nur mit Eintrag in der CSP (`connect-src`/`img-src`). Inline-Skript nur mit neuem Hash. | 23.12.2026 | S |
