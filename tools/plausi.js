@@ -731,6 +731,22 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
    if(!fs.existsSync(path.join(ROOT,'FESTE-ENTSCHEIDUNGEN.md'))||!/FESTE-ENTSCHEIDUNGEN/.test(rd('CLAUDE.md')))bad.push('Liste oder Verweis in CLAUDE.md fehlt');
    if(!/wlLim\(\)|S\.wl\.lim\|\|5|lim:5/.test(rd('js/10-vermoegen.js')))bad.push('Vermögen-Limit 5 fehlt (Entscheidung 15)');
    if(bad.length){fail++;console.log('FEHLER  [Feste Entscheidungen] '+bad.join('; '))}}
+  /* 23.12.2026 Sicherheit (Schutz vor eingeschleustem Code): CSP muss da sein, Inline-Skripte nur mit passendem Hash, keine fremden Skripte, kein eval */
+  {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[],h=rd('index.html'),cr=require('crypto');
+   const cm=h.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
+   if(!cm)bad.push('Content-Security-Policy fehlt in index.html');
+   else{const csp=cm[1];if(/script-src[^;]*('unsafe-inline'|'unsafe-eval'|\*)/.test(csp))bad.push('script-src erlaubt unsichere Quellen');
+    for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)){const hs="'sha256-"+cr.createHash('sha256').update(m[1]).digest('base64')+"'";if(!csp.includes(hs))bad.push('Inline-Skript ohne Hash in der CSP (Hash neu berechnen): '+m[1].slice(0,40))}
+    const ok=new Set([...csp.matchAll(/https:\/\/(?:\*\.)?([a-z0-9.-]+)/g)].map(x=>x[1]));
+    /* nur serverseitig (Supabase-Funktionen, Text im Code) oder Verweise, nie vom Gerät aus aufgerufen */
+    const srv=['query1.finance.yahoo.com','query2.finance.yahoo.com','fc.yahoo.com','news.google.com','www.bing.com','www.w3.org','dortenestler-cyber.github.io','github.com','supabase.com','supabase.co','api.anthropic.com','claude.ai','console.anthropic.com'];
+    const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n');
+    const nw=new Set();for(const m of all.matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)){const d=m[1];if(!ok.has(d)&&!srv.includes(d)&&!d.endsWith('.supabase.co')&&!d.endsWith('.supabase.com'))nw.add(d)}
+    if(nw.size)bad.push('Neuer Netz-Host im Code, nicht in der CSP und nicht als „nur serverseitig“ eingetragen: '+[...nw].join(', '))}
+   if(/<script[^>]+src=["']?https?:/i.test(h)||/<link[^>]+href=["']?https?:[^>]*stylesheet/i.test(h))bad.push('Externes Skript oder Stylesheet in index.html');
+   const all2=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n');
+   if(/\beval\(|new Function\(|document\.write\(|createElement\(['"]script['"]\)/.test(all2.replace(/`[\s\S]{0,0}`/,'')))bad.push('eval, new Function, document.write oder dynamisches Skript im Code');
+   if(bad.length){fail++;console.log('FEHLER  [Sicherheit] '+bad.join('; '))}}
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
