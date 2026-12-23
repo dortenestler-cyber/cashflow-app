@@ -638,7 +638,7 @@ function devHtml(){const D=S.devSel=S.devSel||{r:'1y',c:'',q:''},R=devRange(D.r)
    ${top.length?`<div class="dcard"><div class="dch"><i class="c2"></i><b>Wofür genau</b><span>${L.length} Buchungen</span></div><div class="mmcard">${top.map(([k,v])=>`<div class="srow"><div class="srow-h"><span>${esc(k)} <small style="color:var(--muted)">${v.n}×</small></span><span></span><b>${eur(v.v)} <small style="color:var(--muted);font-weight:400;font-size:12px">· ${sum?Math.round(v.v/sum*100):0} %</small></b></div><div class="bar" style="height:6px"><i style="width:${(v.v/top[0][1].v*100).toFixed(0)}%;background:var(--accent)"></i></div></div>`).join('')}</div></div>`:''}
    ${chHtml}${uscVerlaufHtml(ms,lab)}${salCardHtml(ms.map(m=>({s:m.s,e:m.e,l:m.l,ll:m.ll})),lab)}`}
 /* v709: Reiter Ausgaben und Verlauf zu „Auswertung“ gebündelt (Unterreiter 12 Monate / Monat) */
-let VCARDS='';/* v765: Karten Laden, Urban Sports Club, Gehalt aus dem Verlauf, die die Übersicht (12 Monate) mit anzeigt */
+let VCARDS='';/* v765: Karten Laden, Sport-Abo, Gehalt aus dem Verlauf, die die Übersicht (12 Monate) mit anzeigt */
 const REPG=[['Monat','Monat',[['Analyse','Monat']]],['Trends','Auswertung',[['Ueb','Übersicht']]]];
 const repGrp=v=>(REPG.find(g=>g[2].some(x=>x[0]==v))||REPG[0])[0];
 function repSub(){const g=REPG.find(x=>x[0]==repGrp(repV));return g&&g[2].length>1?`<div class="seg subseg" id="repV">${g[2].map(([v,l])=>`<button class="${repV==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`:''}

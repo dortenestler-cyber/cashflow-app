@@ -3,7 +3,7 @@ function sample(){const ex=[],P0=period(0,1);
   const at=(off,dd,h)=>{const p=period(off,1);return Math.min(new Date(p.s.getFullYear(),p.s.getMonth(),dd,h||12).getTime(),Date.now())};
   const add=(off,b,c,a,n,dd,h,type,extra)=>ex.push(Object.assign({id:uid(),type:type||'out',b,c,a,n,t:at(off,dd,h)},extra||{}));
   add(0,"Flow","Lebensmittel",54.2,"Edeka",1,10);add(0,"Flow","Drogerie",23.9,"DM",1,17);add(0,"Flow","Lebensmittel",32.2,"Rewe",2,18);
-  add(0,"Flow","Mobilität",9.8,"VAG Tagesticket",3,8);add(0,"Gönn dir","Restaurant",42,"Italiener",1,20,'out',{p:"Anna"});
+  add(0,"Flow","Mobilität",9.8,"VAG Tagesticket",3,8);add(0,"Gönn dir","Restaurant",42,"Italiener",1,20,'out',{p:"Alex"});
   add(0,"Gönn dir","Freizeit",65,"Konzertticket",2,12);add(0,"Gönn dir","Café",7.4,"Flat White",3,9);
   add(0,"Gönn dir","Freizeit",29.9,"Fitnessstudio",1,7,'out',{rid:'r1',pk:pkey(P0)});
   add(0,"Flow","Drogerie",6.5,"Rückgabe DM",2,15,'in');
@@ -15,13 +15,13 @@ function sample(){const ex=[],P0=period(0,1);
     if(o%2==0)add(o,"Flow","Friseur",48,"Friseur",Math.floor(rnd(5,25)),14);
     if(rnd(0,1)>.5)add(o,"Flow","Gesundheit",+rnd(8,25).toFixed(2),"Apotheke",Math.floor(rnd(1,L)),11);
     add(o,"Gönn dir","Freizeit",29.9,"Fitnessstudio",1,7);
-    for(let k=0;k<Math.round(rnd(1,3.4));k++)add(o,"Gönn dir","Restaurant",+rnd(22,48).toFixed(2),"Essen gehen",Math.floor(rnd(1,L)),20,'out',rnd(0,1)>.5?{p:"Anna"}:null);
+    for(let k=0;k<Math.round(rnd(1,3.4));k++)add(o,"Gönn dir","Restaurant",+rnd(22,48).toFixed(2),"Essen gehen",Math.floor(rnd(1,L)),20,'out',rnd(0,1)>.5?{p:"Alex"}:null);
     for(let k=0;k<5;k++)add(o,"Gönn dir","Café",+rnd(3.5,7).toFixed(2),"Café",Math.floor(rnd(1,L)),10);
     add(o,"Gönn dir","Freizeit",+rnd(15,60).toFixed(2),"Kino & Co.",Math.floor(rnd(1,L)),19);
     if(rnd(0,1)>.35)add(o,"Gönn dir","Shopping",+rnd(20,85).toFixed(2),"Shopping",Math.floor(rnd(1,L)),15);
     if(rnd(0,1)>.6)add(o,"Gönn dir","Geschenke",+rnd(15,40).toFixed(2),"Geschenk",Math.floor(rnd(1,L)),13);
     if(o==-4)add(o,"Sinking Funds","Technik",120,"Neues Handycase & Ladegerät",12,12);
-    if(o==-8)add(o,"Sinking Funds","Reise",240,"Wochenende Leipzig",20,9);}
+    if(o==-8)add(o,"Sinking Funds","Reise",240,"Wochenendtrip",20,9);}
   return ex.filter(e=>e.a>0)}
 const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sinking Funds":100},cats:structuredClone(DEFCATS),
   rec:[{id:'r1',type:'out',b:"Gönn dir",c:"Freizeit",a:29.9,n:"Fitnessstudio",day:1},{id:'r2',type:'out',b:"Flow",c:"Gesundheit",a:12.99,n:"Apotheke Vitamine",day:15}],
@@ -84,13 +84,13 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   if(!S.since)S.since=period(0).s.getTime();S.closed=S.closed||[];if(S.rollTo===undefined)S.rollTo=ALL.includes('Sinking Funds')?'Sinking Funds':null;S.checkins=S.checkins||[]}
 function ensureAccts(){if(S.accts){refreshA();ensureFlags();return}
   S.accts=[{n:"Flow",kind:'budget',col:'#4F6BED',vis:true,tot:true},{n:"Gönn dir",kind:'budget',col:'#F0657A',vis:true,tot:true},{n:"Sinking Funds",kind:'budget',col:'#22A699',vis:true,tot:true},
-    {n:"Comdirect",kind:'konto',col:'#5C6B8A',vis:true,tot:false,start:S.ex?412:0}];
+    {n:"Comdirect",kind:'konto',col:'#5C6B8A',vis:true,tot:false,start:S.ex?400:0}];
   S.cats=S.cats||{};S.cats["Comdirect"]=[["Gehalt","bolt"],["Fixkosten","home"],["Versicherung","lifebuoy"],["Abos","repeat"],["Budgets & Sparen","target"],["Sonstiges","dot"]];
   S.budgets=S.budgets||{};if(S.bg&&!S.bg.Comdirect)S.bg.Comdirect={g:8};
   if(S.ex){const p=period(0),t=(d,h)=>Math.min(new Date(p.s.getFullYear(),p.s.getMonth(),d,h).getTime(),Date.now());
-    S.exp.push({id:uid(),type:'in',b:'Comdirect',c:'Gehalt',a:3200,n:'Gehalt',t:t(1,7)},{id:uid(),type:'out',b:'Comdirect',c:'Fixkosten',a:1180,n:'Miete & Nebenkosten',t:t(1,8)},
-      {id:uid(),type:'out',b:'Comdirect',c:'Budgets & Sparen',a:1075,n:'Monatsverteilung auf Konten',t:t(1,9)},{id:uid(),type:'out',b:'Comdirect',c:'Abos',a:47.97,n:'Handy, Streaming, Cloud',t:t(2,10)},
-      {id:uid(),type:'out',b:'Comdirect',c:'Versicherung',a:96.4,n:'Haftpflicht & Hausrat',t:t(3,9)})}
+    S.exp.push({id:uid(),type:'in',b:'Comdirect',c:'Gehalt',a:3000,n:'Gehalt',t:t(1,7)},{id:uid(),type:'out',b:'Comdirect',c:'Fixkosten',a:1000,n:'Miete & Nebenkosten',t:t(1,8)},
+      {id:uid(),type:'out',b:'Comdirect',c:'Budgets & Sparen',a:1000,n:'Monatsverteilung auf Konten',t:t(1,9)},{id:uid(),type:'out',b:'Comdirect',c:'Abos',a:45,n:'Handy, Streaming, Cloud',t:t(2,10)},
+      {id:uid(),type:'out',b:'Comdirect',c:'Versicherung',a:90,n:'Haftpflicht & Hausrat',t:t(3,9)})}
   refreshA();ensureFlags()}
 let saveWarn=0,DV=0,svT=0,SVOFF=false;const saveNow=()=>{clearTimeout(svT);svT=0;if(SVOFF)return;try{localStorage.setItem('dodo4',JSON.stringify(S))}catch(e){if(Date.now()-saveWarn>6e4){saveWarn=Date.now();setTimeout(()=>{try{toast('Speicher voll: Änderungen konnten auf diesem Gerät nicht gesichert werden. Belegfotos entfernen oder Online-Sync nutzen.')}catch(_){}},0)}}try{syDirty()}catch(e){}};
 /* v652: Kündigung gilt überall – das Vertragsende wird zum „bis“-Datum der Buchung (endC = von der Kündigung gesetzt), Aufheben nimmt es zurück */

@@ -27,7 +27,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['cats','grid','Kategorien','Anlegen, umbenennen, Bereiche, aufräumen'],
   ['car','bolt','Auto',(()=>{const c=curCar();return c?c.n+(carLast(c)?' · '+Math.round(carLast(c).km).toLocaleString('de-DE')+' km':''):'Kilometerstand, Akku, Wechsel'})()],
   ['@salSet','briefcase','Gehalt',(()=>{const s=salGet();return s.on?'E '+s.eg+' · Stufe '+s.st+(s.zul.length?' · Zulage':''):'Entgeltgruppe, Stufe, Zulage, Besonderheiten'})()],
-  ['@uscSet','dumbbell','Urban Sports Club',(()=>{const U=uscGet();return U.on?eur0(U.fee)+'/Mon. · '+U.sp.map(x=>x.n).join(', '):'Beitrag, Sportarten, Filialen, Aufpreise'})()],
+  ['@uscSet','dumbbell','Sport-Abo',(()=>{const U=uscGet();return U.on?eur0(U.fee)+'/Mon. · '+U.sp.map(x=>x.n).join(', '):'Beitrag, Sportarten, Filialen, Aufpreise'})()],
   ['rec','repeat','Wiederkehrende Buchungen',(()=>{const n=(S.rec||[]).filter(r=>!r.paused).length;return n+' aktiv · Fixkosten, Abos, Verträge'})()],
   ['fav','star','Favoriten',S.fav.length+' Schnellbuchungen']]],
  'g:schutz':['Schutz & Sicherheit','lock',c3,[

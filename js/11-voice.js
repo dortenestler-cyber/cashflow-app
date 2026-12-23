@@ -397,14 +397,14 @@ const SIRI_GUIDE=[
   'Aktion *Inhalte von URL abrufen*: Adresse von Kurzbefehl 8 einfügen. *Mehr anzeigen* › Methode *POST*, Anfragetext *JSON*, *Neues Feld* › *Text*, Schlüssel „txt“, Wert: „Beleg: “ und direkt dahinter die Variable *Text aus Bild*.',
   'Benutzen: Bon fotografieren oder Screenshot › Teilen › *An CashFlow*. CashFlow legt dir die Buchung beim Öffnen zum Bestätigen vor.',
   'PDF-Rechnungen brauchen keinen Kurzbefehl: in CashFlow unter Belege & Gewährleistung *Aus Ordner* tippen und das PDF in Dateien wählen.']],
- ['Kurzbefehl 9 · Training (Urban Sports Club, automatisch)',[
+ ['Kurzbefehl 9 · Training (Sport-Abo, automatisch)',[
   'Je Studio oder Filiale eine eigene Automation: Kurzbefehle-App › Tab *Automation* › *+* › *Ankunft*.',
   'Ort wählen (z. B. die Filiale), *Sofort ausführen* an, „Bei Ausführung benachrichtigen“ aus › Weiter › *Neuer leerer Kurzbefehl*.',
   'Aktion *Text*: „Training Bouldern Halle Nord“ (erst Sportart, dann Filiale; so heißt der Besuch später in der Liste).',
   'Aktion *URL codieren* – ins Feld nur die Variable *Text*.',
   'Zweite Aktion *Text* – Adresse von Kurzbefehl 1, *URL-codierter Text* direkt dahinter.',
   'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion.',
-  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Auswertung › Urban Sports Club als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.',
+  'Der Besuch erscheint beim nächsten Öffnen in Rückblick › Auswertung › Sport-Abo als „offen“; dort mit *Passt* bestätigen oder ✕ verwerfen. Mehrfach am selben Tag und Studio zählt einmal. Die Sportart erkennt CashFlow an den Stichwörtern unter Einstellungen der Karte.',
   'Sportart mit Aufpreis (z. B. Klettern): genauso einrichten wie die anderen. Den Aufpreis trägt CashFlow selbst aus den Einstellungen der Karte ein (*Aufpreis je Besuch*); im Kurzbefehl steht kein Betrag.']],
  ['Aufräumen',[
   'Alte Kurzbefehle mit der Aktion „In Zwischenablage kopieren“ löschen.',
@@ -473,13 +473,13 @@ function siriHtml(){const sk=siriGet(),skk=sk?sk.k:'DEIN-SCHLUESSEL',u=siriFnUrl
      ${step(2,'„Text aus Bild extrahieren“','Aus Kurzbefehl-Eingabe.')}
      ${step(3,'„Inhalte von URL abrufen“','Adresse oben einfügen. „Mehr anzeigen“ › Methode POST, Anfragetext JSON, neues Feld „Text“, Schlüssel txt, Wert: „Beleg: “ + Variable „Text aus Bild“.')}${siriMockHtml(SIRI_MOCK[5])}</div>
      <div class="note">Bon fotografieren oder Bestellbestätigung als Screenshot › Teilen › „An CashFlow“. CashFlow sucht Summe, Händler und Datum und legt dir die Buchung beim Öffnen zum Bestätigen vor. Screenshots aus der Lade-App mit kWh erkennt CashFlow als einzelne Ladungen und bietet dir die Sammelabrechnung an. PDF-Rechnungen ohne Kurzbefehl unter Belege &amp; Gewährleistung › „Aus Ordner“. Braucht die Funktion „push“ ab v8 (Einstellungen › Supabase-Einrichtung).</div></div>`],
-['9','dumbbell','Training (Urban Sports Club)','Besuch automatisch bei Ankunft erfassen',`<div class="sec"><div class="sh">Kurzbefehl 9 · Training (Ort-Automation)</div><div class="group">${cp('siT',u+'?op=siri&k='+encodeURIComponent(skk)+'&txt=')}</div><div class="mmcard">
+['9','dumbbell','Training (Sport-Abo)','Besuch automatisch bei Ankunft erfassen',`<div class="sec"><div class="sh">Kurzbefehl 9 · Training (Ort-Automation)</div><div class="group">${cp('siT',u+'?op=siri&k='+encodeURIComponent(skk)+'&txt=')}</div><div class="mmcard">
      ${step(1,'Kurzbefehle › Automation › + › Ankunft','Ort der Filiale wählen, „Sofort ausführen“ an, „Bei Ausführung benachrichtigen“ aus. Pro Studio oder Filiale eine eigene Automation.')}
      ${step(2,'„Text“','Training Bouldern Halle Nord (Sportart, dann Filiale).')}
      ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2.')}
      ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, direkt dahinter „URL-codierter Text“. (Die Adresse ist dieselbe wie bei Kurzbefehl 1.)')}
      ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen.')}${siriMockHtml(SIRI_MOCK[6])}</div>
-     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Auswertung › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Halle Nord“.</div>
+     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Auswertung › Sport-Abo. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Halle Nord“.</div>
      <div class="note">Sportart mit Aufpreis, z. B. Klettern: Automation genauso wie bei den anderen („Training Klettern [Filiale]“). Den Aufpreis nimmt CashFlow aus den Einstellungen der Karte („Aufpreis je Besuch“) und zählt ihn zu den Club-Kosten. Steigt der Preis, dort ändern; alte Besuche behalten ihren Betrag.</div></div>`],
 ['cal','calendar','Kalender-Abo','Abbuchungen im iPhone-Kalender',`<div class="sec"><div class="sh">Kalender-Abo</div><div class="group">${cp('siC',u+'?op=siri&k='+encodeURIComponent(skk)+'&m=ics')}</div><div class="mmcard">
      ${step(1,'iPhone-Einstellungen › Apps › Kalender › Kalenderaccounts','„Account hinzufügen“ › „Andere“ › „Kalenderabo hinzufügen“.')}

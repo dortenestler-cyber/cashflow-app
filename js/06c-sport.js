@@ -1,8 +1,8 @@
-/* ---------- Urban Sports Club: lohnt sich die Mitgliedschaft? (v692) ----------
+/* ---------- Sport-Abo: lohnt sich die Mitgliedschaft? (v692) ----------
    S.usc = {on,fee,sp:[{id,n,kw,lim,single,month,extra?}],vis:[{id,d,sp,st,open?,ap?}]}.
    v707: extra = Aufpreis je Besuch (z. B. Klettern), wird beim Erfassen als v.ap am Besuch gespeichert – Preisänderungen gelten nur für neue Besuche.
    Besuche sind keine Buchungen (nicht in cls()/planned()), liegen nur lokal. Nutzer pflegt Beitrag, Limits, Einzel-/Monatspreis selbst. */
-const USC_DEF=()=>({on:false,fee:59,sp:[{id:'s1',n:'Bouldern',kw:'bouldern, boulder',lim:8,single:14.9,month:75},{id:'s2',n:'Fitness',kw:'fitness',lim:31,single:0,month:12.99}],vis:[]});
+const USC_DEF=()=>({on:false,fee:50,sp:[{id:'s1',n:'Bouldern',kw:'bouldern, boulder',lim:8,single:12,month:60},{id:'s2',n:'Fitness',kw:'fitness',lim:31,single:0,month:10}],vis:[]});
 function uscGet(){if(!S.usc||!S.usc.sp)S.usc=USC_DEF();S.usc.vis=S.usc.vis||[];return S.usc}
 const uscR2=v=>Math.round(v*100)/100;
 /* Kosten der Alternative bei n Besuchen: Einzelpreis × n, gedeckelt durch Monatskarte (je was es gibt) */
@@ -60,7 +60,7 @@ function uscMonthHtml(off){const U=uscGet(),C=uscCalc(off),m=uscMonth(off);if(!C
    ${list?`<div class="anas">Besuche (${uscVisits(off,false).length})</div>${list}`:''}</div>`}
 const uscOff=t=>{const d=new Date(t);return (d.getFullYear()-now.getFullYear())*12+d.getMonth()-now.getMonth()};
 let USC_M='bes';
-function uscVerlaufHtml(ms,lab){const U=uscGet(),hd=`<div class="dch"><i class="c2"></i><b>Urban Sports Club</b><span style="display:flex;gap:14px">${U.on&&setView!='usc'?`<button class="link" data-set="usc">Monate</button>`:''}<button class="link" data-usc="set">Einstellungen</button></span></div>`;
+function uscVerlaufHtml(ms,lab){const U=uscGet(),hd=`<div class="dch"><i class="c2"></i><b>Sport-Abo</b><span style="display:flex;gap:14px">${U.on&&setView!='usc'?`<button class="link" data-set="usc">Monate</button>`:''}<button class="link" data-usc="set">Einstellungen</button></span></div>`;
   if(!U.on)return `<div class="dcard">${hd}<div class="mmcard"><div class="srow" style="color:var(--muted);font-size:13px">Prüft, ob sich die Mitgliedschaft lohnt: Kosten je Besuch und je Sportart gegen Einzelkarte oder Monatskarte. Unter „Einstellungen“ einrichten.</div></div></div>`;
   const M=ms.map(m=>({o:uscOff(m.s),l:m.l,ll:m.ll})),C=M.map(m=>uscCalc(m.o)),full=C.filter((c,i)=>c&&M[i].o<0),T=(l,v)=>`<div class="dt">${l}<b>${v}</b></div>`;
   const sum=uscR2(full.reduce((a,c)=>a+c.saving,0)),vis=full.reduce((a,c)=>a+c.N,0),fee=full.reduce((a,c)=>a+c.cost,0),apS=uscR2(full.reduce((a,c)=>a+c.ap,0)),apN=full.reduce((a,c)=>a+c.rows.reduce((x,r)=>x+r.apN,0),0),nF=full.length;
@@ -85,7 +85,7 @@ function uscView(){const n=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new D
   const yH=YR.length?`<div class="sec"><div class="sh">Jahre</div><div class="group">${YR.map(x=>`<div class="cell plain"><div class="t"><div>${x.y}</div><div class="s">${x.N} Besuche in ${x.k} ${x.k==1?'Monat':'Monaten'} · ${eur(x.fee/x.N)} je Besuch</div></div><b style="color:${x.sav>=0?'var(--accent)':'var(--bad)'}">${x.sav>=0?'+':''}${eur(x.sav)}</b></div>`).join('')}</div></div>`:'';
   const rows=ms.slice().reverse().map(m=>{const c=uscCalc(m.o);if(!c)return '';const op=USC_MO===m.o;
     return `<button class="cell" data-usc="mo:${m.o}" style="width:100%;text-align:left"><div class="t"><div>${m.ll}</div><div class="s">${c.rows.filter(r=>r.c).map(r=>esc(r.sp.n)+' '+r.c+(r.sp.lim?'/'+r.sp.lim:'')).join(' · ')} · ${eur(c.cost/c.N)} je Besuch</div></div><b style="color:${c.saving>=0?'var(--accent)':'var(--bad)'}">${c.saving>=0?'+':''}${eur(c.saving)}</b></button>${op?`<div class="cell plain" style="display:block">${uscMonthHtml(m.o)}</div>`:''}`}).join('');
-  return `${appbar({title:'Urban Sports Club',back:'setBack',noGear:true})}${uscVerlaufHtml(ms,lab)}${yH}${rows?`<div class="sec"><div class="sh">Monat für Monat</div><div class="group">${rows}</div></div>`:''}`}
+  return `${appbar({title:'Sport-Abo',back:'setBack',noGear:true})}${uscVerlaufHtml(ms,lab)}${yH}${rows?`<div class="sec"><div class="sh">Monat für Monat</div><div class="group">${rows}</div></div>`:''}`}
 let USC_VIEW='W';
 /* v695: Verlauf 6 Monate – Besuche je Sportart (gestapelt) und Ersparnis je Monat (Wunsch Nutzer 17.12.2026) */
 /* v709: feste, klar unterscheidbare Farben je Sportart (--blue ist in manchen Themen grün) */
@@ -123,12 +123,12 @@ function uscSetSheet(){const U=uscGet(),num=v=>{const n=parseFloat(String(v).rep
    <div class="cell plain"><label for="ucM${i}">Monatskarte (€)</label><input id="ucM${i}" inputmode="decimal" value="${s.month?String(s.month).replace('.',','):''}" style="text-align:right"></div>
    <div class="cell plain"><label for="ucA${i}">Aufpreis je Besuch (€)</label><input id="ucA${i}" inputmode="decimal" value="${s.extra?String(s.extra).replace('.',','):''}" placeholder="0" style="text-align:right"></div></div></div>`).join('')}
    <button class="btn soft" id="ucAddSp" style="margin:4px 0 10px">+ Sportart hinzufügen</button>
-   <div class="note">Alternative je Sportart = günstiger aus Einzelpreis × Besuche und Monatskarte (oder Direktvertrag: nur Monatskarte eintragen). Die Stichwörter ordnen Kurzbefehl-Besuche (z. B. „Training Bouldern Halle Nord“) der Sportart zu. Aufpreis: was du im Studio zusätzlich zum Club zahlst (z. B. Klettern). Er zählt zu den Club-Kosten dieser Sportart; die Zahlung selbst buchst du normal. Ein neuer Preis gilt nur für neue Besuche. Entfernen geht nur bei Sportarten ohne Besuche.</div>`,'Urban Sports Club');
+   <div class="note">Alternative je Sportart = günstiger aus Einzelpreis × Besuche und Monatskarte (oder Direktvertrag: nur Monatskarte eintragen). Die Stichwörter ordnen Kurzbefehl-Besuche (z. B. „Training Bouldern Halle Nord“) der Sportart zu. Aufpreis: was du im Studio zusätzlich zum Club zahlst (z. B. Klettern). Er zählt zu den Club-Kosten dieser Sportart; die Zahlung selbst buchst du normal. Ein neuer Preis gilt nur für neue Besuche. Entfernen geht nur bei Sportarten ohne Besuche.</div>`,'Sport-Abo');
    $('ucAddSp').onclick=()=>{read();D.push({id:'s'+uid(),n:'Neue Sportart',kw:'',st:[],lim:0,single:0,month:0,extra:0});draw();const i=D.length-1;setTimeout(()=>{const el=$('ucN'+i);if(el){el.scrollIntoView({block:'center'});el.select()}},50)};
    document.querySelectorAll('[data-ucdel]').forEach(b=>b.onclick=()=>{read();const i=+b.dataset.ucdel,n=cnt(D[i].id);if(n){toast(D[i].n+' hat '+n+' Besuche und bleibt. Besuche zuerst löschen.');return}D.splice(i,1);draw()});
    $('ucOk').onclick=()=>{read();U.fee=fee;D.forEach(s=>{if(!s.kw)s.kw=s.n});U.sp=D;U.on=true;save();$('sheetRoot').innerHTML='';render();toast('Gespeichert.')}};
   draw()}
-/* v708: Zeile „Urban Sports Club“ in Einstellungen › Buchen & Kategorien öffnet die Einstellungen (Wunsch Nutzer 18.12.) */
+/* v708: Zeile „Sport-Abo“ in Einstellungen › Buchen & Kategorien öffnet die Einstellungen (Wunsch Nutzer 18.12.) */
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-act="uscSet"]')){uscSetSheet();return}const b=ev.target.closest&&ev.target.closest('[data-usc]');if(!b)return;const k=b.dataset.usc,U=uscGet(),[a,id]=k.split(':');
   if(a=='v'){USC_VIEW=id;render();return}if(a=='m'){USC_M=id;render();return}if(a=='mo'){USC_MO=USC_MO===+id?null:+id;render();return}if(a=='add'){uscAddSheet();return}if(a=='set'){uscSetSheet();return}
   const ix=U.vis.findIndex(v=>v.id==id);if(ix<0)return;
