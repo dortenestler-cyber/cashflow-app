@@ -183,7 +183,7 @@ function cxRowH(x){const ni=x.edit?`<input class="cxi" inputmode="decimal" data-
   return `<div class="cxr"><div class="cxn">${esc(x.n)}${x.ev>1?` <span class="a-s">alle ${x.ev} Monate · Eingabe pro Monat</span>`:''}${x.end?` <span class="cxend">endet nach ${esc(x.end)}</span>`:''}</div><span class="cxj">${eur0(x.j)}</span>${ni}<div class="cxl">${ch?`<b class="${x.s<x.j?'in':'out'}">${x.s<x.j?'−':'+'}${eur0(Math.abs(x.s-x.j))}</b>`:''}${endSel}</div></div>`}
 /* v668: bereits bekannte Enden (Kündigung, Vertragsende, Enddatum) als Liste zum Übernehmen oder Ändern */
 function cxKnown(){const pa=pufAcc();if(!pa)return[];const t0=today(),L=[],seen={};
-  const add=(r,d,why)=>{if(!r||seen[r.id]||r.paused||r.b!=pa.n||(r.every||1)!=1||cxEnd('r',r.id))return;const ds=typeof d=='string'?d:ymd(d.getTime());if(ds<t0)return;/* letzte Fälligkeit bis zum Enddatum */
+  const add=(r,d,why)=>{if(!r||seen[r.id]||r.paused||r.b!=pa.n||cxEnd('r',r.id))return;const ds=typeof d=='string'?d:ymd(d.getTime());if(ds<t0)return;/* letzte Fälligkeit bis zum Enddatum */
     let last=0;for(let o=1;o<=24;o++){const dd=recDue(r,period(o));if(dd&&ymd(period(o).s.getTime())<=ds)last=o}
     if(last<1||last>=24)return;seen[r.id]=1;L.push({r,ds,why,v:last})};
   (S.contracts||[]).forEach(c=>{const r=(S.rec||[]).find(x=>x.id==c.rid);if(!r)return;if(c.state=='cancelled')add(r,ctrEndD(c),'Gekündigt');else if(!c.auto)add(r,ctrEndD(c),'Vertrag endet')});
