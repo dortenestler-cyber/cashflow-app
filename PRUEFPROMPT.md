@@ -77,7 +77,7 @@ Prognose/Simulator (Zukunft, aber in Rückblick?), Monatswechsel (Übergang), Fi
 - *Geld wächst*: Sparkonten, Sinking Funds (Bestand, `isStock`), Ziele, Depot, Altersvorsorge
 - *Geld schützen*: Schulden, Regeln/Notfallbremse, Wartezeit für Wünsche, Verzicht, Impulse, Journal
 - *Papierkram*: Belege & Gewährleistung, Steuer, Verträge/Kündigungsfristen, Export, Archiv
-- *Alltag*: Einkaufszettel, Projekte, E-Auto-Laden
+- *Alltag*: Einkaufszettel, Projekte, Fahrzeugkosten
 Ist jedes Cluster in der App sichtbar zusammenhängend?
 
 **B5 Werkzeug-Raster.** Sind die 13 Werkzeuge zu viele gleichrangige Kacheln? Sollten
