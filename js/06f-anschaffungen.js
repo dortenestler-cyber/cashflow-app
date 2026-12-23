@@ -36,7 +36,7 @@ const ansName=e=>String(e.n||e.c||'Anschaffung').trim()||'Anschaffung';
 const ansYmd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function ansAddFrom(e){const A=ansGet();if(A.items.some(i=>i.x==ansKey(e)))return null;const it={id:uid(),n:ansName(e),a:e.a,d:ansYmd(e.t),x:ansKey(e),k:e.c||''};A.items.push(it);return it}
 /* Penny: einmal im Jahr (Dezember/Januar) die besten und schlechtesten Käufe; ab 3 Monaten Nutzung, mindestens zwei Käufe */
-/* v739: Mustererkennung. Art = it.kind (von Dodo), sonst die Art eines Kettenglieds, sonst die Kategorie der Buchung (it.k). Muster je Art ab 2 Anschaffungen mit mindestens einer beendeten. */
+/* v739: Mustererkennung. Art = it.kind (von Nutzer), sonst die Art eines Kettenglieds, sonst die Kategorie der Buchung (it.k). Muster je Art ab 2 Anschaffungen mit mindestens einer beendeten. */
 const ANS_EARLY=.6,ANS_PMIN=2;
 const ansEarly=()=>{const v=+(ansGet().early);return v>=.1&&v<=1?v:ANS_EARLY},ansPMin=()=>{const v=Math.round(+(ansGet().pmin));return v>=2&&v<=10?v:ANS_PMIN};
 function ansChainOf(it){const back=[];let p=ansPrev(it),n=0;while(p&&n++<30){back.unshift(p);p=ansPrev(p)}const f=[];let x=ansNext(it);n=0;while(x&&n++<30){f.push(x);x=ansNext(x)}return back.concat([it],f)}

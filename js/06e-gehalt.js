@@ -27,7 +27,7 @@ function salAt(d){const s=salGet(),B=salBase(d),row=SAL_T[B.eg]||SAL_T['9b'],t=s
   return{eg:B.eg,st:B.st,tz:B.tz,next:B.next,tab:t,zul:salR2(z),br:salR2(t+z)}}
 const salJszPct=eg=>/^(1|2|2Ü|3|4|5|6|7|8)$/.test(eg)?90:/^(9a|9b|9c|10|11|12)$/.test(eg)?80:60;
 /* Gehaltsbuchungen: Einnahmen der Kategorie „Gehalt“, echt (nicht geplant, keine Korrektur) */
-/* v729: auch Buchungen mit Zahltag später im Monat zählen sofort (Dodo ändert die geplante Buchung und der Balken füllt sich) */
+/* v729: auch Buchungen mit Zahltag später im Monat zählen sofort (Nutzer ändert die geplante Buchung und der Balken füllt sich) */
 const salIn=(s,e)=>S.exp.filter(x=>{const c=cls(x);return c.ein&&x.c=='Gehalt'&&x.t>=s&&x.t<e});
 const salMk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 /* v750: Gehalt gehört in den Finanzmonat (Zahltag = Monatsbeginn, z. B. letzter Werktag), nicht in den Kalendermonat: Fenster = Finanzmonat, der die Monatsmitte enthält */
@@ -40,7 +40,7 @@ function salMed(){const n=new Date(),L=[];for(let i=0;i<12;i++){const d=new Date
 function salDetect(m,med){m=salW(m);const bk=salIn(m.s,m.e).reduce((a,x)=>a+x.a,0);return med>0&&bk>med*1.25?salR2(bk-med):0}
 function salMonth(m,med){m=salW(m);const bk=salIn(m.s,m.e).reduce((a,x)=>a+x.a,0),ev=salEv(m.s,m.e);let one=ev.reduce((a,x)=>a+(+x.net||0),0),auto=ev.some(e=>e.auto);if(med==null)med=salMed();if(!ev.length){one=salDetect(m,med);auto=one>0}
   return{tot:salR2(bk),one:salR2(Math.min(one,bk)),reg:salR2(Math.max(0,bk-one)),ev,auto,plan:bk>0?0:salPlan(m)}}
-/* Erkannte Einmalzahlungen werden als Besonderheit angelegt (Begründung folgt von Dodo) und folgen der Buchung, bis sie bearbeitet oder entfernt werden */
+/* Erkannte Einmalzahlungen werden als Besonderheit angelegt (Begründung folgt von Nutzer) und folgen der Buchung, bis sie bearbeitet oder entfernt werden */
 function salSync(){const s=salGet();if(!s.on)return;s.evOff=s.evOff||[];const med=salMed(),n=new Date();let ch=0;
   for(let i=0;i<12;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1),m=salW({s:d.getTime()}),k=m.k,mine=s.ev.filter(e=>e.mk==k&&e.auto),other=s.ev.some(e=>!e.auto&&SAL_ART.some(a=>a[0]==e.art&&a[1])&&salD(e.d)&&salD(e.d).getTime()>=m.s&&salD(e.d).getTime()<m.e),det=salDetect({s:d.getTime()},med);
     if(other||s.evOff.includes(k)){continue}

@@ -1,7 +1,7 @@
 # Prüf-Prompt: Struktur, Visualisierung und Penny (CashFlow-App)
 
 > Diesen Prompt an Claude geben (in diesem Repo). Ergebnis ist ein **Prüfbericht mit
-> Änderungsliste** – nichts umsetzen, bis die Nutzerin freigibt (CLAUDE.md: sammeln,
+> Änderungsliste** – nichts umsetzen, bis die Nutzer freigibt (CLAUDE.md: sammeln,
 > dann freigeben; „Eins rein, eins raus“).
 
 ---

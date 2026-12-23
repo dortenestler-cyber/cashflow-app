@@ -28,19 +28,19 @@
 
 ## Konten und Ablösung (seit 24.11.2026)
 - Mehrere Claude-Konten arbeiten an diesem Repo, z. B. wenn eines sein Limit erreicht. Rolle hier: **Kasse** `[CF]`, immer nur eine Sitzung gleichzeitig.
-- Gedächtnis ist `UEBERGABE.md`. Start: diese Datei lesen, Belegt-Zeile prüfen (belegt → nur nach ausdrücklicher Übernahme durch die Nutzerin), letzte Commits auf `main`, `BUGS.md`, `BACKLOG.md`, Änderungsfenster prüfen. Dann Belegt-Zeile setzen und pushen.
+- Gedächtnis ist `UEBERGABE.md`. Start: diese Datei lesen, Belegt-Zeile prüfen (belegt → nur nach ausdrücklicher Übernahme durch die Nutzer), letzte Commits auf `main`, `BUGS.md`, `BACKLOG.md`, Änderungsfenster prüfen. Dann Belegt-Zeile setzen und pushen.
 - Unterwegs: Übergabe nach jedem Schritt nachführen und pushen, nicht erst am Ende. Limit naht: sofort Übergabe schreiben, `· Limit erwartet`.
 - Ende: Übergabe fertig, `Belegt: frei`, `git status` leer.
 - Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand und Vorlieben (seit 07.12.2026)
-- Aktueller Stand und Vorlieben der Nutzerin: `UEBERGABE.md` (Abschnitte „Stand in einem Satz“, „Vorlieben“). Sitzungen laufen auch als Projekt-Threads mit PR; PRs werden direkt gemergt.
-- Nutzerin gibt Änderungen oft sofort frei (Mockup vorher); „Gehalt verteilen“ nie wieder einbauen; Sparkonto-Zinsen immer anpassbar.
+- Aktueller Stand und Vorlieben der Nutzer: `UEBERGABE.md` (Abschnitte „Stand in einem Satz“, „Vorlieben“). Sitzungen laufen auch als Projekt-Threads mit PR; PRs werden direkt gemergt.
+- Nutzer gibt Änderungen oft sofort frei (Mockup vorher); „Gehalt verteilen“ nie wieder einbauen; Sparkonto-Zinsen immer anpassbar.
 
 ## Feste Entscheidungen (seit 11.12.2026)
 - Vor jeder Änderung `FESTE-ENTSCHEIDUNGEN.md` lesen und prüfen, ob die Änderung einen Punkt oder eine Nutzereinstellung berührt.
-- Berührt sie einen Punkt: **erst bei Dodo nachfragen**, nichts überschreiben (auch nicht per Migration, z. B. „Rest bleibt“, Zinsen, „umbuchen“).
-- Neue feste Entscheidung von Dodo: am selben Tag in die Liste, mit Test in `tools/plausi.js` (Block „Feste Entscheidungen“), wo möglich.
+- Berührt sie einen Punkt: **erst beim Nutzer nachfragen**, nichts überschreiben (auch nicht per Migration, z. B. „Rest bleibt“, Zinsen, „umbuchen“).
+- Neue feste Entscheidung vom Nutzer: am selben Tag in die Liste, mit Test in `tools/plausi.js` (Block „Feste Entscheidungen“), wo möglich.
 - Im PR kurz nennen: „Feste Entscheidungen geprüft“.
 
 ## Sparsam arbeiten

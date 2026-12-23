@@ -1,8 +1,8 @@
-# Feste Entscheidungen (Dodo)
+# Feste Entscheidungen (Nutzer)
 
 Diese Liste gilt vor jeder Änderung. Vor dem Umsetzen prüfen, ob die Änderung einen Punkt berührt.
 Berührt sie einen Punkt oder eine Nutzereinstellung (Konten, Budgets, „Rest bleibt“, Zinsen, Wechselgeld …):
-**erst bei Dodo nachfragen, nichts überschreiben**, auch nicht per Migration. Neue Entscheidungen hier mit Datum eintragen.
+**erst beim Nutzer nachfragen, nichts überschreiben**, auch nicht per Migration. Neue Entscheidungen hier mit Datum eintragen.
 Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste Entscheidungen“), `R` = Rechentest, `–` = nur Regel.
 
 | # | Entscheidung | Seit | Test |
@@ -12,7 +12,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 3 | Sinking Funds ist ein Bestand (`isStock`), zählt nur echte Buchungen, keine automatische Zuweisung, steht nicht in `BUDG`. | 01.12.2026 | R |
 | 4 | Rücklagen sammeln kein Zusatzgeld an. Lücke: einmalige Zahlung, danach Regelrate = Jahressumme ÷ 12. | 01.12.2026 | R |
 | 5 | Alle Budgets/Töpfe haben „Rest bleibt“ (Migration `carryAll2`, v646). Einstellung je Konto bleibt änderbar, wird nicht erneut überschrieben. Ein Minus aus dem Vormonat wird mit übertragen (v647). | 11.12.2026 | R |
-| 6 | In den Robo/ETF geht nur Wechselgeld. Den Monatsrest verteilt Dodo selbst. | 11.12.2026 | – |
+| 6 | In den Robo/ETF geht nur Wechselgeld. Den Monatsrest verteilt Nutzer selbst. | 11.12.2026 | – |
 | 7 | Kopf-Kacheln überall gleich hoch und bis zum oberen Rand; Ausnahme Heute ohne Kopf-Banner. | 10.12.2026 | S |
 | 8 | Statusleiste/Safe-Area/Tabbar nur mit Test auf echtem iPhone ändern. `black-translucent` nie ohne Gerätetest. | 10.12.2026 | S |
 | 9 | Nie zum Neu-Hinzufügen der App raten ohne vorherige Sicherung (Daten nur lokal). | 10.12.2026 | – |
@@ -28,7 +28,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 19 | Vermögen blendet sich nur auf Wunsch automatisch aus: Option „Automatisch ausblenden“ (Einstellungen › Vermögen einblenden), Standard aus. | 11.12.2026 | R, S |
 | 20 | Das Sinking-Funds-Konto bleibt so eingestellt, wie es ist. Keine Migration (`sinkFix*`) fasst Art, Stufe oder Konsum erneut an. | 11.12.2026 | – |
 | 21 | Sinking-Buchungen stehen in der Buchungsliste (als Bestandsbuchung), zählen aber nicht in Kopfrechnung und Kategorien. | 11.12.2026 | R |
-| 22 | Flow und Gönnjamin sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
+| 22 | Flow und Gönn dir sind echte Konten mit eigenem Kontostand. Der Rest samt Minus aus dem Vormonat wird übertragen, damit die App den tatsächlichen Stand zeigt; Kachel „Kontostand“ ist sichtbar. | 11.12.2026 | R |
 | 23 | Planänderungen: eine Liste (`S.planChg`) für Budgets, Fixkosten, Einnahmen, Rücklagen, Vermögen. Kein „Entwurf“, nur Schalter aktiv/aus. Rücklagen-Rate nicht direkt änderbar (Posten ändern, Rate folgt). | 14.12.2026 | R |
 | 24 | Sparziele haben ein eigenes Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen). „Zurücklegen“ bucht dorthin; Sinking Funds bleibt für Sonstiges. | 14.12.2026 | R |
 | 26 | Keine Screenshot-Nacherfassung für Urban Sports Club (am 17.12. eingebaut und auf Wunsch wieder entfernt); Besuche nur per Kurzbefehl, Siri oder Tipp. Regel 16 gilt ohne Ausnahme. | 17.12.2026 | S |
@@ -36,4 +36,4 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 25 | Es gibt keinen Jahresplaner mehr: Termin-Posten sind Sparziele mit Zieldatum (einmalig oder jährlich), Verteilen betrifft nur das Konto „Ziele“. | 14.12.2026 | R |
 | 28 | Kein Monatsabschluss mehr. Die Monatsprognose (Chart, Konten, Anstehendes) liegt in Buchungen, Planen hat nur Zukunft und Ziele. Der Jahreswechsel erscheint nur im Dezember, wenn er ansteht; erledigte Schritte verschwinden. | 18.12.2026 | R |
 | 29 | Gehalt (Release 1.75): TVöD-VKA, Zulage als fester Betrag, Eingabe in Einstellungen › Buchen & Kategorien, Ansicht in Rückblick › Auswertung. Nur Anzeige: ändert nie Buchungen, Pläne oder Budgets. Einmalzahlungen (Prämie usw.) stehen im Verlauf, nie in der Prognose. „Dein Jahr“ ist dafür aus Mehr entfallen (weiter über Rückblick › Jahr). | 18.12.2026 | R |
-| 30 | Anschaffungen „Lohnt sich das?“ (Release 1.76): Rückblick › Weitere Werkzeuge › Anschaffungen ersetzt dort „Größere Ausgaben“. Nur Auswertung (Kosten pro Monat, je Nutzung, Break-even), keine Buchungen. „Größere Ausgaben“ ist ganz entfernt, auch die Karte „Reicht Sinking Funds?“ in Planen (20.12. auf Wunsch von Dodo). | 19.12.2026 | R |
+| 30 | Anschaffungen „Lohnt sich das?“ (Release 1.76): Rückblick › Weitere Werkzeuge › Anschaffungen ersetzt dort „Größere Ausgaben“. Nur Auswertung (Kosten pro Monat, je Nutzung, Break-even), keine Buchungen. „Größere Ausgaben“ ist ganz entfernt, auch die Karte „Reicht Sinking Funds?“ in Planen (20.12. auf Wunsch vom Nutzer). | 19.12.2026 | R |

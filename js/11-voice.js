@@ -400,7 +400,7 @@ const SIRI_GUIDE=[
  ['Kurzbefehl 9 · Training (Urban Sports Club, automatisch)',[
   'Je Studio oder Filiale eine eigene Automation: Kurzbefehle-App › Tab *Automation* › *+* › *Ankunft*.',
   'Ort wählen (z. B. die Filiale), *Sofort ausführen* an, „Bei Ausführung benachrichtigen“ aus › Weiter › *Neuer leerer Kurzbefehl*.',
-  'Aktion *Text*: „Training Bouldern Steinbock Nürnberg“ (erst Sportart, dann Filiale; so heißt der Besuch später in der Liste).',
+  'Aktion *Text*: „Training Bouldern Halle Nord“ (erst Sportart, dann Filiale; so heißt der Besuch später in der Liste).',
   'Aktion *URL codieren* – ins Feld nur die Variable *Text*.',
   'Zweite Aktion *Text* – Adresse von Kurzbefehl 1, *URL-codierter Text* direkt dahinter.',
   'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion.',
@@ -416,7 +416,7 @@ const SG_BASE=n=>[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],
 const SIRI_MOCK={1:SG_BASE(1),2:SG_BASE(7),
  3:[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],['t','Text\n{3}[URL-codierter Text]',1],['o','[Text] öffnen',2]],
  4:[['w','Automation: Wenn ich mit einer Karte bezahle · Sofort ausführen'],['t','Text\nApple Pay [Händler] [Betrag] · Karte: [Karte] · [Aktuelles Datum]'],['u','URL codieren [Text]'],['t','Text\n{4}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
- 6:[['w','Automation: Ankunft bei Steinbock Nürnberg · Sofort ausführen'],['t','Text\nTraining Bouldern Steinbock Nürnberg'],['u','URL codieren [Text]'],['t','Text\n{1}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
+ 6:[['w','Automation: Ankunft bei Halle Nord · Sofort ausführen'],['t','Text\nTraining Bouldern Halle Nord'],['u','URL codieren [Text]'],['t','Text\n{1}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
  5:[['w','Im Share-Sheet anzeigen · Eingabe: Bilder'],['x','Text aus [Kurzbefehl-Eingabe] extrahieren'],['g','Inhalte von {8p} abrufen\nMethode: POST · Anfragetext: JSON\ntxt: Beleg: [Text aus Bild]',3]]};
 const SG_NOTE={1:'Adresse einmal einsetzen, die blaue Marke direkt dahinter (kein Leerzeichen).',2:'Ins URL-Feld nur die Variable „Text“, keine Adresse.',3:'Ins Feld die Adresse ohne Text dahinter. Den Beleg-Text schickst du als JSON-Feld „txt“ (Methode POST).'};
 function siriMockHtml(L){const pill=v=>`<span style="display:inline-block;background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue);border-radius:7px;padding:0 7px;margin:1px 0;white-space:nowrap">${esc(v)}</span>`;
@@ -475,11 +475,11 @@ function siriHtml(){const sk=siriGet(),skk=sk?sk.k:'DEIN-SCHLUESSEL',u=siriFnUrl
      <div class="note">Bon fotografieren oder Bestellbestätigung als Screenshot › Teilen › „An CashFlow“. CashFlow sucht Summe, Händler und Datum und legt dir die Buchung beim Öffnen zum Bestätigen vor. Screenshots aus der Lade-App mit kWh erkennt CashFlow als einzelne Ladungen und bietet dir die Sammelabrechnung an. PDF-Rechnungen ohne Kurzbefehl unter Belege &amp; Gewährleistung › „Aus Ordner“. Braucht die Funktion „push“ ab v8 (Einstellungen › Supabase-Einrichtung).</div></div>`],
 ['9','dumbbell','Training (Urban Sports Club)','Besuch automatisch bei Ankunft erfassen',`<div class="sec"><div class="sh">Kurzbefehl 9 · Training (Ort-Automation)</div><div class="group">${cp('siT',u+'?op=siri&k='+encodeURIComponent(skk)+'&txt=')}</div><div class="mmcard">
      ${step(1,'Kurzbefehle › Automation › + › Ankunft','Ort der Filiale wählen, „Sofort ausführen“ an, „Bei Ausführung benachrichtigen“ aus. Pro Studio oder Filiale eine eigene Automation.')}
-     ${step(2,'„Text“','Training Bouldern Steinbock Nürnberg (Sportart, dann Filiale).')}
+     ${step(2,'„Text“','Training Bouldern Halle Nord (Sportart, dann Filiale).')}
      ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2.')}
      ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, direkt dahinter „URL-codierter Text“. (Die Adresse ist dieselbe wie bei Kurzbefehl 1.)')}
      ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen.')}${siriMockHtml(SIRI_MOCK[6])}</div>
-     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Auswertung › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Steinbock“.</div>
+     <div class="note">Der Besuch liegt beim Öffnen als „offen“ in Rückblick › Auswertung › Urban Sports Club. Dort bestätigst du ihn mit „Passt“. Doppelte am selben Tag und Studio zählt CashFlow einmal. Die Sportart erkennt CashFlow an den Stichwörtern (Einstellungen auf der Karte). Zum Üben: im Kurzbefehl 1 sagen oder tippen „Training Bouldern Halle Nord“.</div>
      <div class="note">Sportart mit Aufpreis, z. B. Klettern: Automation genauso wie bei den anderen („Training Klettern [Filiale]“). Den Aufpreis nimmt CashFlow aus den Einstellungen der Karte („Aufpreis je Besuch“) und zählt ihn zu den Club-Kosten. Steigt der Preis, dort ändern; alte Besuche behalten ihren Betrag.</div></div>`],
 ['cal','calendar','Kalender-Abo','Abbuchungen im iPhone-Kalender',`<div class="sec"><div class="sh">Kalender-Abo</div><div class="group">${cp('siC',u+'?op=siri&k='+encodeURIComponent(skk)+'&m=ics')}</div><div class="mmcard">
      ${step(1,'iPhone-Einstellungen › Apps › Kalender › Kalenderaccounts','„Account hinzufügen“ › „Andere“ › „Kalenderabo hinzufügen“.')}

@@ -757,7 +757,7 @@ function bindIdeas(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f},all=(s
     if(yeTarget()!=null)bindYearEnd();}
   if((tab=='wish'&&!setView&&wishV=='Ziele'&&zielV=='Liste')){all('[data-ysk]',b=>{const x=(S.goals||[]).find(q=>q.id==b.dataset.ysk);if(!x)return;const k=pkey(period(1));x.skip=x.skip||[];x.skip=x.skip.includes(k)?x.skip.filter(q=>q!=k):x.skip.concat(k);save();render()})}}
 /* ---------- Hauptgruppen (über alle Konten), Symbol-Bibliothek, Aufräum-Assistent ---------- */
-const HG=[['essen','Essen & Trinken','fork','#E2725B'],['wohnen','Wohnen & Haushalt','home','#3B82F6'],['mobil','Mobilität','bus','#14A3A3'],['gesund','Gesundheit & Pflege','heartpulse','#E11D74'],['freizeit','Freizeit & Genuss','ticket','#8B5CF6'],['shop','Shopping','bag','#F08C2E'],['vertrag','Verträge & Finanzen','receipt','#64748B'],['reisen','Reisen','plane','#0EA5E9'],['auto','Auto','car','#475569'],['sonst','Sonstiges','dot','#9CA3AF']];/* v753: Reisen und Auto als eigene Bereiche (Dodo, 21.12.) */
+const HG=[['essen','Essen & Trinken','fork','#E2725B'],['wohnen','Wohnen & Haushalt','home','#3B82F6'],['mobil','Mobilität','bus','#14A3A3'],['gesund','Gesundheit & Pflege','heartpulse','#E11D74'],['freizeit','Freizeit & Genuss','ticket','#8B5CF6'],['shop','Shopping','bag','#F08C2E'],['vertrag','Verträge & Finanzen','receipt','#64748B'],['reisen','Reisen','plane','#0EA5E9'],['auto','Auto','car','#475569'],['sonst','Sonstiges','dot','#9CA3AF']];/* v753: Reisen und Auto als eigene Bereiche (Nutzer, 21.12.) */
 const HGI=Object.fromEntries(HG.map(x=>[x[0],x]));
 /* v721: eigene Gruppen (S.hgx = [[key,Name,Icon,Farbe]]) neben den festen Bereichen; Zuordnung weiter über S.catHG */
 const HGX_COL=['#C77DBA','#5FA8D3','#D9A441','#6FB07F','#D26A6A','#8E8CD8'];
