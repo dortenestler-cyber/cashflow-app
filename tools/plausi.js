@@ -365,6 +365,10 @@ if(S.exp.length!=n1)o.push('darf nichts buchen')}finally{S.ans=old[0];ARCH=old[1
     repV='Verlauf';render();h=$('app').innerHTML;if(!/Kategorien im Trend/.test(h))o.push('Kategorien im Trend fehlt');if(!/>12 Monate</.test(h))o.push('12 Monate fehlt');
     tab=t0;repV=r0;return o.join('; ')})()`);
   /* v668: Änderungen-Seite – bekannte Enden (Kündigung/Enddatum) als Liste, Übernehmen legt Ende-Änderung an; Hinzufügen-Knöpfe */
+  /* v781: bekannte Enden (Kündigung/Enddatum) zählen in Planen ohne Übernehmen: Zeile zeigt Ende, Auswahl vorbelegt, kurze Monatsnamen */
+  await REG('Planen: bekannte Kündigung/Enddatum steht ohne Übernehmen in der Zeile (v781)','2026-12-10T12:00',`(()=>{const o=[],pa=pufAcc(),OR=S.rec.slice(),OC=S.planChg;S.planChg=[];const r={id:'zz2',type:'out',b:pa.n,c:'Sonstiges',a:50,n:'Testabo2',day:3,every:1,start:'2026-01-01',end:'2027-08-15'};S.rec.push(r);
+    const k=cxKnown().find(x=>x.r.id=='zz2'),row=cxRows(3).aus.find(x=>x.t=='zz2');if(!k||!row)o.push('Zeile fehlt');else{if(!row.end)o.push('Ende nicht angezeigt');if(row.eo!=k.v)o.push('Auswahl nicht vorbelegt');if(/–/.test(cxRowH(row).match(/<option value="1"[^>]*>([^<]*)/)[1]))o.push('Optionstext lang')}
+    S.rec=OR;S.planChg=OC;return o.join('; ')})()`);
   await REG('Änderungen-Seite: bekannte Enden übernehmen (v668)','2026-12-10T12:00',`(()=>{const o=[],pa=pufAcc(),OR=S.rec.slice(),OC=S.planChg;S.planChg=[];const r={id:'zz1',type:'out',b:pa.n,c:'Sonstiges',a:50,n:'Testabo',day:3,every:1,start:'2026-01-01',end:'2027-08-15'};S.rec.push(r);
     let k=cxKnown().find(x=>x.r.id=='zz1');if(!k)o.push('Enddatum nicht angeboten');else{if(period(k.v).m.getMonth()!=7)o.push('Endmonat '+k.v);const el=document.createElement('i');el.dataset.cxk='zz1:'+k.v;document.body.appendChild(el);el.click();el.remove();
       const c=S.planChg.find(c=>c.t=='zz1'&&c.end);if(!c||c.a!==0)o.push('Ende nicht übernommen');if(cxKnown().some(x=>x.r.id=='zz1'))o.push('bleibt in der Liste')}
