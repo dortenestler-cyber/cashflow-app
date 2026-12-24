@@ -120,7 +120,7 @@ async function stale() {
   const { data: rows } = await sb.from("push_brief").select("user_id,data,updated_at");
   for (const r of rows || []) {
     const d = r.data || {}; if (d.st === B.ymd || Date.now() - Date.parse(r.updated_at || 0) < 48 * 3600e3) continue;
-    const { count } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", r.user_id); if (!count) continue;
+    const { count } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", r.user_id).eq("status", "offen"); if (!count) continue;
     await sendTo(r.user_id, { title: "CashFlow wartet auf dich", body: count + (count === 1 ? " Eintrag" : " Einträge") + " aus Siri oder Apple Pay " + (count === 1 ? "wartet" : "warten") + " auf Bestätigung.", tag: "stale" });
     d.st = B.ymd; await sb.from("push_brief").update({ data: d }).eq("user_id", r.user_id);
   }
