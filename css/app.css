@@ -1611,9 +1611,9 @@ body.mm:not([data-tab="dash"])::before{background:color-mix(in srgb,var(--fg) 5%
 .trs-h{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:.5px solid var(--sep);background:none;color:var(--muted);font:inherit;font-size:13px;padding:7px 14px;text-align:left;cursor:pointer}.trs-h>svg{flex:none}.trs-h>span:nth-child(2){flex:1}.trs-h b{font-weight:500}.trs-h .lp-ch{transition:transform .15s}.trs-h .lp-ch.on{transform:rotate(90deg)}
 body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7px 14px 7px 28px;font-size:13px;color:var(--muted);border-top:.5px solid var(--sep)}body.mm .mmrow.trs .trs-a{white-space:nowrap}.trs-l{background:var(--fill)}.trs-l .swr>.mmrow{background:transparent!important}
 /* v676 Planen Desktop: Planung auf einer Seite */
-@media(min-width:900px){.pw{display:grid;grid-template-columns:minmax(380px,.9fr) minmax(0,1.3fr);gap:0 24px;align-items:start}.pw-r .aus{display:block}.pw-r .aus-l,.pw-r .aus-r{width:auto}.pw-l .cxh,.pw-l .cxr{grid-template-columns:minmax(0,1fr) 56px 84px}.pw-l .cxh span:nth-child(4){display:none}.pw-l .cxl{grid-column:1/-1;justify-self:end}.pw-l .cxl:empty{display:none}}
+@media(min-width:900px){.plw{display:grid;grid-template-columns:minmax(380px,.9fr) minmax(0,1.3fr);gap:0 24px;align-items:start}.pw-r .aus{display:block}.pw-r .aus-l,.pw-r .aus-r{width:auto}.pw-l .cxh,.pw-l .cxr{grid-template-columns:minmax(0,1fr) 56px 84px}.pw-l .cxh span:nth-child(4){display:none}.pw-l .cxl{grid-column:1/-1;justify-self:end}.pw-l .cxl:empty{display:none}}
 .cxr.mv{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}.cxr.mv .arr{display:flex;gap:6px;align-items:center}.cxr.mv .a-s{font-size:12px}
-.pw{grid-column:1/-1}
+.plw{grid-column:1/-1}
 .cxr.mvf{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cxr.mvf select{flex:1;min-width:110px}
 /* v680: Penny bewertet (Rückblick › Monat) */
 .anac{padding:12px}.anah{display:flex;gap:10px;align-items:center}.anah b,.anaf b{display:block;font-size:13.5px}.anah span,.anaf span{display:block;font-size:12px;color:var(--muted)}
@@ -1752,3 +1752,14 @@ html body .apop .pw{display:flex;align-items:center;padding-top:6px}
 html body .apop .pw-face::before{content:none}
 html body .apop .pw-face svg{opacity:1}html body .apop .pw-face svg [stroke]{stroke:var(--accent)}html body .apop .pw-face svg path{fill:var(--accent)}
 html body .apop .pw-i .pw-dot{top:4px;right:4px;width:8px;height:8px;border:0}
+/* v795: Buchungen und Planen: kompakter Kopf mit Kachel, eine Leiste in Planen, Monatszeile einzeilig */
+.kx-l>span{overflow:hidden;text-overflow:ellipsis}.kx-go{margin:-12px -8px -12px auto;padding:12px 8px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.kx-e{font-size:13px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}.kx-e>span{white-space:nowrap}.kx-e b{color:var(--fg);font-weight:600}.kx-e b.bad,.kx-d.bad{color:var(--bad)}.kx-d.ok{color:var(--ok)}
+.kx-nr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.kx-d{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.ktile.kpl svg{display:block;margin-top:4px}.ktile.kpl .legend{font-size:12px;gap:4px 12px;margin-top:8px;padding:0}.ktile.kpl .legend i{width:8px;height:8px}
+html:root:root body.mm .ktile.kpl #auMo{margin:6px -8px 0!important;background:none!important;padding:0!important;box-shadow:none!important;border:0!important}html:root:root body.mm .ktile.kpl #auMo button{min-height:36px}
+.ab-pl{display:flex;align-items:center;gap:5px;height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--fill);color:var(--accent);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.stickhead.cmp .ab-pl{height:32px}
+.ktile.kpl{margin-bottom:14px}html body.mm .hcard .ab-ic.act{color:var(--accent)}#wishV button{white-space:nowrap}@media (max-width:374px){html body.mm #wishV button{font-size:12px;padding-inline:3px}#wishV .cnt{display:none}}
+.hc-month b:has(.hc-msub){flex-direction:row;justify-content:center;align-items:baseline;gap:8px}
+@media (max-width:999px){html body.mm[data-tab="list"] .stickhead{padding-bottom:2px!important}html body.mm[data-tab="list"] .stickhead:not(.cmp) .hc-month{justify-content:center}html body.mm[data-tab="list"] .stickhead:not(.cmp) .hc-month b{flex:0 1 auto;font-size:16px}html body.mm[data-tab="list"] .stickhead .hc-month{padding-block:0!important}}
+@media (min-width:1000px){.lside .ktile{padding:18px 18px 12px}.lside .kx-k{display:grid;grid-template-columns:1fr 1fr;gap:10px 0}.lside .kx-k>div:nth-child(odd){padding-left:0;border-left:0}}
