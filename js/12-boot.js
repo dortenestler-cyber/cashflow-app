@@ -121,6 +121,6 @@ setTimeout(()=>BUDG.forEach(b=>{try{liveW[b]=fundWait(period(0),b)}catch(e){}}),
 setInterval(()=>{if(document.visibilityState==='visible')liveTick()},30000);onShow(liveTick);
 
 /* Verlauf-Hintergrund: Tipp zeigt/versteckt die Zahlen je Monat */
-document.addEventListener('click',e=>{if(!e.target.closest('.hbg,.hbgm'))return;window.HBON=!window.HBON;document.querySelectorAll('.hbgm,.hbgi').forEach(x=>x.classList.toggle('hbon',window.HBON))});
+document.addEventListener('click',e=>{const b=e.target.closest('.kx-c');if(!b)return;window.HBON=!window.HBON;b.setAttribute('aria-expanded',window.HBON);document.querySelectorAll('.kx-i').forEach(x=>x.classList.toggle('on',window.HBON))});
 window.addEventListener('error',e=>cfWarn('Fehler',e.message||e));window.addEventListener('unhandledrejection',e=>cfWarn('Zusage',e.reason));try{invChecks().forEach(x=>cfWarn('Daten',x.regel+': '+x.msg))}catch(e){cfWarn('Start-Prüfung',e)}
 window.CF_OK=1;/* v611: Start geschafft (Startwächter in index.html) */
