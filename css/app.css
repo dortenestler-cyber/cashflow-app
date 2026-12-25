@@ -1709,11 +1709,11 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 .bzlg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;opacity:.85}.bzlg s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.bzlg b{font-weight:600}
 .bzl{border-top:.5px solid var(--sep)}
 
-/* v787: Look Abendlicht (dunkel und hell) – Pflaume mit Apricot, runde Schrift, Karten statt offener Listen. Muss am Ende stehen. */
+/* v787: Look Salbei (v789, zuvor „Abendlicht“ in Pflaume; dunkel und hell) – gedämpftes Grün mit Honig, runde Schrift, Karten statt offener Listen. Muss am Ende stehen. */
 @font-face{font-family:Nunito;src:url(../fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
-html:root:root:root:root body.mm.mm{--accent-fill:#FFB07C;--onac:#2A1420;--accent:#A8430F;--in:#1B7A48;--ok:#1B7A48;--out:#2B1836;--bad:#B82A44;--bg:#F6F0F7;--card:#FFFFFF;--blue:#A8430F;--sep:#E6DAEA;--fill:#EBE1EF;--muted:#665472;--fg:#2B1836;--seg:#FFB07C;--segfg:#2A1420;--head:#F6F0F7;--lsh:0 1px 2px rgba(43,24,54,.05),0 6px 18px rgba(43,24,54,.05);--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#A8430F;--big2:#B9683C;--pan:linear-gradient(180deg,#FFDCC4,#FFFFFF);--warn:#8F5E0A;--tip:#FFF1E4;--lkfg:#2B1836;--lkmu:#665472;--lkac:#A8430F}
-@media (prefers-color-scheme:dark){html:root:root:root:not([data-theme="light"]) body.mm.mm{--accent-fill:#FFB07C;--onac:#2A1420;--accent:#FFB98C;--in:#A5E3B8;--ok:#A5E3B8;--out:#F7EEF4;--bad:#FF8F9C;--bg:#1C1424;--card:#2B2036;--blue:#FFB98C;--sep:#403250;--fill:#372A45;--muted:#C6B6D2;--fg:#FFF8F3;--seg:#FFB07C;--segfg:#2A1420;--head:#1C1424;--lsh:none;--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#FFB98C;--big2:#E9A27E;--pan:linear-gradient(180deg,#4A2C52,#2B2036);--warn:#F2CB7A;--tip:#3A2C33;--lkfg:#FFF8F3;--lkmu:#C6B6D2;--lkac:#FFB98C}}
-html:root:root:root[data-theme="dark"] body.mm.mm{--accent-fill:#FFB07C;--onac:#2A1420;--accent:#FFB98C;--in:#A5E3B8;--ok:#A5E3B8;--out:#F7EEF4;--bad:#FF8F9C;--bg:#1C1424;--card:#2B2036;--blue:#FFB98C;--sep:#403250;--fill:#372A45;--muted:#C6B6D2;--fg:#FFF8F3;--seg:#FFB07C;--segfg:#2A1420;--head:#1C1424;--lsh:none;--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#FFB98C;--big2:#E9A27E;--pan:linear-gradient(180deg,#4A2C52,#2B2036);--warn:#F2CB7A;--tip:#3A2C33;--lkfg:#FFF8F3;--lkmu:#C6B6D2;--lkac:#FFB98C}
+html:root:root:root:root body.mm.mm{--accent-fill:#EDBE82;--onac:#1C2A20;--accent:#2F6A4A;--in:#23774A;--ok:#23774A;--out:#1C2A20;--bad:#B23F2E;--bg:#F0F4EE;--card:#FFFFFF;--blue:#2F6A4A;--sep:#DAE3D9;--fill:#E0E9DF;--muted:#54665A;--fg:#1C2A20;--seg:#EDBE82;--segfg:#1C2A20;--head:#F0F4EE;--lsh:0 1px 2px rgba(28,42,32,.05),0 6px 18px rgba(28,42,32,.05);--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#2F6A4A;--big2:#5E8A70;--pan:linear-gradient(180deg,#D3E5D5,#FFFFFF);--warn:#8A640F;--tip:#FAF1E1;--lkfg:#1C2A20;--lkmu:#54665A;--lkac:#2F6A4A}
+@media (prefers-color-scheme:dark){html:root:root:root:not([data-theme="light"]) body.mm.mm{--accent-fill:#EDBE82;--onac:#1C2A20;--accent:#EFC590;--in:#A9DDB9;--ok:#A9DDB9;--out:#F2F5EE;--bad:#F09A8C;--bg:#141D18;--card:#202D26;--blue:#EFC590;--sep:#33443A;--fill:#2B3B32;--muted:#B0C1B5;--fg:#F6F8F2;--seg:#EDBE82;--segfg:#1C2A20;--head:#141D18;--lsh:none;--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#F3CFA0;--big2:#E6C598;--pan:linear-gradient(180deg,#395944,#202D26);--warn:#E8CB7C;--tip:#2F3A2B;--lkfg:#F6F8F2;--lkmu:#B0C1B5;--lkac:#EFC590}}
+html:root:root:root[data-theme="dark"] body.mm.mm{--accent-fill:#EDBE82;--onac:#1C2A20;--accent:#EFC590;--in:#A9DDB9;--ok:#A9DDB9;--out:#F2F5EE;--bad:#F09A8C;--bg:#141D18;--card:#202D26;--blue:#EFC590;--sep:#33443A;--fill:#2B3B32;--muted:#B0C1B5;--fg:#F6F8F2;--seg:#EDBE82;--segfg:#1C2A20;--head:#141D18;--lsh:none;--lbd:0 solid transparent;--lbd2:0 solid transparent;--big:#F3CFA0;--big2:#E6C598;--pan:linear-gradient(180deg,#395944,#202D26);--warn:#E8CB7C;--tip:#2F3A2B;--lkfg:#F6F8F2;--lkmu:#B0C1B5;--lkac:#EFC590}
 html body.mm{background:var(--bg)!important}
 html body.mm .days .mmcard,html body.mm .group,html body.mm .mmcard,html body.mm .chartbox{background:var(--card)!important;border-radius:18px!important;box-shadow:var(--lsh)!important;border:var(--lbd)!important;overflow:hidden}
 html body.mm .days .mmcard{margin-bottom:12px}
@@ -1759,7 +1759,7 @@ html body.mm .lk-lines [stroke="#8FC1A6"]{stroke:var(--lkac)}html body.mm .lk-li
 html:root:root:root body.mm .d-last .group .swr>.cell{padding-left:14px!important;padding-right:14px!important}
 html:root:root:root body.mm .lk-lines path[stroke]{stroke:var(--lkac)!important}
 /* v788: Statusleisten-Bereich in Kopffarbe (kein hellerer Streifen, löst v645-Farbe ab). Beim Scrollen laufen Inhalte weich verschwommen unter Kopf und Statusleiste. Nur Farbe und Effekt, kein Layout. */
-html:root{--headbg:#F6F0F7}html:root[data-theme="dark"]{--headbg:#1C1424}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--headbg:#1C1424}}
+html:root{--headbg:#F0F4EE}html:root[data-theme="dark"]{--headbg:#141D18}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--headbg:#141D18}}
 html:root:root:has(.acc-panel),html:root:root:has(body:not([data-tab="dash"]) .view>.lthead){background:var(--headbg)}
 html:root body.mm .acc-panel{box-shadow:none!important}
 html:root:root:root body.mm.mm::before{background:var(--head)}
@@ -1771,3 +1771,4 @@ html:root body.mm.mm .view>:is(.stickhead,.lthead){background:none!important;box
 html:root body.mm.mm .view>:is(.stickhead,.lthead)::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1*env(safe-area-inset-top,0px));bottom:-14px}
 }}
 @media (prefers-reduced-transparency:reduce){html:root:root:root body.mm.mm::before,html:root body.mm.mm .view>:is(.stickhead,.lthead)::before{background:var(--head)!important}}
+html:root:root:root body.mm .hb-big :is(span,i,small){opacity:.78!important}
