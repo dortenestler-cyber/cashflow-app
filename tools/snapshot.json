@@ -173,10 +173,6 @@
    "Lisa · RF Konto · 8. Dez.",
    "+40,00 €",
    "Erhalten",
-   "Korrekturen",
-   "2",
-   "−145,66 €",
-   "›",
    "Ausgaben nach Kategorie",
    "Sonstiges",
    "65 €",
@@ -205,7 +201,11 @@
    "Mo 7.12.",
    "25,00 €",
    "Kopie",
-   "Löschen"
+   "Löschen",
+   "Sonstiges",
+   "RF Budget",
+   "Flow",
+   "−25,00 €"
   ]
  }
 }
