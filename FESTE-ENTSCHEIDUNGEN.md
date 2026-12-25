@@ -13,7 +13,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 4 | Rücklagen sammeln kein Zusatzgeld an. Lücke: einmalige Zahlung, danach Regelrate = Jahressumme ÷ 12. | 01.12.2026 | R |
 | 5 | Alle Budgets/Töpfe haben „Rest bleibt“ (Migration `carryAll2`, v646). Einstellung je Konto bleibt änderbar, wird nicht erneut überschrieben. Ein Minus aus dem Vormonat wird mit übertragen (v647). | 11.12.2026 | R |
 | 6 | In den Robo/ETF geht nur Wechselgeld. Den Monatsrest verteilt Nutzer selbst. | 11.12.2026 | – |
-| 7 | Kopf-Kacheln überall gleich hoch und bis zum oberen Rand; Ausnahme Heute ohne Kopf-Banner. | 10.12.2026 | S |
+| 7 | Kopf-Kacheln überall gleich hoch und bis zum oberen Rand; Ausnahme Heute ohne Kopf-Banner. Konto-Seiten: Name oben, darunter kompakte Kachel wie auf Heute mit Betrag, kleinem Diagramm und Kennzahlen, auf allen Konten gleich hoch (v792, 25.12.2026). | 10.12.2026 | S |
 | 8 | Statusleiste/Safe-Area/Tabbar nur mit Test auf echtem iPhone ändern. `black-translucent` nie ohne Gerätetest. | 10.12.2026 | S |
 | 9 | Nie zum Neu-Hinzufügen der App raten ohne vorherige Sicherung (Daten nur lokal). | 10.12.2026 | – |
 | 10 | Jeder Bugfix bekommt einen Regressionstest (`tools/plausi.js` / `tools/qa.py`). Ohne Test gilt ein Bug nicht als behoben. | 06.12.2026 | – |
