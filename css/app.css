@@ -1757,7 +1757,10 @@ html:root:root:root body.mm .lock.lk-dep :is(.pad button,.lk-pin){background:var
 html body.mm .lock .dots i{box-shadow:inset 0 0 0 1.5px var(--lkmu)}html body.mm .lock .dots i.f{background:var(--lkac);box-shadow:none}
 html body.mm .lk-lines [stroke="#8FC1A6"]{stroke:var(--lkac)}html body.mm .lk-lines #lkg stop{stop-color:var(--lkac)}
 html:root:root:root body.mm .d-last .group .swr>.cell{padding-left:14px!important;padding-right:14px!important}
-html:root:root:root body.mm .lk-lines path[stroke]{stroke:var(--lkac)!important}
+/* v791: Sperrbildschirm: Vergleichslinien neutral und sichtbar (nur die Hauptlinie im Akzent), Warenkorb als helle Honig-Taste */
+html:root:root:root body.mm .lk-lines path[stroke="#8FC1A6"]{stroke:var(--lkac)!important;stroke-width:1.8}
+html:root:root:root body.mm .lk-lines path[stroke="#E4E8E5"]{stroke:var(--lkmu)!important;stroke-width:1.3;opacity:.6}html:root:root:root body.mm .lk-lines path[stroke-dasharray]{stroke-width:1.6;stroke-dasharray:1 5;opacity:.6}
+html:root:root:root body.mm .lock.lk-dep .pad button.lk-shop{background:var(--accent-fill)!important;color:var(--onac)!important}html:root:root:root body.mm .lock .pad button.lk-shop svg{stroke:var(--onac)}
 /* v788: Statusleisten-Bereich in Kopffarbe (kein hellerer Streifen, löst v645-Farbe ab). Beim Scrollen laufen Inhalte weich verschwommen unter Kopf und Statusleiste. Nur Farbe und Effekt, kein Layout. */
 html:root{--headbg:#F0F4EE}html:root[data-theme="dark"]{--headbg:#141D18}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--headbg:#141D18}}
 html:root:root:has(.acc-panel),html:root:root:has(body:not([data-tab="dash"]) .view>.lthead){background:var(--headbg)}
