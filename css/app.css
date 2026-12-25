@@ -1758,3 +1758,16 @@ html body.mm .lock .dots i{box-shadow:inset 0 0 0 1.5px var(--lkmu)}html body.mm
 html body.mm .lk-lines [stroke="#8FC1A6"]{stroke:var(--lkac)}html body.mm .lk-lines #lkg stop{stop-color:var(--lkac)}
 html:root:root:root body.mm .d-last .group .swr>.cell{padding-left:14px!important;padding-right:14px!important}
 html:root:root:root body.mm .lk-lines path[stroke]{stroke:var(--lkac)!important}
+/* v788: Statusleisten-Bereich in Kopffarbe (kein hellerer Streifen, löst v645-Farbe ab). Beim Scrollen laufen Inhalte weich verschwommen unter Kopf und Statusleiste. Nur Farbe und Effekt, kein Layout. */
+html:root{--headbg:#F6F0F7}html:root[data-theme="dark"]{--headbg:#1C1424}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--headbg:#1C1424}}
+html:root:root:has(.acc-panel),html:root:root:has(body:not([data-tab="dash"]) .view>.lthead){background:var(--headbg)}
+html:root body.mm .acc-panel{box-shadow:none!important}
+html:root:root:root body.mm.mm::before{background:var(--head)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){@media (max-width:999.98px){
+html:root:root:root body.mm.mm::before,html:root body.mm.mm .view>:is(.stickhead,.lthead)::before{background:linear-gradient(var(--head) env(safe-area-inset-top,0px),color-mix(in srgb,var(--head) 62%,transparent) calc(env(safe-area-inset-top,0px) + 32px),color-mix(in srgb,var(--head) 42%,transparent));-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent);pointer-events:none}
+html:root:root:root body.mm.mm::before{height:calc(env(safe-area-inset-top,0px) + 28px);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+html:root:root:root body.mm.mm:has(.view>:is(.stickhead,.lthead))::before{display:none}
+html:root body.mm.mm .view>:is(.stickhead,.lthead){background:none!important;box-shadow:none!important}
+html:root body.mm.mm .view>:is(.stickhead,.lthead)::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1*env(safe-area-inset-top,0px));bottom:-14px}
+}}
+@media (prefers-reduced-transparency:reduce){html:root:root:root body.mm.mm::before,html:root body.mm.mm .view>:is(.stickhead,.lthead)::before{background:var(--head)!important}}
