@@ -729,7 +729,7 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   /* v791: Sperrbildschirm: Warenkorb-Taste hebt sich ab, Vergleichslinien nicht in der blassen Akzentfarbe */
   {runs++;const c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8');if(!/body\.mm \.lock\.lk-dep \.pad button\.lk-shop\{background:var\(--accent-fill\)!important;color:var\(--onac\)!important\}/.test(c)||!/body\.mm \.lk-lines path\[stroke="#E4E8E5"\]\{stroke:var\(--lkmu\)!important/.test(c)||/body\.mm \.lk-lines path\[stroke\]\{/.test(c)){fail++;console.log('FEHLER  [Look Salbei] Sperrbildschirm: Warenkorb oder Vergleichslinien schlecht sichtbar (v791)')}}
   /* v790: Monstera-Blatt auf Heute in beiden Modi */
-  {runs++;const c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8');if((c.match(/--leaf:url\("data:image\/svg\+xml/g)||[]).length!==3||!/\.hb-panel\{background:var\(--leaf\) right top/.test(c)){fail++;console.log('FEHLER  [Look Salbei] Monstera in der Kachel auf Heute fehlt (v790)')}}
+  {runs++;const c=fs.readFileSync(path.join(ROOT,'css/app.css'),'utf8');if((c.match(/--leaf:url\("data:image\/svg\+xml/g)||[]).length!==3||(c.match(/feGaussianBlur stdDeviation='2\.6'/g)||[]).length!==3||!/\.hb-panel\{background:var\(--leaf\) right top/.test(c)){fail++;console.log('FEHLER  [Look Salbei] Monstera in der Kachel auf Heute fehlt oder ist nicht weichgezeichnet (v790/v793)')}}
   /* 11.12.2026 Feste Entscheidungen (FESTE-ENTSCHEIDUNGEN.md): statische Wächter */
   {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[];const all=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n')+rd('index.html');
    if(/Gehalt verteilen/i.test(all))bad.push('„Gehalt verteilen“ ist wieder da (Entscheidung 1)');
