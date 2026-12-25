@@ -166,7 +166,6 @@ function viewDetail(b){if(isK(b))return viewKonto(b);const c=calc(b),byCat={};c.
     :[...(cy?[['Kontostand',eur0(c.rest),c.rest<0?'out':'']]:[]),['Budget',eur0(c.total)],['Ausgegeben',eur0(c.used)],['Pro Tag',eur(c.tag)],...(cy?[]:[['Pro Woche',eur0(c.woche)]])];
   return `<div class="acc-panel">${ktHead(b,c.rest,c.stock?'Bestand heute':hist?'Übrig diesen Monat':'Übrig von '+eur0(c.total),c.stock||st.k=='ok'?'':`<em class="${st.k}">${st.txt}</em>`,hist?histBg(b):histBgB(b),K)}
   ${accSwH(b)}</div>
-  ${c.inc||c.trI||c.trO||c.carry||c.st?`<div class="note">Enthält ${[c.carry&&eur(c.carry)+' Übertrag',c.st&&eur(c.st)+' Anfangsbestand',c.inc&&eur(c.inc)+' Einnahmen',c.trI&&eur(c.trI)+' Umbuchung rein',c.trO&&eur(c.trO)+' Umbuchung raus'].filter(Boolean).join(' · ')}.</div>`:''}
   ${cs.length?`<div class="sec"><div class="sh">Nach Kategorie</div><div class="group">${cs.map(([k,v])=>`
     <button class="cell" data-cat="${esc(k)}"><div class="ico" style="background:color-mix(in srgb,${COL[b]} 16%,transparent);color:${COL[b]}">${icoOf(b,k)}</div>
     <div class="t"><div>${esc(k)}</div><div class="bar"><i style="width:${(v/c.out*100).toFixed(0)}%;background:${COL[b]}"></i></div></div>
