@@ -1747,3 +1747,8 @@ html:root:root:root body.mm .hb-panel{background:var(--leaf) right top/200px 240
 html:root body.mm .acc-panel .seg{margin-top:2px!important}
 @media (min-width:1000px){.ktile{padding:22px 24px 14px}.kx-c{height:84px}.kx-r{gap:40px}.kh{padding-top:14px}}
 @media (max-width:374px){.kx-k>div{padding:0 4px 0 6px}.kx-k b{font-size:14px}.kx-k span{font-size:11px}.kx-k.k5 b{font-size:11.5px}.kx-k.k5 span{font-size:10px}.kx-m{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kx-r{gap:12px}.kx-n{font-size:42px}.kx-n.lg{font-size:32px}}
+/* v794: Penny-Fenster: ohne Lichtschein (wurde am Fensterrand abgeschnitten), Zeichen im Akzent, Punkte ohne fremden Rand; auf breiten Schirmen nicht das Raster der Planen-Seite (gleicher Klassenname) */
+html body .apop .pw{display:flex;align-items:center;padding-top:6px}
+html body .apop .pw-face::before{content:none}
+html body .apop .pw-face svg{opacity:1}html body .apop .pw-face svg [stroke]{stroke:var(--accent)}html body .apop .pw-face svg path{fill:var(--accent)}
+html body .apop .pw-i .pw-dot{top:4px;right:4px;width:8px;height:8px;border:0}
