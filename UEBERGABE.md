@@ -1,12 +1,13 @@
 # Übergabe · Kasse (CF)
 Belegt: frei
-Zuletzt aktualisiert: 2026-12-22
+Zuletzt aktualisiert: 2026-12-25
 
 Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle übernehmen, aber immer nur eine Sitzung gleichzeitig. Regeln: `CLAUDE.md`, Abschnitt „Konten und Ablösung“.
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+Release 1.88 (Build 787, 25.12.): Wunsch Nutzer (Mockup freigegeben) – Look „Abendlicht“ für dunkel und hell (Pflaume mit Apricot, runde Schrift `fonts/nunito.woff2` als Ersatz für SF Pro Rounded, Karten, kräftigere Überschriften, gefüllter Reiter; Block am Ende von `css/app.css`, muss dort bleiben) und neues App-Icon (drei Balken, Apricot auf Pflaume). Test v787. Feste Entscheidungen geprüft.
 Patch (Build 782, 23.12.): Planen › Änderungen: Ende aus Kündigung/Enddatum steht auch bei nicht monatlichen Posten (z. B. quartalsweise) in der Zeile. Test v782. Feste Entscheidungen geprüft.
 Patch (Build 781, 23.12.): Wunsch Nutzer – Planen › Änderungen: bekannte Kündigungen/Enddaten zählen ohne „Übernehmen“ (Zeile zeigt „endet nach …“, Auswahl vorbelegt, Abschnitt „Bereits geplant“ entfernt); Ende-Auswahl mit kurzem Monatsnamen statt abgeschnittenem Zeitraum (`cxShort`). Test v781. Feste Entscheidungen geprüft.
 Patch (Build 780, 22.12.): Wunsch Nutzer – Buchungsmaske › „Geld kommt zurück“: Knopf „50 %“ setzt den Rückzahlungsbetrag auf die Hälfte der Ausgabe (`erf50`). Feste Entscheidungen geprüft.
