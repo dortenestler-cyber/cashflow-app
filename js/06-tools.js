@@ -927,6 +927,9 @@ function invMonth(n,o){const D=depot().filter(h=>h.to==n||(!h.to&&/etf|depot/i.t
     const r=h.rid&&(S.rec||[]).find(x=>x.id==h.rid);if(r){if(r.paused||(r.end&&r.end<ymd(P.s.getTime())))return;const d=recDue(r,P);if(d&&d.getTime()>now0)pl+=recA(r,P)}
     else if(h.rate&&h.plan&&!h.paused){const d=dueIn(P.s.getFullYear(),P.s.getMonth()+(dueIn(P.s.getFullYear(),P.s.getMonth(),h.day)<P.s?1:0),h.day);if(d<P.e&&d.getTime()>now0)pl+=h.rate}});
   return{b:Math.round(b*100)/100,pl}}
+/* v801: Ausgaben je Wochentag, unten einmalig, oben wiederkehrend (isRecE wie die Zeile „Wiederkehrend / einmalig“) */
+function wdChart(A,WD){const mx=Math.max(...A.wd),C1='var(--accent-fill)',C2='var(--wdr)';
+  return `<div class="ana-wd">${[1,2,3,4,5,6,0].map(i=>{const v=A.wd[i],r=A.wdR[i],u=Math.max(0,v-r),h=x=>(v>0?x/v*100:0).toFixed(1)+'%';return `<div data-tip="${esc(tcHead(WD[i])+tcRow('Einmalig',u,C1)+tcRow('Wiederkehrend',r,C2)+tcRow('Gesamt',v,''))}"><i style="height:${(mx>0?v/mx*100:0).toFixed(1)}%"><u class="r" style="height:${h(r)}"></u><u style="height:${h(u)}"></u></i><span>${WD[i]}</span></div>`}).join('')}</div><div class="legend wdl"><span><i style="background:${C1}"></i>einmalig ${eur0(A.varOut)}</span><span><i style="background:${C2}"></i>wiederkehrend ${eur0(A.recOut)}</span></div>`}
 function anaData(o){const p=period(o),pp=period(o-1),V=vaultAccs(),pa=pufAcc(),L=RX().filter(e=>inP(e,p)&&!isPlan(e)&&!isCorrE(e)),LP=RX().filter(e=>inP(e,pp)&&!isPlan(e)&&!isCorrE(e));
   const sum=(A,f)=>A.filter(f).reduce((s,e)=>s+e.a,0),inc=A=>sum(A,e=>e.type=='in'),out=A=>sum(A,e=>e.type=='out');
   const FS=flowSum(L),saved=FS.sv,goalDep=S.goals.reduce((s,g)=>s+g.dep.filter(d=>inP({t:d.t},p)).reduce((q,d)=>q+d.a,0),0);
@@ -935,11 +938,11 @@ function anaData(o){const p=period(o),pp=period(o-1),V=vaultAccs(),pa=pufAcc(),L
   const byC={};L.filter(e=>e.type=='out').forEach(e=>{const k=e.c||'Sonstiges';byC[k]=byC[k]||{v:0,n:0,acc:{}};byC[k].v+=e.a;byC[k].n++;byC[k].acc[e.b]=1});
   const cats=Object.entries(byC).sort((a,b)=>b[1].v-a[1].v);
   const rec=(S.rec||[]).map((r,i)=>{const be=L.find(e=>e.rid==r.id);return{r,booked:!!be,amt:be?be.a:recA(r,p),adj:be?be.adj:adjOf(r,p)}}).filter(x=>isSpar(x.r)&&(x.booked||(!x.r.paused&&recDue(x.r,p))));
-  const outs=L.filter(e=>e.type=='out'),wd=[0,0,0,0,0,0,0];outs.forEach(e=>wd[new Date(e.t).getDay()]+=e.a);const wmax=wd.indexOf(Math.max(...wd));
+  const outs=L.filter(e=>e.type=='out'),wd=[0,0,0,0,0,0,0],wdR=[0,0,0,0,0,0,0];outs.forEach(e=>{const i=new Date(e.t).getDay();wd[i]+=e.a;if(isRecE(e))wdR[i]+=e.a});const wmax=wd.indexOf(Math.max(...wd));
   const kons=sum(outs,e=>KONSUM.includes(e.c)),varOut=sum(outs,e=>!isRecE(e)),recOut=sum(outs,e=>isRecE(e));
   const ws=S.wish,nw=ws.filter(w=>inP({t:w.t},p)).length,gone=ws.filter(w=>w.dt&&inP({t:w.dt},p)&&w.s=='verworfen'),bought=ws.filter(w=>w.dt&&inP({t:w.dt},p)&&w.s=='gekauft');
   const I1=FS.inc,O1=FS.out,I0=flowSum(LP).inc,O0=flowSum(LP).out,budUsed=Math.round((O1-fix-oneK)*100)/100;
-  return{p,I1,O1,I0,O0,saved,goalDep,fix,oneK,budUsed,accs,cats,rec,wd,wmax,kons,varOut,recOut,cnt:outs.length,days:p.len||30,nw,gone,bought,quote:I1?saved/I1:0}}
+  return{p,I1,O1,I0,O0,saved,goalDep,fix,oneK,budUsed,accs,cats,rec,wd,wdR,wmax,kons,varOut,recOut,cnt:outs.length,days:p.len||30,nw,gone,bought,quote:I1?saved/I1:0}}
 function viewReview(){const o=S.revOff??-1,R=reviewData(o);
   return `${appbar({title:'Monatsanalyse',back:'setBack',noGear:true,stats:`<div class="hc-month"><button class="hc-ic" id="rvP" aria-label="Voriger Monat">${I('back',18)}</button><b>${R.p.label}</b><button class="hc-ic" id="rvN" ${o>=0?'disabled':''} aria-label="Nächster Monat">${I('fwd',18)}</button></div>`})}${reviewBody(o)}`}
 function reviewBody(o){const R=reviewData(o),k=pkey(R.p),note=(S.reviews||{})[k]||{};
@@ -962,7 +965,7 @@ function reviewBody(o){const R=reviewData(o),k=pkey(R.p),note=(S.reviews||{})[k]
      <span>Teuerster Wochentag</span><b>${A.O1?WD[A.wmax]+' · '+eur0(A.wd[A.wmax]):'–'}</b>
      <span>Neue Wünsche</span><b>${A.nw}</b><span>Losgelassen / gekauft</span><b>${A.gone.length} / ${A.bought.length}</b>
      <span>Notfallbremse gelöst</span><b class="${R.ov.length?'out':''}">${R.ov.length}×</b></div>
-     <div class="ana-wd">${A.wd.map((v,i)=>({v,i})).slice(1).concat([{v:A.wd[0],i:0}]).map(({v,i})=>`<div data-tip="${esc(tcHead(WD[i])+tcRow('',v,''))}"><i style="height:${(Math.max(...A.wd)?v/Math.max(...A.wd)*100:0).toFixed(0)}%"></i><span>${WD[i]}</span></div>`).join('')}</div></div></div>`})()}
+     ${wdChart(A,WD)}</div></div>`})()}
   ${(()=>{const P=R.p,s0=P.s.getTime(),e0=P.e.getTime(),Pp=period(o-1),inR=(t,a,b)=>t>=a&&t<b,J=(S.journal||[]).filter(j=>inR(j.t,s0,e0)),Jp=(S.journal||[]).filter(j=>inR(j.t,Pp.s.getTime(),Pp.e.getTime()));if(!J.length&&!Jp.length)return '';
     const q=L=>{const d=L.filter(j=>j.out!='note');return d.length?Math.round(d.filter(j=>j.out!='bought').length/d.length*100):null},top=(L,k)=>{const c={};L.forEach(j=>{if(j[k]&&j[k]!='neutral')c[j[k]]=(c[j[k]]||0)+1});const x=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return x?x[0]+' ('+x[1]+'×)':'–'};
     const qa=q(J),qb=q(Jp),RG=S.exp.filter(e=>e.rg!=null&&inR(e.t,s0,e0));
