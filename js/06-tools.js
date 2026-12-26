@@ -983,7 +983,7 @@ function bindPlan(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   document.querySelectorAll('[data-ypx]').forEach(b=>b.onclick=()=>{const g=(S.goals||[]).find(x=>x.id==b.dataset.ypx);if(!g)return;const sn=JSON.stringify(S.goals);if(gSaved(g)>0)g.dropped=Date.now();else S.goals=S.goals.filter(x=>x!==g);save();render();tell(g.n+' entfernt'+(gSaved(g)>0?' – '+eur0(gSaved(g))+' sind wieder frei in Sinking Funds':'')+'.',()=>{S.goals=JSON.parse(sn);save();render()})});
   on('ypDist',()=>goalDistribute());
   ['ngT','ngV','ngR'].forEach(id=>{const el=$(id);if(el)el.onchange=()=>{S.ng=S.ng||{};const v=el.value.trim();if(id=='ngT')S.ng.target=pNum(v)||null;if(id=='ngV')S.ng.manual=v===''?null:pNum(v);if(id=='ngR')S.ng.rate=pNum(v)||150;save();render()}});
-  on('rvP',()=>{S.revOff=(S.revOff??-1)-1;render()});on('rvN',()=>{if((S.revOff??-1)<0){S.revOff=(S.revOff??-1)+1;render()}});
+  on('rvP',()=>{off=S.revOff=(S.revOff??-1)-1;render()});on('rvN',()=>{if((S.revOff??-1)<0){off=S.revOff=(S.revOff??-1)+1;render()}});
   if($('rvG'))$('rvG').onchange=()=>{S.reviews=S.reviews||{};S.reviews[pkey(period(S.revOff??-1))]={t:$('rvG').value};save()};}
 /* small celebration */
 const growFrom={};
