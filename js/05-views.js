@@ -161,7 +161,7 @@ function viewKonto(b){if(WH(b)&&!(isVerm(acc(b))&&depShow))return `${appbar({tit
   ${planSecH(b,c,'Erwarteter Kontostand am Monatsende')}<div class="sec"><div class="sh">Buchungen diesen Monat</div></div>${txList(c.list,false)}`}
 function viewDetail(b){if(isK(b))return viewKonto(b);const c=calc(b),byCat={};c.list.filter(e=>e.type=='out'&&e.b==b).forEach(e=>byCat[e.c]=(byCat[e.c]||0)+e.a);
   const cs=Object.entries(byCat).sort((x,y)=>y[1]-x[1]);
-  const st=stat(c),hist=c.stock||/^cash$/i.test(b),SP=c.stock?sinkPot():null,cy=isCarry(acc(b)),
+  const st=stat(c),hist=c.stock||/^cash$/i.test(b),SP=c.stock?stockPot(b):null,cy=isCarry(acc(b)),
    K=SP?[['Zufluss',eur0(c.total-c.carry-(c.st||0)),'in'],['Ausgegeben',eur0(c.used)],['Gebunden',eur0(SP.alloc)],[SP.free<0?'Fehlt':'Frei',eur0(Math.abs(SP.free)),SP.free<0?'out':'']]
     :[...(cy?[['Kontostand',eur0(c.rest),c.rest<0?'out':'']]:[]),['Budget',eur0(c.total)],['Ausgegeben',eur0(c.used)],['Pro Tag',eur(c.tag)],...(cy?[]:[['Pro Woche',eur0(c.woche)]])];
   return `<div class="acc-panel">${ktHead(b,c.rest,c.stock?'Bestand heute':hist?'Übrig diesen Monat':'Übrig von '+eur0(c.total),c.stock||st.k=='ok'?'':`<em class="${st.k}">${st.txt}</em>`,hist?histBg(b):histBgB(b),K)}
