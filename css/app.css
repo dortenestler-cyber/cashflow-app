@@ -1652,15 +1652,7 @@ body.mm .mmrow.trs{display:flex;justify-content:space-between;gap:10px;padding:7
 /* v764 Sortier-Stapel: eigene Chips (body.mm .chip hat !important-Styles) */
 .sscs{display:flex;flex-wrap:wrap;gap:8px;padding:0 4px 4px}.ssc{border:.5px solid var(--sep);background:var(--card);color:var(--fg);border-radius:999px;min-height:36px;padding:0 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}.ssc.on{background:var(--accent-fill);color:var(--onac,#fff);border-color:transparent}
 
-/* v776: Bezug-Karten */
-.bzc{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.bzh{position:relative;display:flex;justify-content:space-between;align-items:flex-end;width:100%;min-height:88px;padding:12px 14px;border:0;font:inherit;text-align:left;cursor:pointer;overflow:hidden}
-.bzh svg{position:absolute;inset:0;width:100%;height:100%;opacity:.35}.bzh>span{position:relative}
-.bzt b{display:block;font-size:17px;color:var(--fg,inherit)}.bzt small{display:block;font-size:12px;opacity:.7;color:var(--fg,inherit);margin-top:2px}
-.bzs{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--fg,inherit)}
-.bzb{padding:10px 14px 12px}.bzbar{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px}.bzbar i{display:block;min-width:3px}
-.bzlg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;opacity:.85}.bzlg s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.bzlg b{font-weight:600}
-.bzl{border-top:.5px solid var(--sep)}
+/* v776: Bezug-Karten: seit v798 im Block ganz unten */
 
 /* v787: Look Salbei (v789, zuvor „Abendlicht“ in Pflaume; dunkel und hell) – gedämpftes Grün mit Honig, runde Schrift, Karten statt offener Listen. Muss am Ende stehen. */
 @font-face{font-family:Nunito;src:url(../fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
@@ -1762,5 +1754,23 @@ html:root:root body.mm .ktile.kpl #auMo{margin:6px -8px 0!important;background:n
 .ab-pl{display:flex;align-items:center;gap:5px;height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--fill);color:var(--accent);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.stickhead.cmp .ab-pl{height:32px}
 .ktile.kpl{margin-bottom:14px}html body.mm .hcard .ab-ic.act{color:var(--accent)}#wishV button{white-space:nowrap}@media (max-width:374px){html body.mm #wishV button{font-size:12px;padding-inline:3px}#wishV .cnt{display:none}}
 .hc-month b:has(.hc-msub){flex-direction:row;justify-content:center;align-items:baseline;gap:8px}
-@media (max-width:999px){html body.mm[data-tab="list"] .stickhead{padding-bottom:2px!important}html body.mm[data-tab="list"] .stickhead:not(.cmp) .hc-month{justify-content:center}html body.mm[data-tab="list"] .stickhead:not(.cmp) .hc-month b{flex:0 1 auto;font-size:16px}html body.mm[data-tab="list"] .stickhead .hc-month{padding-block:0!important}}
+@media (max-width:999px){html body.mm:is([data-tab="list"],[data-tab="rep"]) .stickhead{padding-bottom:2px!important}html body.mm:is([data-tab="list"],[data-tab="rep"]) .stickhead:not(.cmp) .hc-month{justify-content:center}html body.mm:is([data-tab="list"],[data-tab="rep"]) .stickhead:not(.cmp) .hc-month b{flex:0 1 auto;font-size:16px}html body.mm:is([data-tab="list"],[data-tab="rep"]) .stickhead .hc-month{padding-block:0!important}}
 @media (min-width:1000px){.lside .ktile{padding:18px 18px 12px}.lside .kx-k{display:grid;grid-template-columns:1fr 1fr;gap:10px 0}.lside .kx-k>div:nth-child(odd){padding-left:0;border-left:0}}
+/* v798: Auswahlmenüs in einer Zeile statt gestapelter Umschaltleisten */
+.msel{display:flex;gap:8px}.msl{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;height:42px;border-radius:99px;background:var(--fill);color:var(--accent)}
+html body.mm .msl select{appearance:none;-webkit-appearance:none;width:100%;height:42px;padding:0 28px 0 14px;border:0;border-radius:99px;background:none;color:var(--fg);font:inherit;font-size:16px;font-weight:600;text-align:left;text-overflow:ellipsis;cursor:pointer}.msl option{color:#1C2A20;background:#fff}
+.msl svg{position:absolute;right:10px;top:14px;pointer-events:none}.msl:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:699px){.msl:first-child:has(option[value="12 Monate"]:checked){flex-grow:1.4}}@media (min-width:700px){body[data-tab="rep"] .view>:is(.msel,.ktile){grid-column:1/-1}.msel{justify-content:flex-start}.msl{flex:0 1 190px}}@media (max-width:374px){.msel{gap:6px}html body.mm .msl select{padding:0 26px 0 12px;font-size:14px}.msl svg{right:9px}}
+/* v798: Bezug-Karten „Landschaft“: Bild oben, darunter Name, Betrag, Aufteilung; Farben nur aus dem Salbei-Look */
+.bzc{--z0:#2F6A4A;--z1:#E2AE6B;--z2:#9CC0A6;--z3:#C98A3C;--z4:#C9D5CB;--sk1:#E4EFE3;--sk2:#F6EFDF;--r1:#B9D3BF;--r2:#8DB499;--r3:#5E8F70;--su:#EDBE82;--sn:#FFFFFF;background:var(--card);border-radius:24px;overflow:hidden;margin-bottom:10px;box-shadow:var(--lsh)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bzc{--z0:#EDBE82;--z1:#8CC7A3;--z2:#4F8465;--z3:#B98A55;--z4:#5B6E62;--sk1:#2E4638;--sk2:#3D4F3F;--r1:#48705A;--r2:#36563F;--r3:#263B2F;--su:#EDBE82;--sn:#DCEBDD}}:root[data-theme="dark"] .bzc{--z0:#EDBE82;--z1:#8CC7A3;--z2:#4F8465;--z3:#B98A55;--z4:#5B6E62;--sk1:#2E4638;--sk2:#3D4F3F;--r1:#48705A;--r2:#36563F;--r3:#263B2F;--su:#EDBE82;--sn:#DCEBDD}
+.bzh{display:block;width:100%;padding:0 0 14px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.bzh>span{margin-inline:16px}
+.bzsc{display:block;width:100%;height:92px;background:linear-gradient(180deg,var(--sk1),var(--sk2))}
+.bzr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px}.bzt{min-width:0}.bzt b{display:block;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.bzt small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.bzs{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--big);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bzh.zu{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px}.bzh.zu>span{margin:0}.bzh.zu .bzt{flex:1}.bzh.zu .bzt b{font-size:16px}.bzh.zu .bzs{font-size:18px}.bzh.zu>svg:last-child{flex:none;color:var(--muted);margin-left:-4px}.bzth{flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(180deg,var(--sk1),var(--sk2))}
+.bzbar{display:flex;gap:3px;height:8px;margin-top:10px}.bzbar i{display:block;min-width:4px;border-radius:9px}
+.bzlg{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:8px;font-size:12.5px;color:var(--muted)}.bzlg s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.bzlg b{font-weight:600;color:var(--fg)}
+.bzc .z0{background:var(--z0)}.bzc .z1{background:var(--z1)}.bzc .z2{background:var(--z2)}.bzc .z3{background:var(--z3)}.bzc .z4{background:var(--z4)}
+.bzo{display:flex;align-items:baseline;gap:10px;padding:11px 16px;border-top:.5px solid var(--sep);font-size:15px}.bzo small{flex:none;width:58px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.bzo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bzo b{font-weight:600;font-variant-numeric:tabular-nums}
+@media (min-width:1000px){.bzsc{height:120px}}@media (max-width:374px){.bzs{font-size:22px}.bzt b{font-size:16.5px}.bzh.zu .bzt b{font-size:15px}.bzh.zu .bzs{font-size:16px}.bzh.zu{gap:9px;padding-right:10px}.bzt small{font-size:12px}}
