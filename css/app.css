@@ -1778,3 +1778,5 @@ html body.mm .msl select{appearance:none;-webkit-appearance:none;width:100%;heig
 .docbar{display:flex;gap:8px;margin-bottom:10px}.docbar .search{flex:1 1 0;min-width:0;margin:0;border-radius:99px;padding-inline:14px}.docbar .msl{flex:0 0 auto;width:154px}@media (max-width:374px){.docbar .msl{width:128px}}
 /* v800: Prognose ohne zweite Monatsleiste, Rückweg schlank */
 html body.mm .pm-back{display:block;margin:0 0 6px;padding-block:6px}
+/* v801: Wochentage im Rückblick zweifarbig: einmalig (Honig) und wiederkehrend (Grün) */
+.mmcard{--wdr:color-mix(in srgb,var(--ok) 62%,var(--card))}.ana-wd{height:104px}.ana-wd i{display:flex;flex-direction:column;overflow:hidden;background:var(--sep)}.ana-wd u{display:block;flex:none;background:var(--accent-fill)}.ana-wd u.r{background:var(--wdr)}.wdl{justify-content:center;margin:0 0 12px}
