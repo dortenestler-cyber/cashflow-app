@@ -374,6 +374,8 @@ function migSink(){if(S.sink3&&!S.sinkIn&&sinkAcc()){S.sinkIn={};for(let o=-1;o>
 const zielAcc=()=>{const a=(S.accts||[]).find(x=>x.zl);return a?a.n:null};
 const gAlloc=n=>goalsAct().reduce((s,g)=>s+(g.dep||[]).filter(d=>(d.acct||sinkAcc())==n).reduce((q,d)=>q+d.a,0),0);
 function sinkPot(){const sa=sinkAcc(),bal=sa?calc(sa).rest:0,alloc=gAlloc(sa);return{sa,bal,alloc,free:bal-alloc}}
+/* v802: Bestand, gebunden und frei je Bestandskonto (nicht immer Sinking Funds) */
+function stockPot(b){const bal=calc(b).rest,alloc=gAlloc(b);return{sa:b,bal,alloc,free:bal-alloc}}
 function zielPot(){const za=zielAcc(),bal=za?calc(za).rest:0,alloc=za?gAlloc(za):0;return{za,bal,alloc,free:bal-alloc}}
 function migZW(){if(S.zwMig)return;try{localStorage.setItem('dodo4_vor_v371',JSON.stringify(S))}catch(e){}
   (S.wish||[]).forEach(w=>{if(!w.id)w.id=uid()});(S.goals||[]).forEach(g=>{if(g.wid||g.from!='Wunsch')return;const w=(S.wish||[]).find(x=>x.s=='Sparziel'&&x.n==g.n&&!(S.goals||[]).some(y=>y.wid==x.id));if(w)g.wid=w.id});

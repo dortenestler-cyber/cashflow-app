@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v802 (1.95.1, 26.12.2026): Konto-Seiten: Kachel nach Zurückwischen nicht mehr eckig (Klassenname kollidierte mit Wischzeilen), gewählter Reiter wird sichtbar gescrollt, „Gebunden/Frei“ je Bestandskonto (`stockPot`), keine rote Haarlinie an Buchungszeilen.
 - v801 (Release 1.95, 26.12.2026): Rückblick › Dein Verhalten: Wochentag-Balken zweifarbig, einmalig und wiederkehrend, mit Legende (`wdChart`).
 - v800 (1.94.1, 26.12.2026): Ein Monat für alle Reiter (`off`, `moSync`, `auSync`): Prognose ohne eigene Monatsleiste, Planen und Monatsanalyse übernehmen den Monat und geben ihn zurück; Schildchen im Prognose-Chart lesbar. Feste Entscheidung 34.
 Release 1.94 (Build 799, 26.12.): Auswahlmenüs (`selMenu`) statt Leisten auch in Planen › Ziele (`zielV` in der Titelzeile), Finanzbericht (`rpM`, `rpP`) und Belege (`docF` neben der Suche), Freigabe Nutzer. Feste Entscheidungen geprüft (33 ergänzt), Test v799.

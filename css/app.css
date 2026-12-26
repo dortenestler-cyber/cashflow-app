@@ -129,8 +129,8 @@ textarea.box{background:var(--card);border-radius:12px;padding:10px 12px;font-si
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .sw{aspect-ratio:1;border-radius:14px;border:0;cursor:pointer;max-width:100%}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--blue)}
 .bgprev{height:120px;border-radius:20px;color:#fff;display:flex;align-items:flex-end;padding:14px;font-weight:700;font-size:22px;box-sizing:border-box}
-@media (prefers-reduced-motion:no-preference){.swl{animation:swl .25s ease}.swr{animation:swr .25s ease}}
-@keyframes swl{from{transform:translateX(30px);opacity:.3}}@keyframes swr{from{transform:translateX(-30px);opacity:.3}}
+@media (prefers-reduced-motion:no-preference){.kt-vor{animation:ktVor .25s ease}.kt-rueck{animation:ktRueck .25s ease}}
+@keyframes ktVor{from{transform:translateX(30px);opacity:.3}}@keyframes ktRueck{from{transform:translateX(-30px);opacity:.3}}
 
 .seg{background:var(--card)}.seg button.on{background:rgba(255,255,255,.85);color:#000;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .search{background:var(--card)}
@@ -1780,3 +1780,6 @@ html body.mm .msl select{appearance:none;-webkit-appearance:none;width:100%;heig
 html body.mm .pm-back{display:block;margin:0 0 6px;padding-block:6px}
 /* v801: Wochentage im Rückblick zweifarbig: einmalig (Honig) und wiederkehrend (Grün) */
 .mmcard{--wdr:color-mix(in srgb,var(--ok) 62%,var(--card))}.ana-wd{height:104px}.ana-wd i{display:flex;flex-direction:column;overflow:hidden;background:var(--sep)}.ana-wd u{display:block;flex:none;background:var(--accent-fill)}.ana-wd u.r{background:var(--wdr)}.wdl{justify-content:center;margin:0 0 12px}
+/* v802: Wischknöpfe nur sichtbar, wenn die Zeile verschoben ist (sonst rote Haarlinie an der runden Ecke); Blur-Streifen endet über dem Namen der Konto-Seite */
+.swr>.swa{transition:visibility 0s}.swr:not(:has(>[style*="translateX"]))>.swa{visibility:hidden;transition:visibility 0s .2s}
+@media (max-width:999.98px){html:root:root:root body.mm.mm:has(.acc-panel)::before{height:calc(env(safe-area-inset-top,0px) + 18px)}}
