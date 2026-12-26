@@ -115,8 +115,9 @@ function openPlanChange(pre,edit){const pa=pufAcc();if(!pa){tell('Lege zuerst un
   draw();if($('pcHost')&&$('pcHost').firstChild)$('pcHost').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---------- Ausblick (Schritt 3): Konto je Monat und für 12 Monate, mit und ohne Planänderungen ---------- */
-let auO=1,auX={},auInit=0;/* v777: Monatswahl rechts (auO) und Vergleichsmonat links (cxO) sind verknüpft */
-function auSync(){if(auInit)return;auInit=1;if(!cxO){const d=cxMonth();cxO=d;auO=d}}
+let auO=1,auX={},auInit=0,moAu=0;/* v777: Monatswahl rechts (auO) und Vergleichsmonat links (cxO) sind verknüpft */
+/* v800: Wer in Buchungen oder Prognose einen Monat wählt, sieht ihn auch in Planen und umgekehrt (moAu = zuletzt übernommener Monat) */
+function auSync(){if(!auInit){auInit=1;if(!cxO){const d=cxMonth();cxO=d;auO=d}}const m=Math.max(0,off);if(m!=moAu){moAu=auO=m;cxO=m||-1}}
 /* Modell: Eingangskonto Ende je Monat (o 0 = laufender Monat, nur noch Offenes) und Vermögen; Rest bleibt stehen (kein automatisches Verteilen). withChg=false rechnet ohne Planänderungen, Zins-Änderungen und „Neu“-Buchungen. */
 function ausModel(withChg){const pa=pufAcc();if(!pa)return null;const svC=S.planChg,svE=S.exp,VA=[...new Set(vaultAccs().concat(depAccs()))];
   if(!withChg){S.planChg=[];S.exp=S.exp.filter(e=>!e.plc)}
@@ -157,7 +158,7 @@ function ausHtml(){auSync();const A=ausModel(true);if(!A)return `<div class="tip
    :`<div class="sec"><div class="sh">${esc(P.label)}</div><div class="mmcard">${row('Einnahmen',eur0(a.inn),'in','inn')}${row('Fixkosten',ng(a.fix),'','fix')}${a.plan?row(o==0?'Einmalig (gebucht und geplant)':'Einmalig geplant',ng(a.plan),'','plan'):''}${row('Budgets',ng(a.bud),'','bud')}${row('Sparen und Rücklagen',ng(a.spar),'','spar')}${a.dsum?row('Verteilt (Plan) · '+a.dist.map(x=>esc(x.n)+' '+eur0(x.a)).join(', '),'−'+eur0(a.dsum),''):''}${row('Rest im Monat',sg(a.rest),a.rest<0?'out':'in')}</div>${distBtnH(o)}</div>
    ${ch.length?`<div class="sec"><div class="sh">Änderungen in diesem Monat</div><div class="mmcard">${ch.map(x=>`<div class="srow"><div class="srow-h"><span>${esc(x.n)}</span><span></span><span class="a-s">${esc(x.txt)}</span></div></div>`).join('')}</div></div>`:''}
    <div class="note">${S.planDist&&S.planDist.on!==false?'Der Rest ist im Plan verteilt. Es wird nichts umgebucht.':'Der Rest bleibt auf dem Konto stehen. Du verteilst ihn selbst.'}</div>`}</div></div>`}
-document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-aux]');if(x){auX[x.dataset.aux]=!auX[x.dataset.aux];render();return}const b=e.target.closest&&e.target.closest('[data-auo]');if(!b)return;auO=+b.dataset.auo;if(auO>=0)cxO=auO==0?-1:auO;render()});
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-aux]');if(x){auX[x.dataset.aux]=!auX[x.dataset.aux];render();return}const b=e.target.closest&&e.target.closest('[data-auo]');if(!b)return;auO=+b.dataset.auo;if(auO>=0){cxO=auO==0?-1:auO;off=moAu=auO}render()});
 
 /* Einstieg aus anderen Seiten (ersetzt den früheren Simulator) */
 function goPlanen(){setView=null;curB=null;tab='wish';wishV='Zukunft';zukV='Aus';render();scrollTo(0,0)}
@@ -209,7 +210,7 @@ function chgPageHtml(w){auSync();const pa=pufAcc();if(!pa)return `<div class="ti
    ${w?'':sec('Einkommen',Rw.inc,{j:T.j.inn,s:T.s.inn},'','in')}${sec('Ausgaben',Rw.aus,{j:T.j.aus,s:T.s.aus},rlRow,'out')}${sec('Spareinlagen',Rw.spar,{j:T.j.spar,s:T.s.spar},'','spar')}${sec('Budgets',Rw.bud,{j:T.j.bud,s:T.s.bud})}
    ${w?'':`<div class="sec"><div class="sh"><span>Konto in den nächsten 12 Monaten</span><span class="a-s">Ende ${eur0(A.L[12].E)}</span></div><div class="mmcard" style="padding:12px 16px">${cxChart(A,B)}</div></div>`}${chgListHtml()}<div id="pcHost"></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest)return;
-  if(t.id=='cxMo'){auO=+t.value;cxO=auO==0?-1:auO;render();return}
+  if(t.id=='cxMo'){off=moAu=auO=+t.value;cxO=auO==0?-1:auO;render();return}
   const a=t.closest('[data-cxa]'),en=t.closest('[data-cxe]');if(!a&&!en)return;const key=(a||en).dataset[a?'cxa':'cxe'],k=key[0],id=key.slice(2),o=cxMonth(),P=period(o),pk=pkey(P),pc=JSON.stringify(S.planChg||[]);let msg='';
   if(a){S.planChg=(S.planChg||[]).filter(c=>!(c.k==k&&c.t==id&&c.from==pk&&!c.to&&!c.end));const rr=k=='r'?pcRec(id):null,ev=rr?(rr.every||1):1,base=pcBase(key,o),x0=pNum(a.value),x=x0==null||isNaN(x0)?x0:x0*ev;
     if(x!=null&&!isNaN(x)&&a.value.trim()!==''&&Math.abs(x-base)>=.005*ev+.005){const oe=cxEnd(k,id),nc=chgSet(k,id,Math.max(0,Math.round(x*100)/100),pk,null,P.label);if(oe){S.planChg=S.planChg.filter(q=>q!==oe);nc.to=pkey(period(pcMoOf(oe.from)-1));nc.lab2=oe.endLab}msg='ab '+P.label+' '+eur(Math.round(x*100)/100)+' statt '+eur(base)+(ev>1?' pro Zahlung':'')+'.'}else msg='Änderung ab '+P.label+' entfernt.'}
