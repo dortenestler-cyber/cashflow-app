@@ -142,7 +142,7 @@ function ktHead(b,rest,sub,note,ch,K){const on=window.HBON;
    <div class="kx-i${on?' on':''}">${ch.info}</div>
    <div class="kx-k${K.length>4?' k5':''}">${K.map(([l,v,c])=>`<div><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('')}</div></div>`}
 function planSecH(b,c,lab){const p=period(0),nw=Date.now(),L=expV(nw,p.e.getTime()+1).filter(e=>e.t>nw&&inP(e,p)&&(e.b==b||e.to==b)).sort((x,y)=>x.t-y.t);
-  const d=e=>e.type=='tr'?(e.to==b?e.a:0)-(e.b==b?e.a:0):e.b!=b?0:e.type=='in'?e.a:-(e.a+ruA(e)),RF=rfForAcc(b,p),ex=c.rest+L.reduce((s,e)=>s+d(e),0)+RF.reduce((s,e)=>s+(+(e.rf.a||e.a)||0),0);
+  const d=e=>e.type=='tr'?(e.to==b?e.a:0)-(e.b==b?e.a:0):e.b!=b?0:e.type=='in'?e.a:-(e.a+ruA(e)),RF=rfForAcc(b,p),ex=c.rest+L.reduce((s,e)=>s+d(e),0)+(M=>RF.reduce((s,e)=>s+(M[e.id]||0),0))(rfAmts(RF));
   const by={};L.forEach(e=>{const k=new Date(e.t).toDateString();(by[k]=by[k]||[]).push(e)});
   const rows=Object.entries(by).map(([k,es])=>`<div class="sec"><div class="sh"><span>${new Date(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</span><span></span></div><div class="group" style="border:1.5px dashed var(--sep)">${es.map(e=>rowOf0(e,false)).join('')}</div></div>`).join('');
   return `<div class="sec"><div class="sh"><span>Geplant bis Monatsende</span><span></span></div><div class="mmcard" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span>${lab}</span><b class="${ex<0?'out':''}">${eur(ex)}</b></div>${RF.length?`<div class="sec"><div class="sh"><span>Rückzahlungen erwartet</span><span></span></div>${RF.map(rfRowH).join('')}</div>`:''}${rows||RF.length?rows:'<div class="note">Keine geplanten Umsätze mehr in diesem Monat.</div>'}</div>`}
@@ -195,7 +195,7 @@ const refundsP=()=>S.exp.filter(e=>e.rf&&!e.rf.got);
 /* v621: eine Auswahl „offene, datierte Rückzahlungen mit Fälligkeit in [s,e)“ für Heute, Planen-Block, Konto-Detail */
 const rfWin=(s,e)=>refundsP().filter(x=>{if(x.proj||!x.rf.due)return false;const t=new Date(x.rf.due+'T12:00').getTime();return t>=s&&t<e});
 const rfForAcc=(b,p)=>rfWin(p.s.getTime(),p.e.getTime()).filter(e=>e.b==b);
-const rfPlanSum=p=>rfWin(p.s.getTime(),p.e.getTime()).reduce((s,e)=>s+(+(e.rf.a||e.a)||0),0);
+const rfPlanSum=p=>{const L=rfWin(p.s.getTime(),p.e.getTime()),M=rfAmts(L);return L.reduce((s,e)=>s+(M[e.id]||0),0)};
 let rfGx={};/* v807: Rückzahlungen einer Reise je Person zu einer Karte, Betrag = Abrechnung (Zahlungen der Person gegengerechnet), Erhalten = Erledigt */
 function rfGroupH(g){const x=g.x,nm=pjNm(x,g.pid),M=pjMoves(pjBal(x).B).find(m=>m.from==g.pid&&m.to=='me');if(!M)return g.L.map(r=>rfRow1(r.e,r.q.who,r.q.a)).join('');
   const od=g.L.some(r=>r.e.rf.due&&r.e.rf.due<today()),open=!!rfGx[g.k],gross=g.L.reduce((t,r)=>t+r.q.a,0),dif=Math.round((gross-M.a)*100)/100;
@@ -440,7 +440,7 @@ function pmBal(n,T){const a=acc(n),an=ancD(a)&&T>a.baseD;let v=(typeof zinsAt=='
 function pmModel(o){const P=period(o),n=P.len,D=864e5,now=Date.now(),s=P.s.getTime(),de=i=>s+(i+1)*D,ti=o==0?P.idx-1:-1;
   const fut=S.exp.filter(e=>isPlan(e)&&!e.tpl&&e.t<P.e.getTime()).concat(recVirt(now,P.e.getTime())),rows=[];
   /* v629: offene Rückzahlungen (wie planned()) als Zugänge, sonst fehlen sie im Chart */
-  pmRows().filter(a=>isK(a.n)).forEach(a=>refundList(a.n,P,o).forEach(e=>{const du=e.rf.due?new Date(e.rf.due+'T12:00').getTime():0;fut.push({id:'rf_'+e.id,type:'in',b:a.n,c:'',a:+(e.rf.a||e.a)||0,n:'Rückzahlung '+(e.n||e.c||''),t:o==0?Math.max(du,now+1):Math.max(du,P.s.getTime()),rfv:true})}));
+  pmRows().filter(a=>isK(a.n)).forEach(a=>{const RL=refundList(a.n,P,o),RM=rfAmts(RL);RL.forEach(e=>{const du=e.rf.due?new Date(e.rf.due+'T12:00').getTime():0;fut.push({id:'rf_'+e.id,type:'in',b:a.n,c:'',a:RM[e.id]||0,n:'Rückzahlung '+(e.n||e.c||''),t:o==0?Math.max(du,now+1):Math.max(du,P.s.getTime()),rfv:true})})});
   pmRows().forEach((a,k)=>{const nm=a.n,vals=Array(n).fill(0),col=a.col||COL[nm]||PCOL[k%PCOL.length];
     if(isK(nm)){const B=calc(nm).rest,F=fut.filter(e=>pmF(e,nm));for(let i=0;i<n;i++){if(i<ti)vals[i]=pmBal(nm,de(i));else if(i==ti)vals[i]=B;else{const T=de(i);vals[i]=B+F.reduce((x,e)=>x+(e.t<T?pmF(e,nm):0),0)}}}
     else{const c=calc(nm),R=c.rest;if(o==0){const L=S.exp.filter(e=>inP(e,P)&&!isPlan(e)&&pmU(e,nm));for(let i=0;i<n;i++)vals[i]=i<ti?R+L.reduce((x,e)=>x+(e.t>=de(i)?pmU(e,nm):0),0):R>0&&n-1>ti?R*(n-1-i)/(n-1-ti):R}
@@ -569,7 +569,7 @@ function planned(an,o,open){const p=period(o),k=pkey(p),L=[];
     const ra=recA(r,p);if((r.type=='in'&&r.b==an)||(r.type=='tr'&&r.to==an)){L.push({dir:'in',src:'rec',n:r.n||r.c,a:ra,d,b:r.type=='tr'?r.b:null,rid:r.id})}else if((r.type=='out'||r.type=='tr')&&r.b==an){L.push({dir:'out',src:'rec',n:r.n||r.c,a:ra,d,b:an,to:r.type=='tr'?r.to:null,every:r.every||1,k:recKind(r),rid:r.id});if(typeof rlOn=='function'&&rlOn(r))L.push({dir:'in',src:'rl',n:'Rücklagen: '+(r.n||r.c||''),a:rlOwn(r,ra),d,b:rlAccN(),rid:r.id})}});
   {const pa=pufAcc();if(o>0&&pa&&pa.n==an&&typeof rlRateAt=='function'&&rlAccN()&&rlRecs().length){const m=rlRateAt(o);if(m>0)L.push({dir:'out',src:'rl',n:'Rücklagen',a:m,d:p.s,b:an,to:rlAccN(),k:'spar'})}}
   S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,p)||e.rid)return;if((e.type=='in'&&e.b==an)||(e.type=='tr'&&e.to==an)){L.push({dir:'in',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:e.type=='tr'?e.b:null,id:e.id})}else if(e.b==an&&(e.type=='out'||e.type=='tr')){L.push({dir:'out',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:an,plan:1,k:'plan',id:e.id})}});
-  refundList(an,p,o).forEach(e=>L.push({dir:'in',src:'rf',n:'Rückzahlung '+(e.n||e.c||''),a:+(e.rf.a||e.a)||0,d:e.rf.due?new Date(e.rf.due+'T12:00'):p.s,id:e.id}));
+  {const RL=refundList(an,p,o),RM=rfAmts(RL);RL.forEach(e=>L.push({dir:'in',src:'rf',n:'Rückzahlung '+(e.n||e.c||''),a:RM[e.id]||0,d:e.rf.due?new Date(e.rf.due+'T12:00'):p.s,id:e.id}))}
   if(!open){const pj=projIn(an,p,o);if(pj>0)L.push({dir:'in',src:'proj',n:'Projekte',a:pj,d:p.s});else if(pj<0)L.push({dir:'out',src:'proj',n:'Projekte ausgleichen',a:-pj,d:p.s,b:an,k:'plan'})}
   return L}
 /* Prognose-Sicht auf planned(): Summen und Zeilen (Rückzahlungen als eine Zeile) */
