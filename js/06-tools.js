@@ -438,6 +438,8 @@ function pjMoves(B){const P=Object.entries(B).filter(([,v])=>v>.004).sort((a,b)=
   while(i<N.length&&j<P.length){const a=Math.min(N[i][1],P[j][1]);M.push({from:N[i][0],to:P[j][0],a:Math.round(a*100)/100});N[i][1]-=a;P[j][1]-=a;if(N[i][1]<.005)i++;if(P[j][1]<.005)j++}return M}
 /* v805: Rückzahlungen aus der Buchung (rf offen, rfOf erhalten) zählen als geteilt: der andere trägt rf.a, ich den Rest. Nur wenn der Name einer Person der Reise entspricht, sonst bleibt es außerhalb der Abrechnung. */
 function bzRf(e){const L=[];if(e.rf&&!e.rf.got){(e.rf.parts&&e.rf.parts.length?e.rf.parts:[{who:e.rf.who,a:e.rf.a||e.a}]).forEach(q=>L.push({who:q.who||'',a:q.a||0,open:1}))}S.exp.forEach(y=>{if(y.rfOf==e.id)L.push({who:String(y.n||'').replace(/^Rückzahlung\s*/,''),a:y.a,open:0})});return{L,tot:L.reduce((t,r)=>t+r.a,0)}}
+/* offene Rückzahlungen der Reise, die refundIn schon zählt – darf Planen nicht doppelt zählen */
+const bzRfOpen=x=>S.exp.reduce((t,e)=>t+(pjIs(x,e)&&e.type=='out'&&!e.sh?bzRf(e).L.reduce((u,r)=>u+(r.open&&bzWho(x,r.who)?r.a:0),0):0),0);
 const bzWho=(x,w)=>{w=String(w||'').trim().toLowerCase();const q=w&&(x.people||[]).find(p=>p.id!='me'&&p.n.trim().toLowerCase()==w);return q?q.id:null}
 function pjHead(x){const s=projStat(x),PP=pjPpl(x);if(pjNow(x)){const d0=new Date(x.from+'T12:00'),d1=new Date(x.to+'T12:00'),N=Math.round((d1-d0)/864e5)+1,k=Math.round((new Date(today()+'T12:00')-d0)/864e5)+1,bud=projBud(x),pd=bud?bud/N:0,td=s.L.filter(e=>e.type=='out'&&ymd(e.t)==today()).reduce((a,e)=>a+e.a,0);return `${esc(x.n)} · Tag ${k} von ${N}${pd?` · heute noch ${eur0(Math.max(0,pd-td))} von ${eur0(pd)}`:''}`}
   return `${esc(x.n)} · ${s.bud?eur0(s.spent)+' von '+eur0(s.bud):eur0(PP?s.tot:s.spent)+(PP?' gesamt':'')}${PP?' · '+PP.length+' Personen':''}`}
@@ -446,7 +448,7 @@ function projStat(x){const G=goalOf(x);const L=S.exp.filter(e=>pjIs(x,e)&&!isPla
 const refunds=()=>S.exp.filter(e=>e.rf&&!e.rf.got&&!isPlan(e));
 function refundList(an,p,o){const t0=new Date();t0.setHours(0,0,0,0);const s1=t0.getTime();/* v621: ab heute fällige Rückzahlungen zählen in ihrem Monat (auch im laufenden), überfällige und undatierte im nächsten */return refunds().filter(e=>{if(e.b!=an||e.proj)return false;/* Projektbuchungen zählen über projIn */const t=e.rf.due?new Date(e.rf.due+'T12:00').getTime():null;return t!=null&&t>=s1?t>=p.s.getTime()&&t<p.e.getTime():o==1})}
 const refundIn=(an,p,o)=>refundList(an,p,o).reduce((s,e)=>s+(e.rf.a||e.a),0);
-function projIn(an,p,o){const pa=pufAcc();if(!pa||pa.n!=an)return 0;const s1=period(1).s.getTime();let v=0;projActive().forEach(x=>{let b=0;try{b=pjBal(x).B.me||0}catch(e){cfWarn('Projekt-Saldo',e)}if(Math.abs(b)<.5)return;const t=x.to?new Date(x.to+'T12:00').getTime():null;if(t!=null&&t>=s1?t>=p.s.getTime()&&t<p.e.getTime():o==1)v+=b});return v}
+function projIn(an,p,o){const pa=pufAcc();if(!pa||pa.n!=an)return 0;const s1=period(1).s.getTime();let v=0;projActive().forEach(x=>{let b=0;try{b=(pjBal(x).B.me||0)-bzRfOpen(x)}catch(e){cfWarn('Projekt-Saldo',e)}if(Math.abs(b)<.5)return;const t=x.to?new Date(x.to+'T12:00').getTime():null;if(t!=null&&t>=s1?t>=p.s.getTime()&&t<p.e.getTime():o==1)v+=b});return v}
 function refundGot(id,pi){const e=S.exp.find(x=>x.id==id);if(!e||!e.rf)return;const snap=JSON.stringify(S.exp);const q=pi!=null&&e.rf.parts&&e.rf.parts.length>1?e.rf.parts[pi]:null;const a=q?q.a:(e.rf.a||e.a),x={id:uid(),type:'in',b:e.b,a,n:'Rückzahlung '+((q?q.who:e.rf.who)||e.n||''),c:'Erstattung',t:Date.now(),rfOf:e.id};S.exp.push(x);if(q){/* v655: Teilrückzahlung – offener Rest bleibt in rf.a/parts */e.rf.parts.splice(pi,1);e.rf.a=rl2(e.rf.parts.reduce((t,y)=>t+y.a,0));e.rf.who=e.rf.parts.map(y=>y.who||'Offen').join(' und ');if(e.rf.parts.length==1)delete e.rf.parts}else{e.rf.got=today();e.rf.gid=x.id}save();render();tell('Rückzahlung über '+eur(a)+' gebucht.',()=>{S.exp=JSON.parse(snap);save();render()})}
 /* 6 Belege & Gewährleistung */
 let docQ='',docF='';
@@ -724,7 +726,7 @@ const TIPFN={umGo:u=>{asstOpen=false;renderAsst();openSheet(null,{type:'tr',b:u.
 let ptsOpen=false;
 function bindIdeas(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f},all=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
   all('[data-nsg]',b=>{S.nsGoal=+b.dataset.nsg;save();render()});
-  all('[data-bzst]',b=>{const[n,from,to,a]=b.dataset.bzst.split('|'),x=bzXp(n);if(!x)return;x.settle.push({from,to,a:+a,t:Date.now()});save();render();tell(`Ausgleich ${pjNm(x,from)} → ${pjNm(x,to)} erledigt.`,()=>{x.settle.pop();save();render()})});
+  all('[data-bzst]',b=>{const[n,from,to,a]=b.dataset.bzst.split('|');bzSettle(n,from,to,+a)});
   all('[data-bzsu]',b=>{const x=bzXp(b.dataset.bzsu);if(x&&x.settle.length){x.settle.pop();save();render()}});
   all('[data-bzbl]',b=>openBzBeleg(b.dataset.bzbl));all('[data-bzas]',b=>openBzAssign(b.dataset.bzas));all('[data-bzt]',b=>b.onclick=ev=>{ev.stopPropagation();bzTog(b.dataset.bzt)});
   all('[data-bzby]',b=>{const[n,who]=b.dataset.bzby.split('|'),x=bzXp(n);if(x)openSheet(null,{type:'out',bz:n,sh:{by:who,for:x.people.map(p=>p.id)}})});
