@@ -70,15 +70,18 @@ const bzRfAuto=(rf,X)=>!!rf&&!rf.got&&(rf.parts&&rf.parts.length?rf.parts:[{who:
 const bzRecvd=e=>S.exp.some(y=>y.rfOf==e.id);
 function bzShare(e,X){if(e.sh||e.rf||bzRf(e).tot)return false;const r=bzRfOf(e.a,X,X.people.map(p=>p.id));if(!r)return false;e.rf=r;return true}
 function bzTog(id){const e=S.exp.find(q=>q.id==id),X=e&&bzXp(e.bz);if(!X||(e.sh))return;const snap=JSON.stringify(S.exp);if(e.rf){if(!bzRfAuto(e.rf,X)||bzRecvd(e)){tell('Hier ist schon eine Rückzahlung eingegangen oder angegeben.');return}delete e.rf}else if(!bzShare(e,X))return;save();render();tell(e.rf?'Als geteilt vorgemerkt.':'Nicht mehr geteilt.',()=>{S.exp=JSON.parse(snap);save();render()})}
-/* Rückzahlung (ganz oder teilweise) von einer Person verbuchen, wie „Rückzahlung erhalten“ (rfOf), nur ohne Nachfrage */
-function bzRecv(e,q,v){const x={id:uid(),type:'in',b:e.b,a:v,n:'Rückzahlung '+(q.who||''),c:'Erstattung',t:Date.now(),rfOf:e.id},full=v>=q.a-.005,r2=n=>Math.round(n*100)/100;S.exp.push(x);
+/* Rückzahlung (ganz oder teilweise) von einer Person verbuchen, wie „Rückzahlung erhalten“ (rfOf), nur ohne Nachfrage. off=true: nur verrechnet (kein Geld, keine Buchung), vermerkt in rf.offL damit der eigene Anteil stimmt */
+function bzRecv(e,q,v,off){const x=off?null:{id:uid(),type:'in',b:e.b,a:v,n:'Rückzahlung '+(q.who||''),c:'Erstattung',t:Date.now(),rfOf:e.id},full=v>=q.a-.005,r2=n=>Math.round(n*100)/100;if(x)S.exp.push(x);else(e.rf.offL=e.rf.offL||[]).push({who:q.who||'',a:r2(v)});
   if(e.rf.parts&&e.rf.parts.length>1){if(full)e.rf.parts.splice(e.rf.parts.indexOf(q),1);else q.a=r2(q.a-v);e.rf.a=r2(e.rf.parts.reduce((t,y)=>t+y.a,0));e.rf.who=e.rf.parts.map(y=>y.who).join(' und ');if(e.rf.parts.length==1)delete e.rf.parts}
-  else if(full){e.rf.got=today();e.rf.gid=x.id}else e.rf.a=r2((e.rf.a||e.a)-v)}
-/* „Erledigt“: Geld von der Person → Rückzahlungen verbuchen (Konto stimmt wieder); Geld an die Person → Ausgleich als Ausgabe; sonst nur vermerken */
-function bzSettle(n,from,to,amt){const x=bzXp(n);if(!x)return;const snap=JSON.stringify(S.exp),st0=JSON.stringify(x.settle),r2=v=>Math.round(v*100)/100;let rest=amt;
-  if(to=='me'){const w=pjNm(x,from).trim().toLowerCase();S.exp.filter(e=>pjIs(x,e)&&e.type=='out'&&!e.sh&&e.rf&&!e.rf.got).sort((p,q)=>p.t-q.t).forEach(e=>{(e.rf.parts&&e.rf.parts.length>1?e.rf.parts.slice():[{who:e.rf.who,a:e.rf.a||e.a,single:1}]).forEach(q=>{if(rest<=.004||String(q.who||'').trim().toLowerCase()!=w)return;const v=Math.min(rest,q.a);bzRecv(e,q,v);rest=r2(rest-v)})})}
-  else if(from=='me'){const L=S.exp.filter(e=>pjIs(x,e)&&e.type=='out').sort((a,b)=>b.t-a.t),b=(L[0]&&L[0].b)||(S.accts.find(a=>a.kind=='konto')||{}).n;if(b){S.exp.push({id:uid(),type:'out',b,c:'Reisen',a:amt,n:'Ausgleich '+n+' an '+pjNm(x,to),t:Date.now()});}}
+  else if(full){e.rf.got=today();if(x)e.rf.gid=x.id}else e.rf.a=r2((e.rf.a||e.a)-v)}
+/* offene Rückzahlungen einer Person in dieser Reise, älteste zuerst: [{e,q}] */
+function bzOpenRf(x,pid){const w=pjNm(x,pid).trim().toLowerCase(),o=[];S.exp.filter(e=>pjIs(x,e)&&e.type=='out'&&!e.sh&&e.rf&&!e.rf.got).sort((p,q)=>p.t-q.t).forEach(e=>{(e.rf.parts&&e.rf.parts.length>1?e.rf.parts.slice():[{who:e.rf.who,a:e.rf.a||e.a}]).forEach(q=>{if(String(q.who||'').trim().toLowerCase()==w)o.push({e,q})})});return o}
+/* „Erledigt“ / „Erhalten“ für Reise und Person: Geld von der Person → Rückzahlungen verbuchen (Konto stimmt wieder); Geld an die Person → Ausgleich als Ausgabe. Danach ist alles mit der Person verrechnet: noch offene Rückzahlungen werden gegen die Zahlungen der Person aufgehoben (rf.offL + Ausgleichseintrag), sonst blieben sie offen und Heute/Planen zählten sie doppelt. */
+function bzSettle(n,from,to,amt){const x=bzXp(n);if(!x)return;const snap=JSON.stringify(S.exp),st0=JSON.stringify(x.settle),r2=v=>Math.round(v*100)/100,pid=to=='me'?from:from=='me'?to:null;let rest=amt;
+  if(to=='me'){bzOpenRf(x,from).forEach(({e,q})=>{if(rest<=.004)return;const v=Math.min(rest,q.a);bzRecv(e,q,v);rest=r2(rest-v)})}
+  else if(from=='me'){const L=S.exp.filter(e=>pjIs(x,e)&&e.type=='out').sort((a,b)=>b.t-a.t),b=(L[0]&&L[0].b)||(S.accts.find(a=>a.kind=='konto')||{}).n;if(b)S.exp.push({id:uid(),type:'out',b,c:'Reisen',a:amt,n:'Ausgleich '+n+' an '+pjNm(x,to),t:Date.now()})}
   if(rest>.004||from=='me')x.settle.push({from,to,a:from=='me'?amt:r2(rest),t:Date.now()});
+  if(pid){let off=0;bzOpenRf(x,pid).forEach(({e,q})=>{off=r2(off+q.a);bzRecv(e,q,q.a,true)});if(off>.004)x.settle.push({from:'me',to:pid,a:off,t:Date.now()})}
   save();render();tell(`Ausgleich ${pjNm(x,from)} → ${pjNm(x,to)} erledigt.`,()=>{S.exp=JSON.parse(snap);const y=bzXp(n);if(y){y.b.settle=JSON.parse(st0)}save();render()})}
 /* Einmalige Umstellung (v806): frühere „geteilt“-Buchungen von mir (e.sh, a=Anteil) werden zu Buchung mit vollem Betrag und offener Rückzahlung */
 function migBzSh(){let n=0;S.exp.forEach(e=>{if(!e.sh||e.sh.by!='me')return;const X=bzXp(e.bz);if(!X)return;const tot=e.sh.tot,ids=e.sh.for.filter(i=>X.people.some(p=>p.id==i)),r=ids.length>1?bzRfOf(tot,X,ids):null;e.a=tot;delete e.sh;if(r&&!e.rf)e.rf=r;n++});return n}
