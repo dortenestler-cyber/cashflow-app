@@ -792,5 +792,6 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
    if(/\beval\(|new Function\(|document\.write\(|createElement\(['"]script['"]\)/.test(all2.replace(/`[\s\S]{0,0}`/,'')))bad.push('eval, new Function, document.write oder dynamisches Skript im Code');
    if(bad.length){fail++;console.log('FEHLER  [Sicherheit] '+bad.join('; '))}}
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
+  await REG('Reise: Zahler-Kacheln „Wer hat bezahlt?“ statt versteckter Knopf (v803)','2026-12-29T12:00',`(()=>{const o=[];try{const x={id:'zt1',n:'Testreise',art:'reise',people:[{id:'me',n:'Ich'},{id:'pa',n:'Anna'}]};const h=projRow(x,true);if(!h.includes('Wer hat bezahlt?'))o.push('Kacheln fehlen');if(!h.includes('data-pjby="zt1|pa"')||!h.includes('data-pjby="zt1|me"'))o.push('Zahler fehlt');if(h.includes('Zahlung von'))o.push('alter Knopf noch da');if(projRow(Object.assign({},x,{done:true}),true).includes('Wer hat bezahlt?'))o.push('Kacheln bei abgeschlossener Reise')}catch(e){o.push('Fehler '+e.message)}return o.join('; ')})()`);
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
