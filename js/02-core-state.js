@@ -29,7 +29,7 @@ const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sin
   wish:[{n:"Kopfhörer",p:249,l:"",w:"Alte sind kaputt",g:"gestresst",t:Date.now()-3*864e5,s:"offen"},{n:"Sneaker",p:89,l:"",w:"Sale",g:"gelangweilt",t:Date.now()-3*864e5,s:"offen"}],
   puffer:650,gespart:0,lohn:19.4,pin:"",exp:[],goals:null});
 let S,RAW0=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
-const SCHEMA=235;
+const SCHEMA=236;
 function bakDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-bak',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function preBakPut(raw,from){return bakDB().then(db=>new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({t:Date.now(),from:from||0,to:SCHEMA,data:raw},'pre');tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})).catch(()=>false)}
 function baseBakGet(){return bakDB().then(db=>new Promise(res=>{const q=db.transaction('s').objectStore('s').get('base');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null)}
@@ -70,6 +70,7 @@ function ensureFlags(){if(!S.lila){const C={'Flow':'#4F6BED','Gönn dir':'#F0657
   if(!S.sinkReal){S.sinkReal=period(0).s.getTime();setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.zielMig){S.zielMig=1;if(!S.accts.some(a=>a.zl||a.n=='Ziele')){S.accts.push({n:'Ziele',kind:'budget',stufe:'sparen',zl:true,rest:'bleibt',col:'#A8637F',vis:true,tot:true});S.budgets['Ziele']=0;refreshA()}setTimeout(()=>{try{save()}catch(e){}},0)}/* v670: eigenes Konto „Ziele“ (Bestand, Rest bleibt, ohne Zinsen, nur echte Buchungen); Sinking Funds bleibt unverändert (#20) */
   if(!S.carryAll2){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll2=true;setTimeout(()=>{try{save()}catch(e){}},0)}/* v646: Nutzer 11.12. – alle Budgets/Töpfe übertragen den Rest (Korrekturen älterer Monate zählen so im Bestand); Monat im Minus wird nicht übertragen */
+  if(!S.bzRf1){S.bzRf1=1;try{if(migBzSh())setTimeout(()=>{try{save()}catch(e){}},0)}catch(e){cfWarn('Reise-Umstellung',e)}}/* v806: geteilte Buchungen tragen den vollen Betrag + offene Rückzahlung */
   if(S.monthOv||S.planNext)migPlanChg();/* v662: monthOv/planNext → planChg (Sicherung vorher über SCHEMA-Zähler, Kopie in planChgOld) */
   if(!S.carryAll1){S.accts.forEach(a=>{if(a.kind=='budget'&&a.rolle!='vermoegen'&&a.rest!='bleibt'&&a.n!='Vermögensaufbau')a.rest='bleibt'});S.carryAll1=true;setTimeout(()=>{try{save()}catch(e){}},0)}
   if(!S.sinkFix2)S.sinkFix2=true;/* v597: v596-Umstellung auf Budget entfernt, Art bleibt wie gewählt */
