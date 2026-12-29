@@ -437,7 +437,7 @@ function pjBal(x){const B={},per={},paid={};(x.people||[]).forEach(p=>{B[p.id]=0
 function pjMoves(B){const P=Object.entries(B).filter(([,v])=>v>.004).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v]),N=Object.entries(B).filter(([,v])=>v<-.004).sort((a,b)=>a[1]-b[1]).map(([k,v])=>[k,-v]),M=[];let i=0,j=0;
   while(i<N.length&&j<P.length){const a=Math.min(N[i][1],P[j][1]);M.push({from:N[i][0],to:P[j][0],a:Math.round(a*100)/100});N[i][1]-=a;P[j][1]-=a;if(N[i][1]<.005)i++;if(P[j][1]<.005)j++}return M}
 /* v805: Rückzahlungen aus der Buchung (rf offen, rfOf erhalten) zählen als geteilt: der andere trägt rf.a, ich den Rest. Nur wenn der Name einer Person der Reise entspricht, sonst bleibt es außerhalb der Abrechnung. */
-function bzRf(e){const L=[];if(e.rf&&!e.rf.got){(e.rf.parts&&e.rf.parts.length?e.rf.parts:[{who:e.rf.who,a:e.rf.a||e.a}]).forEach(q=>L.push({who:q.who||'',a:q.a||0,open:1}))}S.exp.forEach(y=>{if(y.rfOf==e.id)L.push({who:String(y.n||'').replace(/^Rückzahlung\s*/,''),a:y.a,open:0})});return{L,tot:L.reduce((t,r)=>t+r.a,0)}}
+function bzRf(e){const L=[];if(e.rf&&!e.rf.got){(e.rf.parts&&e.rf.parts.length?e.rf.parts:[{who:e.rf.who,a:e.rf.a||e.a}]).forEach(q=>L.push({who:q.who||'',a:q.a||0,open:1}))}(e.rf&&e.rf.offL||[]).forEach(o=>L.push({who:o.who,a:o.a,open:0}));S.exp.forEach(y=>{if(y.rfOf==e.id)L.push({who:String(y.n||'').replace(/^Rückzahlung\s*/,''),a:y.a,open:0})});return{L,tot:L.reduce((t,r)=>t+r.a,0)}}
 /* offene Rückzahlungen der Reise, die refundIn schon zählt – darf Planen nicht doppelt zählen */
 const bzRfOpen=x=>S.exp.reduce((t,e)=>t+(pjIs(x,e)&&e.type=='out'&&!e.sh?bzRf(e).L.reduce((u,r)=>u+(r.open&&bzWho(x,r.who)?r.a:0),0):0),0);
 const bzWho=(x,w)=>{w=String(w||'').trim().toLowerCase();const q=w&&(x.people||[]).find(p=>p.id!='me'&&p.n.trim().toLowerCase()==w);return q?q.id:null}
@@ -726,9 +726,9 @@ const TIPFN={umGo:u=>{asstOpen=false;renderAsst();openSheet(null,{type:'tr',b:u.
 let ptsOpen=false;
 function bindIdeas(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f},all=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
   all('[data-nsg]',b=>{S.nsGoal=+b.dataset.nsg;save();render()});
-  all('[data-bzst]',b=>{const[n,from,to,a]=b.dataset.bzst.split('|');bzSettle(n,from,to,+a)});
+  document.querySelectorAll('[data-bzst]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[n,from,to,a]=b.dataset.bzst.split('|');bzSettle(n,from,to,+a)});all('[data-rfgx]',b=>{rfGx[b.dataset.rfgx]=!rfGx[b.dataset.rfgx];render()});
   all('[data-bzsu]',b=>{const x=bzXp(b.dataset.bzsu);if(x&&x.settle.length){x.settle.pop();save();render()}});
-  all('[data-bzbl]',b=>openBzBeleg(b.dataset.bzbl));all('[data-bzas]',b=>openBzAssign(b.dataset.bzas));all('[data-bzt]',b=>b.onclick=ev=>{ev.stopPropagation();bzTog(b.dataset.bzt)});
+  all('[data-bzbl]',b=>openBzBeleg(b.dataset.bzbl));all('[data-bzas]',b=>openBzAssign(b.dataset.bzas));all('[data-bzt]',b=>bzTog(b.dataset.bzt));
   all('[data-bzby]',b=>{const[n,who]=b.dataset.bzby.split('|'),x=bzXp(n);if(x)openSheet(null,{type:'out',bz:n,sh:{by:who,for:x.people.map(p=>p.id)}})});
   all('[data-bzmit]',b=>{const n=b.dataset.bzmit,x=bzX(n),cur=x?x.people.filter(p=>p.id!='me').map(p=>p.n):[],v=prompt('Mit wem teilst du '+n+'? Namen mit Komma trennen:',cur.join(', '));if(v==null)return;bzMit(n,v);save();render()});
   all('[data-setsub]',b=>{setParent=setView;setView=b.dataset.setsub;render();scrollTo(0,0)});all('[data-setgo]',b=>{prevTab=tab;setFrom=tab;tab='more';setView=b.dataset.setgo;render();scrollTo(0,0)});
