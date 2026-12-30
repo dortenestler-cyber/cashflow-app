@@ -907,7 +907,7 @@ function openDebt(i){const d=i>=0?Object.assign({},S.debts[i]):{n:'',total:'',in
    <div class="cell plain"><label for="dm">Erkennen an Notiz</label><input id="dm" value="${esc(d.match||'')}" placeholder="z. B. Anyfin"></div>
    <div class="cell plain"><label for="dno">Wofür</label><input id="dno" value="${esc(d.note||'')}" placeholder="optional"></div></div><div class="note" id="dErr" style="padding:0;color:var(--bad)"></div></div></div>`;
   $('scrim').onclick=$('dX').onclick=()=>{$('sheetRoot').innerHTML='';renderAsst()};
-  $('dS').onclick=()=>{const o={id:d.id||uid(),n:$('dn').value.trim(),total:pNum($('dt').value),interest:pNum($('dz').value)||0,rate:pNum($('dr').value),start:$('dd').value,match:$('dm').value.trim()||$('dn').value.trim().split(' ')[0],note:$('dno').value.trim()};
+  $('dS').onclick=()=>{const o={id:d.id||uid(),n:$('dn').value.trim(),total:pNum($('dt').value),interest:pNum($('dz').value)||0,rate:pNum($('dr').value),start:$('dd').value,match:$('dm').value.trim()||$('dn').value.trim().split(' ')[0],note:$('dno').value.trim()};if(d.paidBefore)o.paidBefore=d.paidBefore;
     if(!o.n||!o.total||!o.rate){$('dErr').textContent='Bitte Name, Gesamtbetrag und Rate eintragen.';return}S.debts=S.debts||[];const lr=debtRec(o);if(lr){o.rid=lr.id;if(lr.a!==o.rate)recSetA(lr,o.rate)}if(i>=0)S.debts[i]=o;else S.debts.push(o);save();$('sheetRoot').innerHTML='';render();tell('Gesichert.',0,'nod',1)};renderAsst()}
 function openRec(i,pre){const r=i>=0?Object.assign({},S.rec[i]):Object.assign({id:uid(),type:'out',b:ALL.includes('Comdirect')?'Comdirect':ALL[0],c:'',a:0,n:'',day:new Date().getDate(),every:1,start:ymd(Date.now())},pre||{});
   r.skip=(r.skip||[]).slice();const OV={},KO={};
