@@ -181,11 +181,12 @@ function brandsHtml(){const M=S.brandMap||{},cnt={},none={};S.exp.forEach(e=>{if
     </div>`:''}
    ${Object.keys(M).length?`<div class="sec"><div class="sh">Deine Zuordnungen</div><div class="group">${Object.entries(M).map(([k,d])=>`<div class="cell plain">${d?bIcon(d):''}<div class="t" style="flex:1"><div>${esc(k)}</div><div class="s">${esc(d)}</div></div><button class="del" data-bmx="${esc(k)}" aria-label="Entfernen">${I('minus',20)}</button></div>`).join('')}</div></div>`:''}
    `}
-function txList(list,showB){if(!list.length)return '<div class="group"><div class="empty">Keine Buchungen gefunden.</div></div>';
+function txList(list,showB){/* v814: Korrekturen wie in Buchungen dezent unter der Liste, eingeklappt */const CR=list.filter(e=>isCorrE(e)&&!isPlan(e));if(CR.length)list=list.filter(e=>!CR.includes(e));const crSum=Math.round(CR.reduce((s,e)=>s+(e.type=='in'?e.a:-e.a),0)*100)/100,corH=CR.length?`<div class="lplan"><button class="lp-row" id="corTg" aria-expanded="${corOpen}"><b>Korrekturen</b><span class="lp-n" aria-label="${CR.length} Korrektur${CR.length==1?'':'en'}">${CR.length}</span><span class="${crSum>=0?'in':'lp-o'}">${crSum>=0?'+':'−'}${eur(Math.abs(crSum))}</span><span class="lp-ch${corOpen?' on':''}">›</span></button>${corOpen?`<div class="group">${CR.slice().sort((a,b)=>b.t-a.t).map(e=>rowOf(e,showB)).join('')}</div>`:''}</div>`:'';
+  if(!list.length)return (CR.length?'':'<div class="group"><div class="empty">Keine Buchungen gefunden.</div></div>')+corH;
   const by={};list.slice().sort((a,b)=>b.t-a.t).forEach(e=>{const k=new Date(e.t).toDateString();(by[k]=by[k]||[]).push(e)});
   return Object.entries(by).map(([k,es])=>{const dt=new Date(k),lab=dt.toDateString()==now.toDateString()?'Heute':dt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
     const sum=es.filter(e=>!isCorrE(e)).reduce((s,e)=>s+(e.type=='out'?e.a+ruA(e):e.type=='in'?-e.a:0),0);
-    return `<div class="sec"><div class="sh"><span>${lab}</span><span>${sum>0?'−'+eur(sum):sum<0?'+'+eur(-sum):''}</span></div><div class="group">${es.map(e=>rowOf(e,showB)).join('')}</div></div>`}).join('')}
+    return `<div class="sec"><div class="sh"><span>${lab}</span><span>${sum>0?'−'+eur(sum):sum<0?'+'+eur(-sum):''}</span></div><div class="group">${es.map(e=>rowOf(e,showB)).join('')}</div></div>`}).join('')+corH}
 
 
 const USEK='cf_use';
