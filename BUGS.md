@@ -62,6 +62,5 @@
 ## Stabilitätsaudit 30.12.2026 (Testzweig)
 - CF-01: tatsächlicher Finanzmonat kann bei ausbleibendem Gehalt am 1.1. in der Zukunft beginnen. Kandidaten werden rückwärts/vorwärts bis zum tatsächlich enthaltenen Stichtag durchlaufen; neuer Regressionstest.
 - CF-02: Pro Tag in Penny/Push und Detail-/Einkaufsansichten ohne geplante Beträge. Einheitliche planbezogene Quelle `budgetDaily` aus `todayFree`; Ist-Rest bleibt getrennt.
-- CF-03: Puffer bei Wechsel zwischen Reserven und Aufbau mit unterschiedlichen Bewertungsgrundlagen. Beide verwenden Ist-Bestand für Vermögenssummen; nach Plan frei separat sichtbar.
 - CF-04: Negative/ungültige Kreditwerte speicherbar. Validierung der Kreditmaske, optionaler 0%-Anker unterstützt.
 - CF-05: Restschuld 0,40 € im Vermögen ausgelassen. Cent-Schwelle statt 0,50 €; Regressionstest.

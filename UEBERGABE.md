@@ -6,10 +6,8 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
-## Dot-Testzweig (30.12.2026)
-- Audit-Fixes CF-01 bis CF-05, freiwillige separate Liste für den Sprachassistenten (Opt-in, keine Finanzdaten/Preise, authentifizierte Freigabe, Statusbefehle, Widerruf), eigenständige Tests und CI. Siehe `DOT-EINKAUFSLISTE.md`. SQL-Migration und tatsächliche Gerätesynchronisierung vor Live-Freigabe prüfen. Keine Produktionsdaten verändert.
-
 ## Stand in einem Satz
+- v823 (30.12.2026): Audit-Korrekturen CF-01 (Finanzmonat ohne Gehalt über Jahreswechsel), CF-02 (Pro Tag planbezogen via `budgetDaily`), CF-04 (Kreditmaske validiert, 0 % möglich), CF-05 (Restschuld ab 1 Cent). CF-03 (Puffer Ist-Bestand) auf Wunsch NICHT umgesetzt. CI-Workflow `plausibility.yml`. Einkaufslisten-Freigabe für den ChatGPT-Assistenten zurückgestellt (Patch liegt im Projektordner `cashflow/einkaufsliste-carlo/`), bis es einen Zugang nur für diese Liste gibt.
 - v822 (30.12.2026): Kredit mit echter Restschuld: neue optionale Felder „Zinssatz % p. a.“ (`d.apr`) und „Stand laut Kreditgeber“ (`d.anchor {rest,d}`); `debtInfo` teilt jede Rate nach dem Stand-Tag in Zins und Tilgung, liefert `restAt(t)` (Vermögen/Chart nutzen es), Gesamtbetrag = ursprüngliche Kreditsumme. Ohne Zinssatz alles wie bisher. v816-Fenster (62 Tage) und v820-Namenstreffer zurückgenommen (konnten Raten falsch zählen), `paidBefore` bleibt beim Bearbeiten erhalten. Test v821.
 - v821 (30.12.2026): Vermögen: Abschnitt „Konten“ entfernt (Puffer/Sinking stehen in Aufbau bzw. Reserven & Töpfe und öffnen per Tipp das Konto), Kredit-Balken und Popup zeigen den getilgten Anteil (`paid` aus `wParts`). Puffer-Aufklappliste und „Überschuss verschieben“ aus Konten entfallen. Test v820/v821.
 - v820 (30.12.2026): Fix Kreditrest: Zahlung zählt auch, wenn Name/Notiz dem Kreditnamen oder der verknüpften Rate entspricht, selbst wenn der Suchbegriff („Erkennen an Notiz“) nicht passt. Test v820.
