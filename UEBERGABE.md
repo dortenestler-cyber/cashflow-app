@@ -7,7 +7,8 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
-- v818 (30.12.2026): Reise „Bezahlt“/„Erledigt“ (eigene Zahlung): Abbuchungstag wählbar (Heute, In 2 Werktagen, Tag) für PayPal o. Ä. (`bzPickAcc(…,late)`, `wdAdd`, `bzSettle(…,at)`); Reise sofort ausgeglichen, Konto über geplante Buchung.
+- v819 (30.12.2026): Reise „Bezahlt“/„Erledigt“ (eigene Zahlung): Abbuchungstag wählbar (Heute, In 2 Werktagen, Tag) für PayPal o. Ä. (`bzPickAcc(…,late)`, `wdAdd`, `bzSettle(…,at)`); Reise sofort ausgeglichen, Konto über geplante Buchung.
+- v818 (30.12.2026): Vermögen: Puffer in „Reserven & Töpfe“ = Stand nach geplanten Zahlungen (`pufVal`, wie unter Konten), „Aufbau“ mit Summe, Kredit zeigt „getilgt X %“ statt 0 %. Summen Reserven und „Gesamt inkl. Reserven“ ändern sich damit. Test v818.
 - v816 (1.96.7, 30.12.2026): Fix Kreditrest: Rate, die bis 62 Tage vor dem Starttermin des Kredits gebucht wurde (vorher 5 Tage), senkt jetzt Vermögen-Zeile und Schuldenfrei; Bearbeiten eines Kredits behält `paidBefore`. Test v816.
 - v814 (1.95.10, 30.12.2026): Zahlungen von Mitreisenden (a=0) stehen nicht mehr als „−0,00 €“ in Buchungsliste und Suche (`shOth`, 05-views.js), nur noch in Rückblick › Nach Bezug (Wunsch Nutzer).
 - v813 (1.95.9, 30.12.2026): Reise: bei „Bezahlt“/„Erhalten“/„Erledigt“ Konto wählbar (`bzPickAcc`, `bzSettleAsk`, `bzSettle(…,acc)`), Vorauswahl = Konto der Buchung bzw. der letzten Reisebuchung; „Abschließen“ (Betrag 0) bucht nichts und fragt nicht.
