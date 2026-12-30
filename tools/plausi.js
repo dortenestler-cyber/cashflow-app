@@ -92,6 +92,57 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
   const REG=async(label,day,js)=>{const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage();await pg.clock.setFixedTime(new Date(day));await pg.route(/^https?:/,r=>r.abort());
     await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');runs++;let m='';try{m=await pg.evaluate(js)}catch(e){m='Fehler: '+e.message.split('\n')[0]}
     if(m){fail++;console.log(`FEHLER  [${label}] ${m}`)}await ctx.close()};
+  /* v825: Finanzmonatsende vor Verteilung, unabhängig vom angezeigten Monat. */
+  await REG('Rückblick: historisches Budget, Abschluss, Übertrag und Jahreswechsel','2027-01-10T12:00',`(()=>{
+    const errors=[],check=(ok,label)=>{if(!ok)errors.push(label)};
+    S.start=1;S.startLW=true;S.startSal=false;S.hist='2026-09-01';S.exp=[];S.rec=[];
+    const b=TOTM.find(x=>!isK(x)),other=ALL.find(x=>x!==b);
+    S.since=+period(-3).s;S.budgets[b]=200;acc(b).rest='bleibt';acc(b).start=0;
+    S.planChg=[];
+    S.rec=[{id:'fixture',b:other,to:b,type:'tr',alloc:true,a:200,day:1,
+      hist:[{ab:'',a:100},{ab:ymd(+period(-1).s),a:200}]}];
+    const add=(o,type,a,extra={})=>S.exp.push({id:uid(),b,type,a,t:+period(o).s+3600000,...extra});
+    // Oktober ohne Ausgaben. November: 100 + 100 Übertrag + 10 + 15 - 5 - 160 = 60.
+    add(-2,'tr',100,{b:other,to:b,alloc:true});add(-2,'in',10);add(-2,'tr',15,{b:other,to:b});add(-2,'tr',5,{to:other});
+    add(-2,'out',160);add(-2,'tr',60,{to:other,closeOf:pkey(period(-2))});
+    add(-1,'out',220);DV++;
+    const sum=o=>monthEndBalance([b],o);
+    check(sum(-3).rest===100&&!sum(-3).estimated,'Monat ohne Buchungen');
+    S.rec[0].hist[0].a=80;
+    check(sum(-2).rest===40,'Gebuchte Zuteilung hat Vorrang vor Rate');
+    S.rec[0].hist[0].a=100;
+    check(sum(-2).rest===60&&sum(-2).moved===60&&sum(-2).balance===0,'Abschluss');
+    check(usedSum([b],-2,'Alle')===165,'Umbuchungen');
+    check(sum(-1).rest===-20&&!sum(0).ended,'Übertrag im Januar');
+    check(period(0).m.getFullYear()===2027,'Jahreswechsel');
+    const before=JSON.stringify(S.exp);
+    repB=b;repK='Alle';repV='Ueb';ovZ='12 Monate';tab='rep';off=0;render();
+    const card=()=>[...document.querySelectorAll('#app .sec')].find(x=>x.querySelector('.sh')?.textContent==='Übrig am Monatsende');
+    const el=card(),tips=TCR[el.querySelector('.tc').dataset.tc].tips;
+    check(el.textContent.includes('2 von 3')&&el.textContent.includes(eur(160))&&el.textContent.includes('Laufender Monat'),'Zusammenfassung');
+    check(tips.length===3&&tips[1].includes('November')&&tips[1].includes(eur(60))&&tips[1].includes('Umgebucht')&&tips[2].includes('Fehlbetrag'),'Tooltip');
+    check(el.querySelectorAll('svg rect').length===2,'Balken');
+    off=-2;render();check(card().textContent.includes('2 von 2')&&!card().textContent.includes('Laufender Monat'),'Vergangener Zeitraum');
+    check(before===JSON.stringify(S.exp),'Buchungen verändert');
+    const accounts=TOTM.filter(x=>!isK(x)&&!isStock(x));
+    check(bkFree([],-2).free===monthEndBalance(accounts,-2).rest,'Buchungskopf');
+    S.exp=S.exp.filter(e=>!e.closeOf);DV++;
+    check(sum(-2).rest===60&&sum(-2).moved===0&&sum(-1).rest===40,'Rest bleibt');
+    add(-2,'tr',20,{to:other,roll:true});DV++;
+    check(sum(-2).rest===60&&sum(-2).balance===40&&sum(-1).rest===20,'Teilabschluss');
+    check(!monthEndCard([sum(0)]).includes('data-tc='),'Nur laufender Monat');
+    const history=S.rec[0].hist;
+    S.rec[0].hist=[];
+    check(sum(-3).estimated&&sum(-2).estimated,'Schätzung auch bei übernommenem Rest');
+    repK='Einmalig';render();
+    check(card().textContent.includes('Basisbetrag')&&card().textContent.includes('Alle Buchungsarten')&&
+      TCR[card().querySelector('.tc').dataset.tc].tips[0].includes('geschätzt'),'Kennzeichnung und Filter');
+    check(heroFree(bkFree([],-2)).includes('geschätzt'),'Schätzung Buchungen');
+    S.rec[0].hist=history;repK='Alle';
+    add(-1,'tr',40,{to:other,closeOf:pkey(period(-1))});DV++;
+    check(sum(-1).rest===20&&sum(-1).moved===40,'Tatsächlich umgebucht, unabhängig vom Rest');
+    return errors.join(', ')
+  })()`);
   /* v533: Zuweisungstag erreicht (01.12., Zuweisung/Gehalt als „morgen“ vom 30.11. erfasst, Uhrzeit 12:00): schon ab 0 Uhr gilt das neue Budget */
   /* v536: Budgets als Konten – Rest des Vormonats wird übertragen (auch nach Umstellung von „umbuchen“) */
   /* v634: „Heute noch frei“ = Rest bis Monatsende ÷ Tage inkl. heute; eine Ausgabe heute senkt die Zahl nur um ihren Durchschnittsanteil (nicht um den vollen Betrag) */
