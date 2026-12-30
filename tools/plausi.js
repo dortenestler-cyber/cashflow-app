@@ -841,6 +841,8 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     try{AL.sperre={art:'bremse'};
     openSheet(null,{type:'tr',b:F,to:L,c:'',amt:'5',n:'T',dt:today(),rid:'rx',pk:pkey(period(0))});$('ok').click();if(br())o.push('Bremse bei geplanter Umbuchung');$('modalRoot').innerHTML='';
     openSheet(null,{type:'tr',b:F,to:L,c:'',amt:'5',n:'T',dt:today()});$('ok').click();if(!br())o.push('Bremse fehlt bei ungeplantem Nachschub');
+    $('modalRoot').innerHTML='';const pe={id:'pl1',type:'tr',b:F,to:L,c:'',a:5,n:'Plan',t:Date.now()+5*864e5};S.exp.push(pe);openSheet(pe);if(!$('nowE'))o.push('Heute buchen fehlt');else{$('nowE').click();if(br())o.push('Bremse bei einmalig geplanter Umbuchung');if(S.exp.find(x=>x.id=='pl1').t>Date.now())o.push('nicht vorgezogen')}$('modalRoot').innerHTML='';
+    const O3=S.startSal,O4=S.salWait;S.startSal=true;S.salWait=7;MSC=null;try{openSheet(null,{type:'tr',b:F,to:L,c:'',amt:'5',n:'T',dt:today(),rid:'rx',pk:pkey(period(0))});$('ok').click();if(br())o.push('Bremse bei Gehaltseingang-Monat (geplant)');$('modalRoot').innerHTML='';openSheet(null,{type:'tr',b:F,to:L,c:'',amt:'5',n:'T',dt:today()});$('ok').click();if(!br())o.push('Bremse fehlt bei Gehaltseingang-Monat (ungeplant)')}finally{if(O3)S.startSal=O3;else delete S.startSal;S.salWait=O4;MSC=null}
     }catch(x){o.push('Fehler '+x.message)}finally{$('modalRoot').innerHTML='';S.exp=JSON.parse(OE);S.rec=OR;if(OS)AL.sperre=OS;else delete AL.sperre}return o.join('; ')})()`);
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
