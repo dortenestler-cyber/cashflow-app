@@ -1,2 +1,5 @@
 CashFlow-Sicherung*.json
 *.export.json
+
+# Local test dependencies
+tools/node_modules/

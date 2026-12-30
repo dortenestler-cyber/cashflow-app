@@ -7,10 +7,10 @@ function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(
   const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
   let rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,paidX=paid;
   /* v821: Mit Zinssatz und Stand laut Kreditgeber (anchor) echte Restschuld: je Rate Zins abziehen, Rest = Tilgung. Nur Raten nach dem Stand-Tag zählen. */
-  const AP=+d.apr>0&&d.anchor&&d.anchor.rest>=0&&d.anchor.d,at=AP?new Date(d.anchor.d+'T00:00').getTime():0;
+  const AP=d.apr!=null&&d.apr!==''&&Number.isFinite(+d.apr)&&(+d.apr>0||(+d.apr===0&&d.anchor?.zeroApr===true))&&d.anchor&&d.anchor.rest>=0&&d.anchor.d,at=AP?new Date(d.anchor.d+'T00:00').getTime():0;
   const sim=t=>{let b=d.anchor.rest,tl=at;pays.filter(e=>e.t>=at+864e5&&e.t<=t).sort((x,y)=>x.t-y.t).forEach(e=>{b=Math.max(b*(1+d.apr/36500*(e.t-tl)/864e5)-e.a,0);tl=e.t});return b};
-  const restAt=AP?t=>t<at?Math.max((d.total||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0):sim(t):t=>Math.max((d.total||0)-(d.paidBefore||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0);
-  if(AP){rest=sim(9e15);paidX=Math.max((d.total||0)-rest,0);const i=d.apr/1200;n=rest<=0.005?0:!d.rate?0:d.rate>rest*i?Math.ceil(Math.log(d.rate/(d.rate-rest*i))/Math.log(1+i)):999}
+  const restAt=AP?t=>t<at?Math.max((d.total||0)-(d.paidBefore||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0):sim(t):t=>Math.max((d.total||0)-(d.paidBefore||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0);
+  if(AP){rest=sim(9e15);paidX=Math.max((d.total||0)-rest,0);const i=d.apr/1200;n=rest<=0.005?0:!d.rate?0:i===0?Math.ceil(rest/d.rate):d.rate>rest*i?Math.ceil(Math.log(d.rate/(d.rate-rest*i))/Math.log(1+i)):999}
   const sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
   const off0=paid>0?first:0,pm=AP&&pays.some(e=>{const q=new Date(e.t);return q.getFullYear()==now.getFullYear()&&q.getMonth()==now.getMonth()}),last=AP?new Date(now.getFullYear(),now.getMonth()+(pm?1:0)+Math.max(n-1,0),Math.min(sd.getDate(),28)):new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
   const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;
@@ -112,7 +112,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='822 (30.12.)';
+const APP_VER='823 (30.12.)';
 const REL='1.96',REL_B=809;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
@@ -398,8 +398,8 @@ function aiFilter(a,r){const lvl=aiCfg().lvl,ty=a.typ=='einnahmen'?'in':a.typ=='
   if(a.kategorie){const k=String(a.kategorie).toLowerCase().trim(),eq=L.filter(e=>String(e.c||'').toLowerCase()==k||String(e.sc||'').toLowerCase()==k);L=eq.length?eq:L.filter(e=>String(e.c||'').toLowerCase().includes(k))}
   return L}
 const aiTools={
-  budget_status(){const P=period(0),fg=fixGuard();return{finanzmonat:P.label,tag:P.idx,tage_gesamt:P.len,tage_uebrig:P.left,
-    budgets:BUDG.filter(b=>!isK(b)&&!isTabu(b)).map(b=>{const c=calc(b),f=budForecast(b);return{name:SHORT[b]||b,budget:aiR2(c.total),verbraucht:aiR2(c.used),rest:aiR2(c.rest),pro_tag_frei:aiR2(Math.max(0,c.rest)/Math.max(P.left,1)),reicht_bis:f?ymd(f.when.getTime()):'Monatsende',notfallbremse:isLock(b)||undefined}}),
+  budget_status(){const P=period(0),fg=fixGuard(),TF=todayFree();return{finanzmonat:P.label,tag:P.idx,tage_gesamt:P.len,tage_uebrig:P.left,tage_budget:TF.left,
+    budgets:BUDG.filter(b=>!isK(b)&&!isTabu(b)).map(b=>{const c=calc(b),f=budForecast(b),d=budgetDaily(b,TF);return{name:SHORT[b]||b,budget:aiR2(c.total),verbraucht:aiR2(c.used),rest:aiR2(c.rest),nach_plan_frei:aiR2(d.rest),verplant:aiR2(d.plan),rueckzahlungen_offen:aiR2(d.rf),pro_tag_frei:aiR2(d.day),reicht_bis:f?ymd(f.when.getTime()):'Monatsende',notfallbremse:isLock(b)||undefined}}),
     sinking_funds:(()=>{const SP=sinkPot();return SP.sa?{art:'Bestand, kein Monatsbudget',bestand:aiR2(SP.bal),fuer_ziele_gebunden:aiR2(SP.alloc),frei_fuer_sonstiges:aiR2(SP.free),zufluss_pro_monat:aiR2(sinkSum()+(+S.sinkExtra||0))}:null})(),konten:TOT.filter(n=>isK(n)&&!WH(n)).map(n=>({name:SHORT[n]||n,stand:aiR2(calc(n).rest)})),
     puffer:pufAcc()?aiR2(pufVal()):undefined,warnung:fg?fg.n+' wird am '+ymd(fg.at.d.getTime())+' auf '+aiR2(fg.min)+' € fallen ('+fg.big.map(x=>x.n).join(', ')+')':undefined}},
   spend_summary(a){const r=aiRange(a),L=aiFilter(a,r),g=a.gruppe||'kategorie',by={};
