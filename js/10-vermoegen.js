@@ -698,8 +698,8 @@ function wParts(){const pa=pufAcc(),V=vaultCash().filter(n=>vzOn('a:'+n)),D=depo
   if(V.length)out.push({k:'spar',n:V.length==1?(SHORT[V[0]]||V[0]):'Sparkonten',ico:'piggy',col:'var(--sink)',v:V.reduce((x,n)=>x+balAt(n,Date.now()),0),f:t=>V.reduce((x,n)=>x+balAt(n,t),0),b:V[0]});
   {const sa=typeof sinkAcc=='function'?sinkAcc():null;if(sa&&vzOn('sink')){const v=sinkPot().bal,t0=new Date().setHours(0,0,0,0);out.push({k:'sink',n:SHORT[sa]||sa,ico:'target',col:COL[sa]||'var(--warn)',v,f:t=>t>=t0?v:balAt(sa,t),b:sa})}}
   {const DB=(S.debts||[]).filter(d=>!d.done&&(+d.total||0)>0);if(DB.length){const I=DB.map(d=>{try{return{d,i:debtInfo(d),st:new Date(d.start+'T00:00').getTime()}}catch(e){return null}}).filter(Boolean);
-   /* Restschuld zählt erst ab Starttermin des Kreditlaufplans, danach sinkt sie mit jeder Rate. Heute gleiche Formel wie im Verlauf. */
-   const restAt=t=>-I.reduce((s,x)=>t<x.st?s:s+Math.max((x.d.total||0)-(x.d.paidBefore||0)-x.i.pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0),0);
+   /* Restschuld zählt über den ganzen Verlauf (auch vor dem Starttermin, sonst Knick im Chart am Starttag) und sinkt mit jeder Rate. Heute gleiche Formel wie im Verlauf. */
+   const restAt=t=>-I.reduce((s,x)=>s+Math.max((x.d.total||0)-(x.d.paidBefore||0)-x.i.pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0),0);
    const v=restAt(Date.now());if(v<-0.5)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt})}}
   if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',dep:1,n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>t>=new Date().setHours(0,0,0,0)?D.reduce((x,h)=>x+posVal(h),0):D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
   return out}
