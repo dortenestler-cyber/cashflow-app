@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v821 (30.12.2026): Vermögen: Abschnitt „Konten“ entfernt (Puffer/Sinking stehen in Aufbau bzw. Reserven & Töpfe und öffnen per Tipp das Konto), Kredit-Balken und Popup zeigen den getilgten Anteil (`paid` aus `wParts`). Puffer-Aufklappliste und „Überschuss verschieben“ aus Konten entfallen. Test v820/v821.
 - v820 (30.12.2026): Fix Kreditrest: Zahlung zählt auch, wenn Name/Notiz dem Kreditnamen oder der verknüpften Rate entspricht, selbst wenn der Suchbegriff („Erkennen an Notiz“) nicht passt. Test v820.
 - v819 (30.12.2026): Reise „Bezahlt“/„Erledigt“ (eigene Zahlung): Abbuchungstag wählbar (Heute, In 2 Werktagen, Tag) für PayPal o. Ä. (`bzPickAcc(…,late)`, `wdAdd`, `bzSettle(…,at)`); Reise sofort ausgeglichen, Konto über geplante Buchung.
 - v818 (30.12.2026): Vermögen: Puffer in „Reserven & Töpfe“ = Stand nach geplanten Zahlungen (`pufVal`, wie unter Konten), „Aufbau“ mit Summe, Kredit zeigt „getilgt X %“ statt 0 %. Summen Reserven und „Gesamt inkl. Reserven“ ändern sich damit. Test v818.
