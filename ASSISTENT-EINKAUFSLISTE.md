@@ -54,3 +54,8 @@ paths:
 Die noch unveröffentlichte Migration enthält auch `dot_shop_enqueue`. App, Edge Function und Datenbank müssen denselben Stand verwenden. Die App liest die Befehle nach `queue_no`. Die Funktion vergleicht nur den letzten offenen Befehl derselben Art für den Artikel. Eine verspätete erneute Übermittlung nach einer abweichenden Korrektur zählt als neue Anweisung. Deshalb bei unklarer Antwort zuerst die Liste neu lesen.
 
 Beim Sperren, Wechsel in den Einkaufsmodus oder Verlassen der Ansicht schließt sich der Dialog. Ist die Aktion inzwischen abgeschlossen, bei Bedarf nach dem Entsperren einen neuen Zugang erzeugen.
+
+## Teststand Build 826
+Mit Node 24, `npm ci --prefix tools` und `tools/node_modules/.bin/playwright install chromium` vorbereiten. Für den gesamten Testlauf `npm test --prefix tools` ausführen. Der Ablauf lässt sich auch einzeln mit `node tools/dot-shop-flow-test.mjs` testen. Er läuft mit erfundenen Artikeln und einer flüchtigen PostgreSQL-Datenbank. Die App und der Einstiegspunkt der Edge Function verwenden lokale Ersatzdienste für Anmeldung, Deno und PostgREST. Geprüft werden Freigabe, Lesen, Abhaken, Wiederöffnen nach Wiederverbindung, Menge, Löschen und die Quittungen im verschlüsselten Sync.
+
+Die hier beschriebene externe Aktion setzt einen passenden Client mit geschützter Bearer-Konfiguration voraus. Für den persönlichen Dot ist diese Einrichtung nicht bestätigt. Die bestehende allgemeine SQL-Verwaltungsverbindung ist nicht auf eine einzelne Listenfreigabe beschränkt. Für sie wurde kein Zugriffspfad eingerichtet. Keine Zugangsdaten in den Chat schreiben.
