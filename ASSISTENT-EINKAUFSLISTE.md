@@ -1,0 +1,52 @@
+# Einkaufsliste für einen externen Assistenten (z. B. ChatGPT)
+
+Optional und aus, bis du es in der App einschaltest (Einkaufszettel › „Mit Sprachassistent einkaufen“).
+
+## Was der Assistent sieht und darf
+- Sieht nur: Artikel-ID, Name, Menge, Abhakstatus. Keine Preise, Konten, Buchungen, Schlüssel. Diese Kopie ist **nicht Ende-zu-Ende-verschlüsselt**, die App-Daten bleiben es.
+- Darf nur: Liste lesen und Befehle ablegen (`set_done`, `set_quantity`, `remove`). Die App führt sie beim nächsten Abgleich aus und quittiert. Bis dahin gilt „wartet auf die App“.
+- Eigener Zugangsschlüssel (64 Hex-Zeichen), wird in der App erzeugt und nur einmal angezeigt. Auf dem Server liegt nur sein SHA-256. Neuer Schlüssel macht den alten ungültig. „Freigabe beenden“ löscht Kopie, Befehle und Schlüssel.
+- Der Assistent bekommt **nie** den Supabase-Schlüssel. Den (service_role) nutzt nur die Funktion `shop-assistant` serverseitig.
+
+## Einrichtung (einmalig, durch den Nutzer)
+1. Migration `supabase/migrations/20261230184400_dot_shop_share.sql` im Supabase-SQL-Editor ausführen (neue Tabellen, ändert nichts Bestehendes, legt keine Freigabe an).
+2. Funktion deployen: `supabase functions deploy shop-assistant --no-verify-jwt`.
+3. App aktualisieren, Einkaufszettel › Freigabe einschalten, Schlüssel kopieren.
+4. Beim Assistenten eine Aktion mit unten stehender Beschreibung anlegen, Authentifizierung „API-Schlüssel / Bearer“ mit dem Schlüssel. `<PROJEKT-URL>` durch die eigene Supabase-URL ersetzen.
+
+## Verhalten für den Assistenten
+- Vor jeder Aussage zuerst `GET` aufrufen und `updated_at` nennen. Offene Änderungen (`pending`) als „wartet auf die App“ bezeichnen, nie als erledigt.
+- Nur ausdrücklich gewünschte Änderungen senden, nie raten. Bei mehrdeutigem Namen nachfragen. Dieselbe Änderung nicht erneut senden, solange sie in `pending` steht.
+
+## Schnittstelle (OpenAPI)
+```yaml
+openapi: 3.1.0
+info: {title: Einkaufsliste, version: "1"}
+servers: [{url: "https://<PROJEKT-URL>/functions/v1"}]
+paths:
+  /shop-assistant:
+    get:
+      operationId: readList
+      summary: Freigegebene Einkaufsliste lesen
+      responses: {"200": {description: items, pending, updated_at}}
+    post:
+      operationId: sendCommand
+      summary: Eine Änderung vormerken (wird von der App bestätigt)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_id, op]
+              additionalProperties: false
+              properties:
+                item_id: {type: string}
+                op: {type: string, enum: [set_done, set_quantity, remove]}
+                done: {type: boolean, description: nur bei set_done}
+                quantity: {type: integer, minimum: 1, maximum: 9999, description: nur bei set_quantity}
+      responses: {"202": {description: pending}}
+```
+
+## Tests
+`npm test --prefix tools`: Plausi, Browser (Freigabe, Schlüssel einmalig, Rotation, Widerruf), PostgreSQL-Rechte (isoliert), Funktion (Schlüssel, Validierung, Obergrenze 50 offene Befehle).

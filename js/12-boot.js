@@ -108,7 +108,7 @@ if(!S.gr2){Object.values(S.bg||{}).forEach(x=>{if(x&&typeof x.g=='number')x.g++}
 try{const mo=new MutationObserver(()=>fillify());mo.observe($('app'),{childList:true,subtree:true});mo.observe($('sheetRoot'),{childList:true,subtree:true})}catch(e){}
 applyRec();closeMonths();try{ruDepDue()}catch(e){}try{useSnap()}catch(e){}if(/[?&]einkauf\b/.test(location.search)&&S.shopNoPin!==false&&pinActive())shopModeOn();else{render();lock()}setTimeout(()=>pushPlan(false),3000);if(!S.onb)openOnb();
 try{const lv=localStorage.getItem('cfVer'),cv=APP_VER.split(' ')[0];if(lv&&lv!==cv)setTimeout(()=>toast('Aktualisiert auf Version '+relVer()),1200);localStorage.setItem('cfVer',cv)}catch(e){}
-if(syOn())sync();onShow(()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
+if(syOn())sync();dotShopStart();onShow(()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
 let PNRT=null;function pnRest(){document.body.classList.remove('pn-rest');clearTimeout(PNRT);PNRT=setTimeout(()=>document.body.classList.add('pn-rest'),3500)}pnRest();new MutationObserver(()=>{if(document.body.dataset.pr)pnRest()}).observe(document.body,{attributes:true,attributeFilter:['data-pr']});
 (()=>{let y0=0;addEventListener('scroll',()=>{const y=scrollY||document.documentElement.scrollTop||0,d=y-y0;if(Math.abs(d)<6)return;document.body.classList.toggle('pn-hide',d>0&&y>40);y0=y},{passive:true})})();
 /* Belege: alte Fotos aus der Buchung nach IndexedDB umziehen, offene Uploads nachholen */setTimeout(()=>{docMigrate().catch(()=>{}).then(()=>docFlush())},3000);
