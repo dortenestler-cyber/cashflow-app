@@ -45,9 +45,20 @@ const isHol=d=>holBY(d.getFullYear()).has((d.getMonth()+1)+'-'+d.getDate()),isWD
 const recIsSp=r=>{try{return typeof depot=='function'&&depot().some(h=>h.rid==r.id)}catch(e){return false}};
 const recWdOn=r=>r.wd===false?false:r.wd===true?true:!recIsSp(r);
 function recWD(r,d,p){if(!d||!recWdOn(r)||isWD(d))return d;const dir=r.type=='in'?-1:1,mv=n=>{const x=new Date(d);while(!isWD(x))x.setDate(x.getDate()+n);return x};let x=mv(dir);if(x>=p.e||x<p.s)x=mv(-dir);if(x>=p.e||x<p.s)return d;x.mv=d.getDate();return x}
-function mStart(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);while(!isWD(d))d.setDate(d.getDate()-1);return d}return new Date(y,m,start||S.start)}
-function period(off,start){const P=start||S.start,LW=!start&&S.startLW;let s=mStart(now.getFullYear(),now.getMonth(),start);if(now<s)s=mStart(now.getFullYear(),now.getMonth()-1,start);
-  s=mStart(s.getFullYear(),s.getMonth()+off,start);const e=mStart(s.getFullYear(),s.getMonth()+1,start);
+function mStartCal(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);while(!isWD(d))d.setDate(d.getDate()-1);return d}return new Date(y,m,start||S.start)}
+/* v809: Finanzmonat „Mit Gehaltseingang“ (S.startSal): Start = Tag der gebuchten Gehaltseinnahme (frühestens 10 Tage vor, spätestens S.salWait Tage nach dem erwarteten Tag).
+   Wartet das Gehalt, läuft der alte Monat weiter (Start vorläufig = erwarteter Tag + Wartezeit); ohne Gehalt gilt danach der erwartete Tag. */
+let MSC=null;const salWait=()=>Math.max(1,Math.min(21,+S.salWait||7));
+const isSalE=e=>e.type=='in'&&e.a>=300&&!isCorrE(e)&&e.t<=Date.now()&&(/gehalt|lohn/i.test(e.c||'')||/gehalt|lohn/i.test(e.n||''));
+function salTimes(){const k=DV+'|'+S.exp.length+'|'+dayStart0(Date.now());if(!MSC||MSC.k!=k)MSC={k,t:S.exp.filter(isSalE).map(e=>dayStart0(e.t)).sort((a,b)=>a-b),c:{}};return MSC}
+function mStart(y,m,start){const N=mStartCal(y,m,start);if(start||!S.startSal)return N;const C=salTimes(),key=y+'-'+m;if(C.c[key])return new Date(C.c[key]);
+  const D=864e5,n0=N.getTime(),w=salWait(),today=dayStart0(Date.now());let r=n0;const f=C.t.find(t=>t>=n0-10*D&&t<=n0+w*D);
+  if(f!=null)r=f;else if(n0<=today&&today<n0+w*D)r=n0+w*D;
+  C.c[key]=r;return new Date(r)}
+/* wartet der Monat gerade noch auf das Gehalt? (für Penny) */
+function salWaiting(){if(!S.startSal)return null;const t=new Date(Date.now());const N=mStartCal(t.getFullYear(),t.getMonth());const D=864e5,n0=N.getTime(),today=dayStart0(Date.now());if(n0<=today&&today<n0+salWait()*D&&!salTimes().t.some(x=>x>=n0-10*D&&x<=n0+salWait()*D))return{seit:N,bis:new Date(n0+salWait()*D)};return null}
+function period(off,start){const P=start||S.start,LW=!start&&(S.startLW||S.startSal);let y=now.getFullYear(),mi=now.getMonth(),s=mStart(y,mi,start);if(now<s){mi--;s=mStart(y,mi,start)}else if(mStart(y,mi+1,start)<=now){mi++;s=mStart(y,mi,start)}
+  mi+=off;s=mStart(y,mi,start);const e=mStart(y,mi+1,start);
   const len=Math.round((e-s)/864e5),idx=off==0?Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-s)/864e5)+1:off<0?len:0;
   const label=P==1&&!LW?s.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):s.toLocaleDateString('de-DE',{day:'numeric',month:'short'})+' – '+dayAt(e,-1).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
   const m=new Date(s.getTime()+Math.floor(len/2)*864e5);
@@ -227,7 +238,7 @@ function fundAt(p,b){const T=Date.now();if(p.s.getTime()>T||p.e.getTime()<=T)ret
   /* Zuweisung/Gehalt ist für heute erfasst (z. B. 12:00): Tag hat begonnen, nicht mehr warten */
   if(S.exp.some(e=>isPlan(e)&&e.t<=lim&&dayStart0(e.t)<=T&&((toB(e)&&(e.alloc||e.rid))||big(e)))||R.some(r=>{if((r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&dayStart0(d)<=T&&d.getTime()>T}))return 0;
   const tm=dayStart0(T)+864e5;
-  if(S.startLW)return tm;
+  if(S.startLW||S.startSal)return tm;
   if(S.exp.some(e=>big(e)&&isPlan(e)&&e.t<=lim&&dayStart0(e.t)>T))return tm;
   return (S.rec||[]).some(r=>{if(r.paused||r.type!='in'||!(r.a>=300)||(r.skip||[]).includes(k)||S.exp.some(e=>e.rid==r.id&&e.pk==k))return false;const d=recDue(r,p);return !!d&&dayStart0(d)>T&&d.getTime()<=lim})?tm:0}
 const fundWait=(p,b)=>!!fundAt(p,b);
