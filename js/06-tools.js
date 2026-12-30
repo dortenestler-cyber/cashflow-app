@@ -170,14 +170,14 @@ function shopMovePop(el,id){const sh=shopS(),x=sh.items.find(i=>i.id==id);if(!x)
  const close=()=>{p.remove();removeEventListener('pointerdown',out,true)},out=e=>{if(!p.contains(e.target))close()};setTimeout(()=>addEventListener('pointerdown',out,true),0);
  p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sh.grp=sh.grp||{};sh.grp[x.n.toLowerCase().trim()]=b.dataset.g;save();close();render();tell(`„${x.n}“ liegt jetzt unter ${b.dataset.g}. Gemerkt.`)})}
 function shopS(){if(!S.shop)S.shop={items:[],acct:BUDG.includes('Flow')?'Flow':BUDG[0],prices:{},hist:{}};return S.shop}
-function shopCheck(){const sh=shopS(),c=calc(sh.acct),P=c.p,left=Math.max(P.left,1),est=sh.items.reduce((s,x)=>s+(x.p||0)*(x.q||1),0)+(sh.items.length&&S.ru&&S.ru.on&&S.ru.apple&&S.ru.to!=sh.acct?ruAvg():0),rest=Math.max(c.rest,0),after=rest-est,tagA=after/left;
+function shopCheck(){const sh=shopS(),c=calc(sh.acct),P=c.p,d=budgetDaily(sh.acct),left=d.left,est=sh.items.reduce((s,x)=>s+(x.p||0)*(x.q||1),0)+(sh.items.length&&S.ru&&S.ru.on&&S.ru.apple&&S.ru.to!=sh.acct?ruAvg():0),rest=Math.max(d.rest,0),after=rest-est,tagA=after/left;
   let k='ok',txt='',cut=[];
   if(!est){k='none';txt='Trag Artikel mit geschätztem Preis ein, dann prüfe ich, ob der Einkauf passt.'}
   else if(est>rest){k='bad';let need=est-rest;const opt=sh.items.filter(x=>x.opt).sort((a,b)=>(b.p||0)*(b.q||1)-(a.p||0)*(a.q||1));for(const x of opt){if(need<=0)break;cut.push(x);need-=(x.p||0)*(x.q||1)}
     txt=`Passt nicht. Es fehlen ${eur(est-rest)}.`+(cut.length?` Streich ${cut.map(x=>esc(x.n)).join(', ')}${need>0?', dann fehlen noch '+eur(need):', dann passt es'}.`:' Markiere, was du weglassen kannst, mit „Kann“.')}
-  else if(tagA<c.tag*0.6){k='warn';const ov=sh.items.filter(x=>x.opt).reduce((s,x)=>s+(x.p||0)*(x.q||1),0);txt=`Passt, aber danach bleiben nur noch ${eur(tagA)} pro Tag statt ${eur(c.tag)}.`+(ov?` Ohne die „Kann“-Artikel wären es ${eur((after+ov)/left)} pro Tag.`:'')}
+  else if(tagA<d.day*0.6){k='warn';const ov=sh.items.filter(x=>x.opt).reduce((s,x)=>s+(x.p||0)*(x.q||1),0);txt=`Passt, aber danach bleiben nur noch ${eur(tagA)} pro Tag statt ${eur(d.day)}.`+(ov?` Ohne die „Kann“-Artikel wären es ${eur((after+ov)/left)} pro Tag.`:'')}
   else{k='ok';txt=`Passt. Danach bleiben ${eur(after)}, also ${eur(tagA)} pro Tag bis Monatsende.`}
-  return{c,est,rest,after,tagA,k,txt,cut}}
+  return{c,est,rest,after,tagA,day:d.day,k,txt,cut}}
 function viewShop(){try{shopWeekly()}catch(e){}const sh=shopS(),ck=shopCheck(),open=sh.items.filter(x=>!x.done),done=sh.items.filter(x=>x.done);
   const sug=Object.entries(sh.hist||{}).filter(([n])=>!sh.items.some(x=>x.n.toLowerCase()==n)).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const row=x=>`<div class="swr" data-sw="${x.id}"><div class="swa"><button class="sw-edit" data-she="${x.id}">${I('pen',18)}<span>Bearbeiten</span></button><button class="sw-del" data-shx="${x.id}">${I('close',18)}<span>Entfernen</span></button></div><div class="shrow ${x.done?'done':''}"><button class="shck" data-shd="${x.id}" aria-label="${x.done?'Nicht gekauft':'Gekauft'}">${x.done?I('check',16):''}</button>
@@ -186,7 +186,7 @@ function viewShop(){try{shopWeekly()}catch(e){}const sh=shopS(),ck=shopCheck(),o
      <button class="shopt ${x.opt?'kann':'muss'}" data-sho="${x.id}">${x.opt?'Kann':'Muss'}</button></div></div>
     </div></div>`;
   const SM=!!window.SHOPM;
-  return `${appbar({title:'Einkaufszettel',back:'shopBack',noGear:true,right:SM?'':`<label class="ab-sel">${I('wallet',15)}<select id="shAccSel" aria-label="Topf für den Einkauf">${BUDG.map(b=>`<option value="${esc(b)}" ${sh.acct==b?'selected':''}>${esc(SHORT[b]||b)}</option>`).join('')}</select></label>`,stats:`<div class="hc-big"><span>Geschätzt</span><b>${eur(ck.est)}</b></div>${SM?'<div class="hc-line">Ohne PIN geöffnet · nur der Einkaufszettel</div>':`<div class="hc-line">${esc(sh.acct)} noch frei: ${eur(ck.rest)} · ${eur(ck.c.tag)} pro Tag</div>`}`})}
+  return `${appbar({title:'Einkaufszettel',back:'shopBack',noGear:true,right:SM?'':`<label class="ab-sel">${I('wallet',15)}<select id="shAccSel" aria-label="Topf für den Einkauf">${BUDG.map(b=>`<option value="${esc(b)}" ${sh.acct==b?'selected':''}>${esc(SHORT[b]||b)}</option>`).join('')}</select></label>`,stats:`<div class="hc-big"><span>Geschätzt</span><b>${eur(ck.est)}</b></div>${SM?'<div class="hc-line">Ohne PIN geöffnet · nur der Einkaufszettel</div>':`<div class="hc-line">${esc(sh.acct)} noch frei: ${eur(ck.rest)} · ${eur(ck.day)} pro Tag</div>`}`})}
   ${SM?'':ck.k!='none'?`<div class="bcheck ${ck.k}"><div class="bc-h">${I(ck.k=='bad'?'alert':ck.k=='warn'?'up':'check',18)}<b>${ck.k=='bad'?'Budget-Check: passt nicht':ck.k=='warn'?'Budget-Check: wird knapp':'Budget-Check: passt'}</b></div><div>${ck.txt}</div>
    <div class="bar" style="height:8px;margin-top:8px"><i style="width:${Math.min(100,ck.rest?ck.est/ck.rest*100:100).toFixed(0)}%;background:${ck.k=='bad'?'var(--bad)':ck.k=='warn'?'var(--warn)':'var(--ok)'}"></i></div>
    <div class="s" style="font-size:12px;margin-top:4px">${Math.round(ck.rest?ck.est/ck.rest*100:100)} % vom freien ${esc(sh.acct)}-Budget</div></div>`:`<div class="note">${ck.txt}</div>`}

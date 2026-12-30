@@ -15,6 +15,8 @@ function todayFree(){const P=period(0),T=new Date().setHours(0,0,0,0);
   const svp=FUT.reduce((s,e)=>s+(isSpar(e)&&!B.some(x=>x.b==e.b)?(+e.a||0):0),0);
   const plan=B.reduce((s,x)=>s+x.plan,0)+svp,rf=B.reduce((s,x)=>s+x.rf,0),rest=B.reduce((s,x)=>s+x.c.rest,0)-plan+rf,next=Math.max(0,rest)/left;
   return{tot:B.reduce((s,x)=>s+x.day,0)-svp/left,B,left,hz:HZ,next,plan,rf,rest}}
+/* Current spendable daily budget uses exactly the same plan/refund horizon as Heute. */
+function budgetDaily(b,TF=todayFree()){const x=TF.B.find(y=>y.b===b);if(x)return{day:x.day,left:TF.left,rest:x.c.rest-x.plan+x.rf,plan:x.plan,rf:x.rf};const c=calc(b);return{day:c.tag,left:Math.max(c.p.left,1),rest:c.rest,plan:0,rf:0}}
 function openBg(k){const draw=()=>{const x=S.bg[k]||{g:0};$('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Hintergrund">
   <div class="sheet-h"><span style="width:70px"></span><b>Hintergrund</b><button id="bgDone" style="font-weight:600">Fertig</button></div>
   <div class="sheet-b"><div class="bgprev" style="${bgStyle(k)}">${k=='Gesamt'?'Alle Budgets':k}</div>

@@ -282,8 +282,8 @@ function pushItems(){const O=S.pushOpt||{},A=!!O.amt,E=v=>A?' ('+eur(v)+')':'',n
   if(O.urgent!==false){const U=L.filter(x=>/^(fix|urge|sal|fc|b80|due|ctr|close|km)/.test(x.tag));L.length=0;L.push(...U)}
   const T=pTimes(),PR=t=>/^(fix|urge|sal|km)/.test(t)?0:/^(fc|b80)/.test(t)?1:/^(due|run)/.test(t)?2:/^ctr/.test(t)?3:/^wish/.test(t)?4:/^rg/.test(t)?5:6;let K=L;if(T.max>0){const by={};L.forEach(x=>{const k=ymd(x.at);(by[k]=by[k]||[]).push(x)});K=[].concat(...Object.values(by).map(D=>D.sort((a,b)=>PR(a.tag)-PR(b.tag)||a.at-b.at).slice(0,T.max)))}
   return K.sort((a,b)=>a.at-b.at).slice(0,30)}
-function briefData(){const O=S.pushOpt||{},showAmt=!!O.amt,P=period(0),k=pkey(P),now0=Date.now(),D=864e5;
-  const accL=S.accts.filter(a=>a.vis!==false&&!isTabu(a.n)&&!(pufAcc()&&a.n==pufAcc().n)&&!/comdirect/i.test(a.n)&&!vaultAccs().includes(a.n)&&!depot().some(h=>h.to==a.n)).map(a=>{const c=calc(a.n);return{n:SHORT[a.n]||a.n,v:Math.round(c.rest),d:a.kind=='budget'&&!isK(a.n)&&!isStock(a.n)?Math.max(0,Math.round(c.rest/Math.max(P.left||1,1))):null}});
+function briefData(){const O=S.pushOpt||{},showAmt=!!O.amt,P=period(0),k=pkey(P),now0=Date.now(),D=864e5,TF=todayFree();
+  const accL=S.accts.filter(a=>a.vis!==false&&!isTabu(a.n)&&!(pufAcc()&&a.n==pufAcc().n)&&!/comdirect/i.test(a.n)&&!vaultAccs().includes(a.n)&&!depot().some(h=>h.to==a.n)).map(a=>{const c=calc(a.n);return{n:SHORT[a.n]||a.n,v:Math.round(c.rest),d:a.kind=='budget'&&!isK(a.n)&&!isStock(a.n)?Math.max(0,Math.round(budgetDaily(a.n,TF).day)):null}});
   const V=vaultAccs(),vm=S.exp.filter(e=>inP(e,P)&&!isPlan(e)&&((e.type=='tr'&&V.includes(e.to)&&!V.includes(e.b))||(e.type=='in'&&V.includes(e.b)))&&e.t<=now0&&e.t>=(acc(e.type=='tr'?e.to:e.b).baseD||histT())).reduce((s,e)=>s+e.a,0);
   const td=new Date();td.setHours(0,0,0,0);const sp=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&e.t>=td.getTime()&&TOT.includes(e.b)).reduce((s,e)=>s+e.a,0);
   const ev=[],dk=d=>ymd(d.getTime?d.getTime():d),add=(d,t)=>{const x=d.getTime?d.getTime():d;if(x>=td.getTime()&&x<td.getTime()+5*D)ev.push({d:dk(x),t})};
@@ -302,7 +302,7 @@ function briefData(){const O=S.pushOpt||{},showAmt=!!O.amt,P=period(0),k=pkey(P)
   const P0=depot().filter(h=>h.sym&&!h.manual),val=posVal,TV=P0.reduce((s,h)=>s+val(h),0)||1;
   const pos=P0.map(h=>Object.assign({n:String(h.n||h.sym).split(/\s+/).slice(0,2).join(' '),t:h.type=='krypto'?'krypto':'etf',s:h.type=='krypto'?String(h.sym).trim().toUpperCase():(h.ysym||String(h.sym).trim().toUpperCase()),w:Math.round(val(h)/TV*100)/100},showAmt?{v:Math.round(val(h))}:{}));
   const mb={};{const F={},nm=new Set(accL.map(a=>a.n));S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&e.n&&e.t>now0-180*D&&nm.has(SHORT[e.b]||e.b)).forEach(e=>{const k=bKey(e.n);if(!k||k.length<2)return;const f=F[k]=F[k]||{n:0,b:{}};f.n++;const b=SHORT[e.b]||e.b;f.b[b]=(f.b[b]||0)+1});Object.entries(F).sort((x,y)=>y[1].n-x[1].n).slice(0,80).forEach(([k,f])=>{mb[k]=Object.entries(f.b).sort((x,y)=>y[1]-x[1])[0][0]})}
-  return{v:1,cal:cal.slice(0,120),at:now0,opt:Object.assign({m:O.bm!==false,e:O.be!==false,p:O.pay!==false,s:O.siri!==false,a:!!O.amt},(({mt,mw,et})=>({mt,mw,et}))(pTimes())),left:P.left,mb,acc:accL,vm:Math.round(vm),sp:{d:ymd(now0),v:Math.round(sp)},ev:ev.slice(0,20),pos}}
+  return{v:1,cal:cal.slice(0,120),at:now0,opt:Object.assign({m:O.bm!==false,e:O.be!==false,p:O.pay!==false,s:O.siri!==false,a:!!O.amt},(({mt,mw,et})=>({mt,mw,et}))(pTimes())),left:TF.left,month_left:P.left,mb,acc:accL,vm:Math.round(vm),sp:{d:ymd(now0),v:Math.round(sp)},ev:ev.slice(0,20),pos}}
 let briefLast='';async function briefSend(force){const O=S.pushOpt||{};if(O.bm===false&&O.be===false&&!force)return;const d=briefData(),h=JSON.stringify(Object.assign({},d,{at:0}));if(!force&&h==briefLast)return;try{await pushCall('brief',{data:d});briefLast=h;S.briefOld=false}catch(e){if(/unknown op/.test(String(e.message||e)))S.briefOld=true}}
 let pushT=null,pushLast='';async function pushPlan(force){if(!pushOn()||!syOn())return;briefSend(force);try{const items=pushItems(),h=JSON.stringify(items);if(!force&&h==pushLast)return;await pushCall('plan',{items});pushLast=h;S.pushAt=Date.now()}catch(e){}}
 function pushSoon(){clearTimeout(pushT);pushT=setTimeout(()=>pushPlan(false),4000)}
@@ -392,6 +392,7 @@ function syMerge(loc,rem,base){syIds(loc);syIds(rem);const out=JSON.parse(JSON.s
     const ids=[...new Set([...L.map(x=>x&&x.id),...Rm.map(x=>x&&x.id)])].filter(Boolean);
     ids.forEach(id=>{const a=lm.get(id),r=rm.get(id);if(a&&r){const bh=IH[id];res.push(bh===undefined?(locNew?a:r):syH(a)===bh?r:syH(r)===bh?a:(locNew?a:r))}else if(a){if(!B.has(id))res.push(a)}else if(r){if(!B.has(id))res.push(r)}});
     [...L,...Rm].filter(x=>x&&!x.id).forEach(x=>res.push(x));cSet(out,c,res)});
+  if(loc.shop?.dotReceipts||rem.shop?.dotReceipts){out.shop=out.shop||{};out.shop.dotReceipts=Object.assign({},loc.shop?.dotReceipts||{},rem.shop?.dotReceipts||{})}
   try{syDepRu(out,locNew?rem:loc)}catch(e){}
   try{syAccBase(out,loc,rem)}catch(e){}
   try{syPayU(out,loc,rem)}catch(e){}

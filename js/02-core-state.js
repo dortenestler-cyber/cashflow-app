@@ -57,7 +57,7 @@ function mStart(y,m,start){const N=mStartCal(y,m,start);if(start||!S.startSal)re
   C.c[key]=r;return new Date(r)}
 /* wartet der Monat gerade noch auf das Gehalt? (für Penny) */
 function salWaiting(){if(!S.startSal)return null;const t=new Date(Date.now());const N=mStartCal(t.getFullYear(),t.getMonth());const D=864e5,n0=N.getTime(),today=dayStart0(Date.now());if(n0<=today&&today<n0+salWait()*D&&!salTimes().t.some(x=>x>=n0-10*D&&x<=n0+salWait()*D))return{seit:N,bis:new Date(n0+salWait()*D)};return null}
-function period(off,start){const P=start||S.start,LW=!start&&(S.startLW||S.startSal);let y=now.getFullYear(),mi=now.getMonth(),s=mStart(y,mi,start);if(now<s){mi--;s=mStart(y,mi,start)}else if(mStart(y,mi+1,start)<=now){mi++;s=mStart(y,mi,start)}
+function period(off,start){const P=start||S.start,LW=!start&&(S.startLW||S.startSal);let y=now.getFullYear(),mi=now.getMonth(),s=mStart(y,mi,start);/* Gehalt kann noch im Vormonat fehlen: mehrere Kandidaten prüfen, bis der Zeitraum heute tatsächlich enthält. */while(now<s){mi--;s=mStart(y,mi,start)}while(mStart(y,mi+1,start)<=now){mi++;s=mStart(y,mi,start)}
   mi+=off;s=mStart(y,mi,start);const e=mStart(y,mi+1,start);
   const len=Math.round((e-s)/864e5),idx=off==0?Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-s)/864e5)+1:off<0?len:0;
   const label=P==1&&!LW?s.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):s.toLocaleDateString('de-DE',{day:'numeric',month:'short'})+' – '+dayAt(e,-1).toLocaleDateString('de-DE',{day:'numeric',month:'short'});

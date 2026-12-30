@@ -58,3 +58,9 @@
 | 52 | Verkauf/Kauf einer Depot-Position „als Buchung erfassen“ legte bei Positionen ohne Zielkonto keine Buchung an. | `openTrade` buchte nur mit `h.to`, der Schalter blieb aber bedienbar. | behoben in v561: Fallback auf Konto der Sparplan-Vorlage bzw. Vermögensaufbau. |
 | 53 | Verkauf einer Krypto-/Depot-Position: „Als Buchung erfassen“ stand ohne Zielkonto standardmäßig aus, die Buchung fehlte unbemerkt. | Voreinstellung hing an `posAcc(h)`. | behoben in v562 (1.19.1): Schalter ist immer vorbelegt. |
 | 54 | Käufe/Verkäufe einer Position ließen sich nicht mehr bearbeiten (Zeilen in „Position bearbeiten“ nicht antippbar, in der Positionsansicht öffnete sich nur das Positionsblatt). | Nur Nachträge hatten einen Editor. | behoben in v565 (1.19.2): `openTxEdit` – Datum, Stück, Kurs, Gebühr ändern oder löschen, Bestand, Investiert, realisiert und verknüpfte Buchung werden angepasst. |
+
+## Stabilitätsaudit 30.12.2026 (Testzweig)
+- CF-01: tatsächlicher Finanzmonat kann bei ausbleibendem Gehalt am 1.1. in der Zukunft beginnen. Kandidaten werden rückwärts/vorwärts bis zum tatsächlich enthaltenen Stichtag durchlaufen; neuer Regressionstest.
+- CF-02: Pro Tag in Penny/Push und Detail-/Einkaufsansichten ohne geplante Beträge. Einheitliche planbezogene Quelle `budgetDaily` aus `todayFree`; Ist-Rest bleibt getrennt.
+- CF-04: Negative/ungültige Kreditwerte speicherbar. Validierung der Kreditmaske, optionaler 0%-Anker unterstützt.
+- CF-05: Restschuld 0,40 € im Vermögen ausgelassen. Cent-Schwelle statt 0,50 €; Regressionstest.

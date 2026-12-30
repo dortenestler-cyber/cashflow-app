@@ -1,0 +1,10 @@
+{
+  "name": "cashflow-test-tools",
+  "private": true,
+  "scripts": {
+    "test": "node plausi.js"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

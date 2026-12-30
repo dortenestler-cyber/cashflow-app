@@ -700,7 +700,7 @@ function wParts(){const pa=pufAcc(),V=vaultCash().filter(n=>vzOn('a:'+n)),D=depo
   {const DB=(S.debts||[]).filter(d=>!d.done&&(+d.total||0)>0);if(DB.length){const I=DB.map(d=>{try{return{d,i:debtInfo(d),st:new Date(d.start+'T00:00').getTime()}}catch(e){return null}}).filter(Boolean);
    /* Restschuld zählt über den ganzen Verlauf (auch vor dem Starttermin, sonst Knick im Chart am Starttag) und sinkt mit jeder Rate. Heute gleiche Formel wie im Verlauf. */
    const restAt=t=>-I.reduce((s,x)=>s+x.i.restAt(t),0);
-   const v=restAt(Date.now()),tt=I.reduce((s,x)=>s+(+x.d.total||0),0);if(v<-0.5)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt,paid:tt>0?Math.min(1,Math.max(0,1+v/tt)):0})}}
+   const v=restAt(Date.now()),tt=I.reduce((s,x)=>s+(+x.d.total||0),0);if(Math.round(-v*100)>0)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt,paid:tt>0?Math.min(1,Math.max(0,1+v/tt)):0})}}
   if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',dep:1,n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>t>=new Date().setHours(0,0,0,0)?D.reduce((x,h)=>x+posVal(h),0):D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
   return out}
 function wSeries(P,r){const now=Date.now();let t0=WR[r][1]?now-WR[r][1]*864e5:Math.min(now-30*864e5,...S.exp.map(e=>e.t).filter(t=>t>0).slice(0,5000),...depot().flatMap(h=>(h.tx||[]).map(x=>new Date(x.d||0).getTime()).filter(Boolean)));
