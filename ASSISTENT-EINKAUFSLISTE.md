@@ -59,3 +59,22 @@ Beim Sperren, Wechsel in den Einkaufsmodus oder Verlassen der Ansicht schließt 
 Mit Node 24, `npm ci --prefix tools` und `tools/node_modules/.bin/playwright install chromium` vorbereiten. Für den gesamten Testlauf `npm test --prefix tools` ausführen. Der Ablauf lässt sich auch einzeln mit `node tools/dot-shop-flow-test.mjs` testen. Er läuft mit erfundenen Artikeln und einer flüchtigen PostgreSQL-Datenbank. Die App und der Einstiegspunkt der Edge Function verwenden lokale Ersatzdienste für Anmeldung, Deno und PostgREST. Geprüft werden Freigabe, Lesen, Abhaken, Wiederöffnen nach Wiederverbindung, Menge, Löschen und die Quittungen im verschlüsselten Sync.
 
 Die hier beschriebene externe Aktion setzt einen passenden Client mit geschützter Bearer-Konfiguration voraus. Für den persönlichen Dot ist diese Einrichtung nicht bestätigt. Die bestehende allgemeine SQL-Verwaltungsverbindung ist nicht auf eine einzelne Listenfreigabe beschränkt. Für sie wurde kein Zugriffspfad eingerichtet. Keine Zugangsdaten in den Chat schreiben.
+
+## Separate Browseransicht ab Build 827
+
+Der vorgesehene Einstieg ist `https://dortenestler-cyber.github.io/cashflow-app/liste/` mit abschließendem Schrägstrich, ohne Parameter oder Fragment. Die Seite lädt nur ihr eigenes JavaScript und CSS. Sie bindet keine CashFlow-Konten, keine Anmeldung der Finanz-App und keine Datenbankwerkzeuge ein. Sie verwendet die veröffentlichte Pages-Origin der App. Die Pfade auf dieser Origin sind keine getrennten Sicherheitsbereiche. Auch andere Seiten derselben Origin müssen vertrauenswürdig bleiben.
+
+1. Erst nach der Einführung in der entsperrten CashFlow-App die freiwillige Listenfreigabe aktivieren.
+2. Die Listenadresse in einem eigenen Tab öffnen. Den separaten Listenzugang selbst im Passwortfeld eingeben. Keine Chatnachricht, keine URL-Parameter, kein Speichern im Passwortmanager. Bei einem geteilten Browser nur eine bestätigte private Eingabeübergabe verwenden. Die Übergabe an einen persönlichen Dot ist noch nicht verifiziert.
+3. Nach einer Änderung auf „Aktualisieren“ tippen. Solange CashFlow offline ist, kann die Änderung ausstehen. Nur die Quittung „bestätigt“ bedeutet, dass die App den Befehl als angewendet gemeldet hat. Eine später manuell geänderte Menge kann davon abweichen.
+4. „Abmelden“ beendet die Sitzung im Tab und leert die Ansicht. Das passiert auch beim Neuladen und Verlassen. Die Listeneinwilligung selbst wird nur in CashFlow widerrufen. Bei Verlust des Zugangs in der App den Schlüssel wechseln oder die Freigabe beenden.
+
+### Technik und Einführung
+Die Listenansicht spricht ausschließlich `https://yyltagrgzrjteltnkolw.supabase.co/functions/v1/shop-assistant` über HTTPS mit Authorization-Header an. Die Edge Function beantwortet Browseranfragen nur von `https://dortenestler-cyber.github.io`. Die bestehende Bearer-Prüfung bleibt für GET und POST erforderlich. OPTIONS überträgt keine Listendaten. Ohne Origin bleibt der bestehende API-Client möglich. Optional kann GET im Header `X-Shop-Command` die UUID eines eingegebenen Befehls übergeben. Nur für die zugehörige Nutzer- und Freigabe-ID liefert `receipt` die Felder `id` und `status` (pending, applied oder missing), sonst null. Ohne diesen Header bleibt die Antwort unverändert.
+
+Die statischen Dateien enthalten keine Zugangsdaten. Der Client verwendet keinen lokalen Sitzungsspeicher, keine Cookies und kein Tracking. API-Antworten und Anfragen verwenden no-store. Die Listenroute ist vom App-Cache ausgenommen. Die Infrastruktur muss Authorization-Header und sensible Inhalte aus Diagnoseprotokollen heraushalten. Weder Browsererweiterungen noch externe Aufzeichnungen werden durch die Seite kontrolliert.
+
+Vor der Veröffentlichung die unveränderte Migration einmal anwenden, anschließend `supabase/functions/shop-assistant/index.ts` gemeinsam mit `handler.js` als Funktion `shop-assistant` mit eigener Bearer-Prüfung bereitstellen. Dann mit isolierten Testdaten Browser-Origin, Preflight, GET, POST und Quittung auf dem Zielsystem prüfen. Erst danach Build 827 als Einheit veröffentlichen. Bei abweichendem Host müssen Zieladresse, Origin, CSP und Tests zusammen aktualisiert werden.
+
+### Ausführbare Tests
+Unter Node 24 nach Einrichtung der Testabhängigkeiten läuft `node tools/dot-shop-list-test.mjs` mit simulierten Antworten im mobilen Chromium. Alle Browseranfragen werden lokal abgefangen. `node tools/dot-shop-flow-test.mjs` verwendet den Edge-Einstiegspunkt und eine flüchtige Datenbank für die App-Quittung. Beide sind Bestandteil von `npm test --prefix tools`.

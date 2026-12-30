@@ -68,6 +68,10 @@ try {
             args.get('token_hash').slice(3),
           ]);
     if (table === 'dot_shop_commands') {
+      if (args.get('select') === 'id,status') {
+        return sql('select id,status from dot_shop_commands where user_id=$1 and grant_id=$2 and id=$3',
+          ['user_id','grant_id','id'].map(key=>args.get(key).slice(3)));
+      }
       assert.equal(args.get('order'), 'queue_no.asc');
       return sql(
         "select id,grant_id,item_id,op,quantity,done from dot_shop_commands where status='pending' order by queue_no",
@@ -140,10 +144,10 @@ try {
   await p.locator('#dotShopToggle').click({ timeout: 30000 });
   await p.locator('#dtDone').click({ timeout: 30000 });
   // GET / POST go through the real Edge entry point.
-  const invoke = async (body) => {
+  const invoke = async (body,id) => {
     const r = await edge(
       new Request('https://fixture.invalid', {
-        headers: { Authorization: 'Bearer ' + fixture },
+        headers: { Authorization: 'Bearer ' + fixture, ...(id ? {'x-shop-command':id} : {}) },
         method: body ? 'POST' : 'GET',
         body: body ? JSON.stringify(body) : undefined,
       }),
@@ -157,7 +161,9 @@ try {
   console.log('opt-in and GET OK');
   const apply = async (body, offline = false) => {
     const cmd = await invoke({ item_id: 'pear', ...body });
-    assert.equal((await invoke()).pending[0].id, cmd.id);
+    const queued=await invoke(null,cmd.id);
+    assert.equal(queued.pending[0].id,cmd.id);
+    assert.deepEqual(queued.receipt,{id:cmd.id,status:'pending'});
     if (offline) {
       await p.evaluate(() => dotShopTick(true));
       assert.equal((await invoke()).pending.length, 1);
@@ -177,6 +183,7 @@ try {
       'applied',
     );
     assert.equal((await invoke()).pending.length, 0);
+    assert.deepEqual((await invoke(null,cmd.id)).receipt,{id:cmd.id,status:'applied'});
     console.log('receipt + encrypted sync OK', body);
   };
   await apply({ op: 'set_done', done: true });
