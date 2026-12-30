@@ -374,7 +374,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
   </div>
   <div class="sheet-b es bk-b">
    ${E.adj?`<div class="adjinfo">${I('pen',13)}<span>Angepasste Buchung · ${esc(E.adj.lab||'')} · normal ${eur(E.adj.base)}</span>${E.adj.kind!='new'?'<button class="link" id="adjReset">Zurücksetzen</button>':''}</div>`:''}
-   ${tr&&isLock(E.to)&&!(E.rid&&!E.ovr)?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse ${esc(E.to)}.</b> ${E.ovr?'Übersteuert mit Begründung: „'+esc(E.ovr.reason)+'“':'Nachschub nur im echten Notfall, mit Begründung und drei Fragen.'}</div>`:''}
+   ${tr&&isLock(E.to)&&!((E.rid||(E.id&&E.t>Date.now()))&&!E.ovr)?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse ${esc(E.to)}.</b> ${E.ovr?'Übersteuert mit Begründung: „'+esc(E.ovr.reason)+'“':'Nachschub nur im echten Notfall, mit Begründung und drei Fragen.'}</div>`:''}
    ${!inc&&isTabu(E.b)?`<div class="tip bad">${I('lock',14)} <b>${esc(E.b)} ist tabu.</b> Von hier wird nichts ausgegeben oder umgebucht.</div>`:''}
    ${E.type=='out'&&isLock(E.b)&&a&&after<0?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse:</b> ${esc(E.b)} reicht dafür nicht. Ist es leer, ist es leer.</div>`:''}
    ${konsH}${trH}${HN.length?`<button class="hintb ${E.hint?'on':''}" id="eHint">${I('dot',12)} ${HN.length} Hinweis${HN.length>1?'e':''}<span class="caret">▾</span></button>${E.hint?HN.map(h=>`<div class="tip">${h}</div>`).join(''):''}`:''}
