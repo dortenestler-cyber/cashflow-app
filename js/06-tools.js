@@ -726,7 +726,7 @@ const TIPFN={umGo:u=>{asstOpen=false;renderAsst();openSheet(null,{type:'tr',b:u.
 let ptsOpen=false;
 function bindIdeas(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f},all=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
   all('[data-nsg]',b=>{S.nsGoal=+b.dataset.nsg;save();render()});
-  document.querySelectorAll('[data-bzst]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[n,from,to,a]=b.dataset.bzst.split('|');bzSettle(n,from,to,+a)});all('[data-rfgx]',b=>{rfGx[b.dataset.rfgx]=!rfGx[b.dataset.rfgx];render()});
+  document.querySelectorAll('[data-bzst]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[n,from,to,a]=b.dataset.bzst.split('|');bzSettleAsk(n,from,to,+a)});all('[data-rfgx]',b=>{rfGx[b.dataset.rfgx]=!rfGx[b.dataset.rfgx];render()});
   all('[data-bzsu]',b=>{const x=bzXp(b.dataset.bzsu);if(x&&x.settle.length){x.settle.pop();save();render()}});
   all('[data-bzbl]',b=>openBzBeleg(b.dataset.bzbl));all('[data-bzas]',b=>openBzAssign(b.dataset.bzas));all('[data-bzt]',b=>bzTog(b.dataset.bzt));
   all('[data-bzby]',b=>{const[n,who]=b.dataset.bzby.split('|'),x=bzXp(n);if(x)openSheet(null,{type:'out',bz:n,sh:{by:who,for:x.people.map(p=>p.id)}})});
