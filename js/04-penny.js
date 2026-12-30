@@ -4,7 +4,7 @@ const debtRe=m=>{try{return new RegExp(m||'^$','i')}catch(e){return new RegExp(S
 function debtRec(d){const R=S.rec||[];let r=d.rid&&R.find(x=>x.id==d.rid);if(!r&&d.match){const re=debtRe(d.match);r=R.find(x=>x.type!='in'&&!x.abo&&re.test(x.n||''))}return r||null}
 const debtRate=d=>{const r=debtRec(d);return r&&!r.paused?r.a:(d.rate||0)};
 function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(d.start+'T00:00').getTime(),re=debtRe(d.match);
-  const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-62*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
+  const rc=debtRec(d),nmL=[d.n,rc&&rc.n].filter(Boolean).map(x=>String(x).trim().toLowerCase()),nmEq=n=>!!n&&nmL.includes(String(n).trim().toLowerCase()),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-62*864e5&&(re.test(e.n||'')||re.test(e.c||'')||nmEq(e.n))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
   const rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
   const off0=paid>0?first:0,last=new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
   const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;
@@ -106,7 +106,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='819 (30.12.)';
+const APP_VER='820 (30.12.)';
 const REL='1.96',REL_B=809;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
