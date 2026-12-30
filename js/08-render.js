@@ -235,7 +235,7 @@ function openOverride(a,done){S.brakeAtt=[...(S.brakeAtt||[]),Date.now()].slice(
    ${n?`<div class="tip bad">Du hast die Bremse diesen Monat schon ${n}× gelöst.</div>`:''}
    ${Q.map((q,i)=>`<div class="kq" style="flex-direction:column;align-items:stretch"><span>${i+1}. ${q[0]}</span><div class="seg"><button class="${ans[i]===true?'on':''}" data-oq="${i}|1">${q[1]}</button><button class="${ans[i]===false?'on':''}" data-oq="${i}|0">${q[2]}</button></div></div>`).join('')}
    ${ans.some((x,i)=>x!==null&&x!==Q[i][3])?`<div class="tip">Dann ist es kein Fall für die Notfallbremse. „Ist es leer, ist es leer.“ Mach daraus lieber einen Wunsch.</div>`:''}
-   <div class="group"><div class="cell plain" style="flex-direction:column;align-items:stretch;gap:6px"><label for="ovR">Begründung (wird im Kalender protokolliert)</label><textarea id="ovR" rows="3" style="text-align:left;background:var(--fill);border-radius:8px;padding:8px" placeholder="Was genau ist passiert, und warum geht es nicht anders?">${esc(reason)}</textarea></div></div>
+   <div class="group"><div class="cell plain" style="flex-direction:column;align-items:stretch;gap:6px"><label for="ovR">Begründung (wird im Kalender protokolliert)</label><textarea id="ovR" rows="3" style="box-sizing:border-box;text-align:left;background:var(--fill);border-radius:8px;padding:8px" placeholder="Was genau ist passiert, und warum geht es nicht anders?">${esc(reason)}</textarea></div></div>
    <div class="note" style="padding:0">${reason.trim().length<15?'Mindestens 15 Zeichen.':''}</div>
    <button class="btn danger" id="ovGo" ${ok?'':'disabled style="opacity:.45"'}>${I('lock',16)} Bremse einmalig lösen</button>
    ${ans.some((x,i)=>x!==null&&x!==Q[i][3])?'<button class="btn soft" id="ovWish">Stattdessen als Wunsch merken</button>':''}</div></div>`;
@@ -374,7 +374,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
   </div>
   <div class="sheet-b es bk-b">
    ${E.adj?`<div class="adjinfo">${I('pen',13)}<span>Angepasste Buchung · ${esc(E.adj.lab||'')} · normal ${eur(E.adj.base)}</span>${E.adj.kind!='new'?'<button class="link" id="adjReset">Zurücksetzen</button>':''}</div>`:''}
-   ${tr&&isLock(E.to)?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse ${esc(E.to)}.</b> ${E.ovr?'Übersteuert mit Begründung: „'+esc(E.ovr.reason)+'“':'Nachschub nur im echten Notfall, mit Begründung und drei Fragen.'}</div>`:''}
+   ${tr&&isLock(E.to)&&!(E.rid&&!E.ovr)?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse ${esc(E.to)}.</b> ${E.ovr?'Übersteuert mit Begründung: „'+esc(E.ovr.reason)+'“':'Nachschub nur im echten Notfall, mit Begründung und drei Fragen.'}</div>`:''}
    ${!inc&&isTabu(E.b)?`<div class="tip bad">${I('lock',14)} <b>${esc(E.b)} ist tabu.</b> Von hier wird nichts ausgegeben oder umgebucht.</div>`:''}
    ${E.type=='out'&&isLock(E.b)&&a&&after<0?`<div class="tip bad">${I('lock',14)} <b>Notfallbremse:</b> ${esc(E.b)} reicht dafür nicht. Ist es leer, ist es leer.</div>`:''}
    ${konsH}${trH}${HN.length?`<button class="hintb ${E.hint?'on':''}" id="eHint">${I('dot',12)} ${HN.length} Hinweis${HN.length>1?'e':''}<span class="caret">▾</span></button>${E.hint?HN.map(h=>`<div class="tip">${h}</div>`).join(''):''}`:''}
@@ -480,7 +480,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
   if($('ekwh'))$('ekwh').onchange=()=>{keep();drawSheet()};if($('ekm'))$('ekm').onchange=()=>{keep();drawSheet()};
   $('ok').onclick=()=>{keep();if(!E.id&&!evalAmt(E.amt)&&/\d/.test(E.n||'')){qpSafe(E.n);if(evalAmt(E.amt)){drawSheet();$('ok').click();return}}const a=Math.round(evalAmt(E.amt)*100)/100;
     if(E.type!='in'&&isTabu(E.b)){$('eerr').textContent=E.b+' ist tabu. Wähle ein anderes Konto.';return}
-    if(E.type=='tr'&&isLock(E.to)&&!E.id&&!E.ovr){if(!a){$('eerr').textContent='Bitte zuerst den Betrag eingeben.';return}openOverride(a,()=>{drawSheet();$('ok').click()});return}
+    if(E.type=='tr'&&isLock(E.to)&&!E.id&&!E.ovr&&!E.rid){if(!a){$('eerr').textContent='Bitte zuerst den Betrag eingeben.';return}openOverride(a,()=>{drawSheet();$('ok').click()});return}
     evalAmt(E.amt);if(evalAmt.z){$('eerr').textContent='Teilen durch 0 geht nicht. Bitte die Rechnung prüfen.';setKb(true);return}
     if(!a){$('eerr').textContent='Bitte einen Betrag über das Tastenfeld eingeben.';setKb(true);return}if(a<0){$('eerr').textContent='Der Betrag ist negativ. Bitte die Rechnung prüfen.';setKb(true);return}
     if(E.type!='tr'&&!E.c){$('eerr').textContent='Bitte eine Kategorie antippen.';return}
