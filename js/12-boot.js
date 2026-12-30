@@ -42,9 +42,9 @@ const pinActive=()=>!!pinGet()||(!!S.pin&&S.pin!=='set');
 (async()=>{if(S.pin&&S.pin!=='set'&&!pinGet()){await pinSet(S.pin)}})();
 const IOSDEV=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 window.SHOPM=false;
-function shopModeOn(){if(S.shopNoPin===false)return;window.SHOPM=true;document.body.classList.add('shopm');$('lockRoot').innerHTML='';try{tcHide()}catch(e){}prevTab='dash';tab='more';setView='shop';curB=null;asstOpen=false;document.body.classList.remove('asst-open','swback');render();renderAsst();scrollTo(0,0)}
+function shopModeOn(){if(S.shopNoPin===false)return;dotShopLeave();window.SHOPM=true;document.body.classList.add('shopm');$('lockRoot').innerHTML='';try{tcHide()}catch(e){}prevTab='dash';tab='more';setView='shop';curB=null;asstOpen=false;document.body.classList.remove('asst-open','swback');render();renderAsst();scrollTo(0,0)}
 function shopModeOff(){window.SHOPM=false;document.body.classList.remove('shopm');setView=null;tab='dash';if(/[?&]einkauf\b/.test(location.search))history.replaceState(history.state,'',location.pathname);render();scrollTo(0,0);lock()}
-function lock(){if(window.SHOPM||!pinActive())return;if($('lockRoot').innerHTML)return;try{tcHide()}catch(e){}let v='';const hasBio=!!bioGet()&&CANFILE&&!!window.PublicKeyCredential,tapMode=IOSDEV();
+function lock(){if(window.SHOPM||!pinActive())return;dotShopLeave();if($('lockRoot').innerHTML)return;try{tcHide()}catch(e){}let v='';const hasBio=!!bioGet()&&CANFILE&&!!window.PublicKeyCredential,tapMode=IOSDEV();
   /* iOS erlaubt Face ID in Web-Apps nur direkt nach einem Tipp – sonst schiebt es das Passkey-Fenster davor. Daher dort kein Auto-Start; ein Tipp irgendwo startet Face ID. Nie zwei Aufrufe gleichzeitig. */
   const tryBio=async(auto)=>{if(window.__bioRun||!hasBio||!$('lockRoot').innerHTML)return;window.__bioRun=true;try{if(await bioCheck()){window.__bioOkAt=Date.now();hidAt=0;$('lockRoot').innerHTML='';notifFlush();return}draw(bioName()+' hat nicht geklappt')}catch(e){if(!auto||e.name!='NotAllowedError'||Date.now()-t0>1500)draw(e.name=='NotAllowedError'&&auto?'':bioName()+' abgebrochen')}finally{window.__bioRun=false}};const t0=Date.now();
   /* Rechner (Maus/Trackpad): Windows-Anmeldung mit Penny-Avatar und PIN-Feld; iPhone/iPad: Penny statt Face-ID-Symbol, Ziffernfeld bleibt */

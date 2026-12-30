@@ -9,7 +9,13 @@ const db = {
   tokenByHash: async h => h === hash ? { user_id: U, grant_id: G } : null,
   share: async () => share,
   pending: async () => cmds.filter(c => c.status === 'pending'),
-  insert: async c => { const r = { ...c, id: 'c' + (cmds.length + 1), status: 'pending' }; cmds.push(r); return r; },
+  enqueue: async (_, grant, c) => {
+    const last = cmds.findLast(x => x.item_id === c.item_id && x.op === c.op);
+    if (last && last.done === c.done && last.quantity === c.quantity) return {id:last.id,doppelt:true};
+    if (cmds.length >= 50) return {error:'full'};
+    const r = { ...c, grant_id:grant, id:'c'+(cmds.length+1), status:'pending' };
+    cmds.push(r); return r;
+  },
   touch: async () => {},
 };
 const rq = (m, tok, body) => new Request('https://x.invalid/', { method: m, headers: tok ? { authorization: 'Bearer ' + tok } : {}, body: body ? JSON.stringify(body) : undefined });

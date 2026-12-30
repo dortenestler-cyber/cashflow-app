@@ -16,7 +16,7 @@ Optional und aus, bis du es in der App einschaltest (Einkaufszettel › „Mit S
 
 ## Verhalten für den Assistenten
 - Vor jeder Aussage zuerst `GET` aufrufen und `updated_at` nennen. Offene Änderungen (`pending`) als „wartet auf die App“ bezeichnen, nie als erledigt.
-- Nur ausdrücklich gewünschte Änderungen senden, nie raten. Bei mehrdeutigem Namen nachfragen. Dieselbe Änderung nicht erneut senden, solange sie in `pending` steht.
+- Nur ausdrücklich gewünschte Änderungen senden, nie raten. Bei mehrdeutigem Namen nachfragen. Nur den letzten offenen Wert je Artikel und Feld vergleichen. Eine spätere Korrektur immer in der gewünschten Reihenfolge senden. Die Datenbank vergibt die Reihenfolge und prüft die Grenze von 50 offenen Befehlen pro Freigabe in derselben Transaktion.
 
 ## Schnittstelle (OpenAPI)
 ```yaml
@@ -28,7 +28,7 @@ paths:
     get:
       operationId: readList
       summary: Freigegebene Einkaufsliste lesen
-      responses: {"200": {description: items, pending, updated_at}}
+      responses: {"200": {description: "items, pending, updated_at"}}
     post:
       operationId: sendCommand
       summary: Eine Änderung vormerken (wird von der App bestätigt)
@@ -45,8 +45,12 @@ paths:
                 op: {type: string, enum: [set_done, set_quantity, remove]}
                 done: {type: boolean, description: nur bei set_done}
                 quantity: {type: integer, minimum: 1, maximum: 9999, description: nur bei set_quantity}
-      responses: {"202": {description: pending}}
+      responses: {"200": {description: Bereits vorgemerkt}, "202": {description: pending}, "429": {description: Warteschlange voll}}
 ```
 
 ## Tests
 `npm test --prefix tools`: Plausi, Browser (Freigabe, Schlüssel einmalig, Rotation, Widerruf), PostgreSQL-Rechte (isoliert), Funktion (Schlüssel, Validierung, Obergrenze 50 offene Befehle).
+
+Die noch unveröffentlichte Migration enthält auch `dot_shop_enqueue`. App, Edge Function und Datenbank müssen denselben Stand verwenden. Die App liest die Befehle nach `queue_no`. Die Funktion vergleicht nur den letzten offenen Befehl derselben Art für den Artikel. Eine verspätete erneute Übermittlung nach einer abweichenden Korrektur zählt als neue Anweisung. Deshalb bei unklarer Antwort zuerst die Liste neu lesen.
+
+Beim Sperren, Wechsel in den Einkaufsmodus oder Verlassen der Ansicht schließt sich der Dialog. Ist die Aktion inzwischen abgeschlossen, bei Bedarf nach dem Entsperren einen neuen Zugang erzeugen.

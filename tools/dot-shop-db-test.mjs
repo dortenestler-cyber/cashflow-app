@@ -16,7 +16,8 @@ await assert.rejects(()=>q('select public.dot_shop_enable($1::jsonb,7,$2)',[JSON
 await role('authenticated',B);ck((await q('select count(*)::int as n from public.dot_shop_share'))[0].n===0,'different user cannot read');
 ck((await q('delete from public.dot_shop_share where grant_id=$1 returning grant_id',[g])).length===0,'different user cannot revoke');
 await role('anon');await assert.rejects(()=>q('select * from public.dot_shop_share'));n++;await assert.rejects(()=>q('select public.dot_shop_enable($1::jsonb,7,$2)',[JSON.stringify(items),'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc']));n++;
-await role('service_role');const cmd=(await q('insert into public.dot_shop_commands(user_id,grant_id,item_id,op,done) values($1,$2,$3,\'set_done\',true) returning id',[A,g,'milk']))[0].id;
+await role('service_role');
+const cmd=(await q("select dot_shop_enqueue($1,$2,$3::jsonb)->>'id' as id",['a'.repeat(64),g,JSON.stringify({item_id:'milk',op:'set_done',done:true})]))[0].id;
 await role('authenticated',B);ck((await q('select count(*)::int n from public.dot_shop_commands'))[0].n===0,'different user cannot read commands');await role('authenticated',A);
 const updated=[{...items[0],done:true}],rec=[{id:cmd,status:'applied'}];
 ck((await q('select public.dot_shop_publish($1,$2::jsonb,6,$3::jsonb) as ok',[g,JSON.stringify(updated),JSON.stringify(rec)]))[0].ok===false,'stale revision rejected');
