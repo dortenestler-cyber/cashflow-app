@@ -107,7 +107,7 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     add(-2,'out',160);add(-2,'tr',60,{to:other,closeOf:pkey(period(-2))});
     add(-1,'out',220);DV++;
     const sum=o=>monthEndBalance([b],o);
-    check(sum(-3).rest===100,'Monat ohne Buchungen');
+    check(sum(-3).rest===100&&!sum(-3).estimated,'Monat ohne Buchungen');
     S.rec[0].hist[0].a=80;
     check(sum(-2).rest===40,'Gebuchte Zuteilung hat Vorrang vor Rate');
     S.rec[0].hist[0].a=100;
@@ -131,6 +131,14 @@ if(sa)S.exp.push({id:'fs1',type:'tr',b:an,to:sa,a:100,c:'Sparen',n:'Sinking',t:T
     add(-2,'tr',20,{to:other,roll:true});DV++;
     check(sum(-2).rest===60&&sum(-2).balance===40&&sum(-1).rest===20,'Teilabschluss');
     check(!monthEndCard([sum(0)]).includes('data-tc='),'Nur laufender Monat');
+    const history=S.rec[0].hist;
+    S.rec[0].hist=[];
+    check(sum(-3).estimated&&sum(-2).estimated,'Schätzung auch bei übernommenem Rest');
+    repK='Einmalig';render();
+    check(card().textContent.includes('Basisbetrag')&&card().textContent.includes('Alle Buchungsarten')&&
+      TCR[card().querySelector('.tc').dataset.tc].tips[0].includes('geschätzt'),'Kennzeichnung und Filter');
+    check(heroFree(bkFree([],-2)).includes('geschätzt'),'Schätzung Buchungen');
+    S.rec[0].hist=history;repK='Alle';
     add(-1,'tr',40,{to:other,closeOf:pkey(period(-1))});DV++;
     check(sum(-1).rest===20&&sum(-1).moved===40,'Tatsächlich umgebucht, unabhängig vom Rest');
     return errors.join(', ')

@@ -274,28 +274,34 @@ function reportBudgetDelta(b,o,memo){
   if(memo.has(key))return memo.get(key);
   const assigned=S.exp.filter(e=>e.type==='tr'&&e.alloc&&e.to===b&&inP(e,p)&&!isPlan(e)&&!isCorrE(e));
   const base=budFor(b,p);
-  let actual=base;
+  let actual=base,estimated=false;
   if(assigned.length)actual=assigned.reduce((s,e)=>s+e.a,0);
   else if(!chgGet('b',b,p)){
+    estimated=true;
     const rates=(S.rec||[]).filter(r=>r.type==='tr'&&r.alloc&&r.to===b&&(r.every||1)===1&&
       (!r.start||r.start<ymd(+p.e))&&(!r.end||r.end>=ymd(+p.s)));
     if(rates.length===1&&rates[0].hist?.length){
       const until=ymd(+p.e);
       const entry=rates[0].hist.filter(h=>!h.ab||h.ab<until).sort((x,y)=>(x.ab||'').localeCompare(y.ab||'')).pop();
-      if(entry&&Number.isFinite(entry.a))actual=entry.a;
+      if(entry&&Number.isFinite(entry.a)){actual=entry.a;estimated=false}
     }
   }
-  const prior=isCarry(acc(b))&&+p.s>S.since?reportBudgetDelta(b,o-1,memo):0;
-  const delta=actual-base+prior;
-  memo.set(key,delta);
-  return delta;
+  const prior=isCarry(acc(b))&&+p.s>S.since?reportBudgetDelta(b,o-1,memo):null;
+  const result={delta:actual-base+(prior?.delta||0),estimated:estimated||!!prior?.estimated};
+  memo.set(key,result);
+  return result;
 }
 function monthEndBalance(bs,o,memo=new Map()){
   const p=period(o),budgets=bs.filter(b=>!isK(b)&&!isStock(b));
-  let balance=0,moved=0,received=0;
+  let balance=0,moved=0,received=0,estimated=false;
   for(const b of budgets){
     const c=calc(b,o);
-    balance+=c.rest+(+p.e<=Date.now()?reportBudgetDelta(b,o,memo):0);
+    balance+=c.rest;
+    if(+p.e<=Date.now()){
+      const history=reportBudgetDelta(b,o,memo);
+      balance+=history.delta;
+      estimated=estimated||history.estimated;
+    }
     for(const e of c.list){
       if(!isClosingTransfer(e))continue;
       if(e.b===b)moved+=e.a;
@@ -303,7 +309,7 @@ function monthEndBalance(bs,o,memo=new Map()){
     }
   }
   const cents=v=>Math.round(v*100)/100;
-  return {p,ended:+p.e<=Date.now(),rest:cents(balance+moved-received),
+  return {p,estimated,ended:+p.e<=Date.now(),rest:cents(balance+moved-received),
     moved:cents(moved),received:cents(received),balance:cents(balance)};
 }
 function bkFree(LA,off){const r2=v=>Math.round(v*100)/100,end=off<0?monthEndBalance(TOTM,off):null,
@@ -313,7 +319,7 @@ function bkFree(LA,off){const r2=v=>Math.round(v*100)/100,end=off<0?monthEndBala
 /* v795: Kopf der Buchungen als kompakte Kachel wie auf Heute und den Konto-Seiten */
 function lkTile(v,lab,lk,eq,K){return `<div class="ktile klk"><div class="kx-l"><span>${lab}</span>${lk?`<button class="kx-go" data-lvgo="Prognose" aria-label="Monatsprognose öffnen">Prognose ›</button>`:''}</div><div class="kx-n${v<0?' neg':''}">${eurD(v)}</div>${eq?`<div class="kx-e">${eq}</div>`:''}<div class="kx-k${K.length>4?' k5':''}">${K.map(([l,b,c,t])=>`<div${t?` title="${t}"`:''}><b class="${c||''}">${b}</b><span>${l}</span></div>`).join('')}</div></div>`}
 function heroFree(N){const pt=[[N.tot,'Budgets'],[-N.plan,'geplant'],[N.rf,'Rückzahlungen']].filter((x,i)=>!i||x[0]);
-  return lkTile(N.free,N.off<0?'Übrig am Monatsende':N.hz?'Frei bis Zuteilung':'Frei bis Monatsende',N.off==0,N.end&&(N.end.moved||N.end.received)?[N.end.moved?'Umgebucht '+eur(N.end.moved):'',N.end.received?'Erhalten '+eur(N.end.received):'','Danach '+eur(N.end.balance)].filter(Boolean).join(' · '):pt.length>1?pt.map(([v,l],i)=>`<span>${i?(v<0?'− ':'+ '):v<0?'−':''}<b>${eur(Math.abs(v))}</b> ${l}</span>`).join(' '):'',
+  return lkTile(N.free,N.off<0?(N.end?.estimated?'Übrig am Monatsende (geschätzt)':'Übrig am Monatsende'):N.hz?'Frei bis Zuteilung':'Frei bis Monatsende',N.off==0,N.end&&(N.end.moved||N.end.received)?[N.end.moved?'Umgebucht '+eur(N.end.moved):'',N.end.received?'Erhalten '+eur(N.end.received):'','Danach '+eur(N.end.balance)].filter(Boolean).join(' · '):pt.length>1?pt.map(([v,l],i)=>`<span>${i?(v<0?'− ':'+ '):v<0?'−':''}<b>${eur(Math.abs(v))}</b> ${l}</span>`).join(' '):'',
     [['Einnahmen',eur0(N.inc)],['Ausgaben',eur0(N.out)],...(N.sv?[['Gespart',eur0(N.sv)]]:[]),...(N.sale?[['Verkäufe',eur0(N.sale),'','Verkäufe aus Vermögen, nicht in Einnahmen']]:[])])}
 function heroSum(i,o,sv,pl,fut,lk){const b=Math.round((i-o-(sv||0)+(pl||0))*100)/100;
   return lkTile(b,fut?'Geplant im Zeitraum':b<0?'Mehr ausgegeben als eingenommen':pl?'Übrig nach Geplantem':'Übrig im Zeitraum',lk,'',[['Einnahmen',eur0(i)],['Ausgaben',eur0(o)],...(sv?[['Gespart',eur0(sv)]]:[]),...(pl?[['Geplant',(pl<0?'−':'+')+eur0(Math.abs(pl))]]:[])])}
@@ -721,20 +727,23 @@ function quoteSec(ms,lab,mlab,insl){const A=ms.map(o=>{try{return anaData(o)}cat
   const ins=li>=0?'Letzter Monat: '+q[li]+' % gespart, '+f[li]+' % für Fixkosten'+(avq?' · Ø Sparquote '+avq+' %':''):'';
   const tips=Array.from({length:n},(_,i)=>q[i]==null?null:tcHead(mlab(i))+`<span class="tr">Sparquote <b>${q[i]} %</b></span><span class="tr">Fixkosten <b>${f[i]} %</b></span>`);
   return `<div class="sec"><div class="sh">Sparquote und Fixkosten</div>${insl(ins)}<div class="chartbox">${lineChart({n,labels:lab,series:[{pts:q,col:'var(--ok)',dot:true,name:'Sparquote'},{pts:f,col:'var(--warn)',w:1.8,name:'Fixkosten'}],tips})}<div class="legend"><span><i style="background:var(--ok)"></i>Sparquote</span><span><i style="background:var(--warn)"></i>Fixkosten</span><span>in % vom Einkommen</span></div></div></div>`}
-function monthEndCard(rows){
+function monthEndCard(rows,scope='Alle Budgets'){
+  const uncertain=rows.some(r=>r.estimated);
   const closed=rows.filter(r=>r.ended),live=rows.find(r=>!r.ended&&+r.p.s<=Date.now());
   const n=closed.length,good=closed.filter(r=>r.rest>=0).length;
   const sum=closed.reduce((v,r)=>v+Math.max(0,r.rest),0),moved=closed.reduce((v,r)=>v+r.moved,0);
   const label=r=>r.p.m.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
-  const tips=closed.map(r=>tcHead(label(r))+tcRow(r.rest<0?'Fehlbetrag':'Übrig',Math.abs(r.rest))+
+  const tips=closed.map(r=>tcHead(label(r)+(r.estimated?' · geschätzt':''))+tcRow(r.rest<0?'Fehlbetrag':'Übrig',Math.abs(r.rest))+
     (r.moved?tcRow('Umgebucht',r.moved):'')+(r.received?tcRow('Erhalten',r.received):'')+
     (r.moved||r.received?tcRow('Danach',r.balance):''));
   const chart=n?barChart({vals:closed.map(r=>Math.max(0,r.rest)),col:'var(--ok)',tips,
     labels:closed.map((r,i)=>({i,t:r.p.m.toLocaleDateString('de-DE',{month:'narrow'})}))}):'';
   return `<div class="sec"><div class="sh">Übrig am Monatsende</div>
+    <div class="note">${esc(scope)} · Alle Buchungsarten unabhängig vom Ausgabenfilter</div>
+    ${uncertain?'<div class="note">Schätzung: Bei fehlender Historie gilt der Basisbetrag. Auch Überträge und die Zusammenfassung können dadurch geschätzt sein.</div>':''}
     <div class="insl">${n?'Im Budget geblieben: '+good+' von '+n+(n===1?' Monat':' Monaten'):'Noch kein abgeschlossener Finanzmonat'}</div>
     <div class="chartbox">${chart}
-    ${n?`<div class="note">Positive Monatsreste vor Abschluss: ${eur(sum)} · Zum Abschluss umgebucht: ${eur(moved)}. Überträge können in mehreren Monaten enthalten sein.</div>`:''}
+    ${n?`<div class="note">Positive Monatsreste vor Abschluss${uncertain?' (geschätzt)':''}: ${eur(sum)} · Zum Abschluss umgebucht: ${eur(moved)}. Überträge können in mehreren Monaten enthalten sein.</div>`:''}
     ${live?`<div class="note">Laufender Monat · ${label(live)} wird noch nicht mitgezählt.</div>`:''}</div></div>`;
 }
 function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[repB]):viewCatYear(drill);if(!ovInnerF&&(repV=='Monat'||repV=='Verlauf')){ovZ=repV=='Verlauf'?'12 Monate':'Monat';repV='Ueb'}if(repV=='Ueb')return viewOv();const p=period(off),bs0=repB=='Alle'?TOT.filter(b=>!isStock(b)):[repB],bs=repB=='Alle'&&repK=='Wiederkehrend'?ALL:bs0,col=repB=='Alle'?'var(--blue)':COL[repB],kf=repK,kseg=`<div class="seg kseg" id="repK">${[['Alle','Alle'],['Einmalig','Einmalig'],['Wiederkehrend','Wiederkehrend']].map(([v,l])=>`<button class="${repK==v?'on':''}" data-f="${v}">${l}</button>`).join('')}</div>`;
@@ -785,16 +794,16 @@ function viewRep(){if(drill)return drill.k=='year'?viewYear(repB=='Alle'?BN:[rep
     const closed=rows.filter(r=>r.ended),good=closed.filter(r=>r.rest>=0).length;
     const past=tots.filter(ended),avg=past.length?past.reduce((a,b)=>a+b,0)/past.length:0;
     const limits=ms.map(o=>kindLim(bs,o,kf,1)?.v||0);
-    const stableLimit=limits.every(v=>v===lim)&&!Array.from(memo.values()).some(v=>Math.abs(v)>=.005);
+    const stableLimit=limits.every(v=>v===lim)&&!Array.from(memo.values()).some(v=>v.estimated||Math.abs(v.delta)>=.005);
     /* v667: Kategorie getippt -> Chart zeigt nur deren Monatsverlauf (Liste = Filter) */
     const vlCat=(()=>{const c=(S.devSel||{}).c;if(!c)return null;const pts=ms.map(o=>{const pp=period(o);return RX().filter(e=>inP(e,pp)&&!isPlan(e)&&!isCorrE(e)&&e.type=='out'&&e.c==c&&bs.includes(e.b)&&kOk(e,kf)).reduce((a,e)=>a+e.a,0)});
       if(!pts.some(x=>x>0))return null;const pr=pts.filter(ended),avg=pr.length?pr.reduce((a,x)=>a+x,0)/pr.length:0,cur=pr[pr.length-1]||0,d=avg>0?Math.round((cur/avg-1)*100):null,bb=[...new Set(bs.filter(b=>RX().some(e=>e.c==c&&e.b==b&&e.type=='out')))];
       return{c,pts,avg,col:bb.length==1?COL[bb[0]]:'var(--blue)',ins:esc(c)+': Ø '+eur0(avg)+', letzter Monat '+eur0(cur)+(d==null||Math.abs(d)<3?'':' ('+(d>0?'+':'−')+Math.abs(d)+' % zum Schnitt)')}})();
     const insl=t=>t?`<div class="insl">${t}</div>`:'',lastM=past[past.length-1]||0,dA=avg>0&&lastM>0?Math.round((lastM/avg-1)*100):null,ins12=dA==null?'':'Letzter Monat '+eur0(lastM)+(Math.abs(dA)<3?', genau im Schnitt':', '+Math.abs(dA)+' % '+(dA<0?'unter':'über')+' deinem Schnitt')+' von '+eur0(avg);
-    return head+kseg+statH(eur0(avg),'im Schnitt pro Monat',!closed.length?`<span>Geplant <b>${eur0(lim)}</b></span><span>Letzter Monat <b>${eur0(lastM)}</b></span>`:`<span>Im Budget <b>${good} von ${closed.length}</b></span><span>Ø übrig <b>${eur0(closed.reduce((a,r)=>a+Math.max(0,r.rest),0)/closed.length)}</b></span>`)+`<button class="lh-sub" id="toYear2">${I('gauge',16)} Jahressaldo ${period(off).m.getFullYear()}<span aria-hidden="true">›</span></button>
+    return head+kseg+statH(eur0(avg),'im Schnitt pro Monat',!closed.length?`<span>Geplant <b>${eur0(lim)}</b></span><span>Letzter Monat <b>${eur0(lastM)}</b></span>`:`<span>Im Budget${closed.some(r=>r.estimated)?' (geschätzt)':''} <b>${good} von ${closed.length}</b></span><span>Ø übrig${closed.some(r=>r.estimated)?' (geschätzt)':''} <b>${eur0(closed.reduce((a,r)=>a+Math.max(0,r.rest),0)/closed.length)}</b></span>`)+`<button class="lh-sub" id="toYear2">${I('gauge',16)} Jahressaldo ${period(off).m.getFullYear()}<span aria-hidden="true">›</span></button>
     <div class="sec" id="vlChart"><div class="sh">Ausgaben, 12 Monate</div>${vlCat?vlCat.ins?insl(vlCat.ins):'':insl(ins12)}${vlCat?`<div class="devf"><button class="chip on" data-cfx aria-label="Filter entfernen">${esc(vlCat.c)} ✕</button><button class="chip" data-cfl>Buchungen ansehen ›</button></div>`:''}<div class="chartbox">${vlCat?lineChart({n:N,labels:lab,tipLab:mlab,series:[{pts:vlCat.pts,col:vlCat.col,dot:true,area:true,name:vlCat.c}],refs:vlCat.avg?[{v:vlCat.avg,col:'var(--muted)',label:'Ø '+eur0(vlCat.avg)}]:[]}):lineChart({n:N,labels:lab,tipLab:mlab,series:bs.length>1?[...ser,{pts:tots,col:'var(--fg)',w:1.6,dash:'2 3',name:'Zusammen'}]:ser,refs:lim&&stableLimit?[{v:lim,col:'var(--bad)',label:KL.label}]:[]})}
      ${vlCat?`<div class="legend"><span><i style="background:${vlCat.col}"></i>${esc(vlCat.c)}</span><span><i style="background:var(--muted)"></i>Ø ohne laufenden Monat</span></div>`:bs.length>1?`<div class="legend">${bs.map(b=>`<span><i style="background:${HEX[b]}"></i>${esc(b)}</span>`).join('')}<span><i style="background:var(--fg)"></i>Zusammen</span></div>`:''}</div></div>
-    ${rows.length?monthEndCard(rows):''}
+    ${rows.length?monthEndCard(rows,repB==='Alle'?'Alle Budgets':repB):''}
     ${repB=='Alle'?quoteSec(ms,lab,mlab,insl):''}<div class="sec"><div class="sh">Kategorien im Trend</div>${catTrend(bs)}</div><div class="sec"><div class="sh">Entwicklung</div>${(()=>{try{return devHtml()}catch(e){return ''}})()}</div>`}
   return head+catTrend(bs)}
 const fd=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:new Date(t).getFullYear()!=now.getFullYear()?'numeric':undefined});
