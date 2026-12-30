@@ -4,11 +4,17 @@ const debtRe=m=>{try{return new RegExp(m||'^$','i')}catch(e){return new RegExp(S
 function debtRec(d){const R=S.rec||[];let r=d.rid&&R.find(x=>x.id==d.rid);if(!r&&d.match){const re=debtRe(d.match);r=R.find(x=>x.type!='in'&&!x.abo&&re.test(x.n||''))}return r||null}
 const debtRate=d=>{const r=debtRec(d);return r&&!r.paused?r.a:(d.rate||0)};
 function debtInfo(d){d=Object.assign({},d,{rate:debtRate(d)});const st=new Date(d.start+'T00:00').getTime(),re=debtRe(d.match);
-  const rc=debtRec(d),nmL=[d.n,rc&&rc.n].filter(Boolean).map(x=>String(x).trim().toLowerCase()),nmEq=n=>!!n&&nmL.includes(String(n).trim().toLowerCase()),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-62*864e5&&(re.test(e.n||'')||re.test(e.c||'')||nmEq(e.n))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
-  const rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
-  const off0=paid>0?first:0,last=new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
+  const rc=debtRec(d),pays=S.exp.filter(e=>e.type=='out'&&!isPlan(e)&&!isCorrE(e)&&((rc&&e.rid==rc.id)||(e.t>=st-5*864e5&&(re.test(e.n||'')||re.test(e.c||''))))),paid=pays.reduce((s,e)=>s+e.a,0)+(d.paidBefore||0);
+  let rest=Math.max((d.total||0)-paid,0),n=d.rate?Math.ceil(rest/d.rate):0,paidX=paid;
+  /* v821: Mit Zinssatz und Stand laut Kreditgeber (anchor) echte Restschuld: je Rate Zins abziehen, Rest = Tilgung. Nur Raten nach dem Stand-Tag zählen. */
+  const AP=+d.apr>0&&d.anchor&&d.anchor.rest>=0&&d.anchor.d,at=AP?new Date(d.anchor.d+'T00:00').getTime():0;
+  const sim=t=>{let b=d.anchor.rest,tl=at;pays.filter(e=>e.t>=at+864e5&&e.t<=t).sort((x,y)=>x.t-y.t).forEach(e=>{b=Math.max(b*(1+d.apr/36500*(e.t-tl)/864e5)-e.a,0);tl=e.t});return b};
+  const restAt=AP?t=>t<at?Math.max((d.total||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0):sim(t):t=>Math.max((d.total||0)-(d.paidBefore||0)-pays.filter(e=>e.t<=t).reduce((q,e)=>q+e.a,0),0);
+  if(AP){rest=sim(9e15);paidX=Math.max((d.total||0)-rest,0);const i=d.apr/1200;n=rest<=0.005?0:!d.rate?0:d.rate>rest*i?Math.ceil(Math.log(d.rate/(d.rate-rest*i))/Math.log(1+i)):999}
+  const sd=new Date(d.start+'T12:00'),first=Math.max(0,(now.getFullYear()-sd.getFullYear())*12+now.getMonth()-sd.getMonth()+(now.getDate()>sd.getDate()?1:0));
+  const off0=paid>0?first:0,pm=AP&&pays.some(e=>{const q=new Date(e.t);return q.getFullYear()==now.getFullYear()&&q.getMonth()==now.getMonth()}),last=AP?new Date(now.getFullYear(),now.getMonth()+(pm?1:0)+Math.max(n-1,0),Math.min(sd.getDate(),28)):new Date(sd.getFullYear(),sd.getMonth()+off0+Math.max(n-1,0),Math.min(sd.getDate(),28));
   const fut=S.exp.filter(e=>e.type=='out'&&isPlan(e)&&e.t>=st-5*864e5&&re.test(e.n||'')).sort((a,b)=>a.t-b.t)[0]||null;
-  return{paid,rest,n,last,fut,st,re:d.match||'',pct:d.total?paid/d.total:0,started:Date.now()>=st,days:Math.max(0,Math.ceil((last-now)/864e5)),pays}}
+  return{paid:paidX,rest,n,last,fut,st,restAt,re:d.match||'',pct:d.total?paidX/d.total:0,started:Date.now()>=st,days:Math.max(0,Math.ceil((last-now)/864e5)),pays}}
 function debtCard(d){const x=debtInfo(d);return `<button class="debt" data-set="debts"><div class="debt-h"><span class="dico">${I('target',18)}</span><div class="t"><b>${esc(d.n)}</b><div class="s">Kredit · ${d.rate?eur0(d.rate)+' pro Monat':'Rate offen'}</div></div><span class="chev">›</span></div>
   <div class="debt-big">${x.rest?`noch <b>${eur0(x.rest)}</b>`:'<b>Geschafft!</b>'}</div><div class="bar" style="height:10px"><i style="width:${(x.pct*100).toFixed(0)}%;background:var(--ok)"></i></div>
   <div class="debt-f"><span>${eur0(x.paid)} von ${eur0(d.total||0)} getilgt</span><span>${x.rest?`${x.n} Raten · frei im ${x.last.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}`:''}</span></div>
@@ -106,7 +112,7 @@ function tipsList0(){const P=period(0),soll=Math.min((P.idx||P.len)/P.len,1),pct
   newSubs().forEach(x=>t.push({sev:'info',act:'sub',sk:x.k,ttl:`Sieht nach Abo aus: ${x.e.n}`,txt:`${x.n}× ${eur(x.e.a)} im Monatsabstand von ${esc(x.e.b)}, aber nicht in den Fixkosten. Soll es dort rein, damit du Kosten und Kündigungsfrist im Blick hast?`}));
   const ovn=(S.ovrLog||[]).filter(x=>inP({t:x.t},P)).length;if(ovn)t.push({sev:ovn>1?'warn':'info',ttl:`Notfallbremse ${ovn}× gelöst`,txt:'Schau im Kalender nach, was die Gründe waren. Gibt es ein Muster, plane es nächsten Monat ein.'});
   const ord={bad:0,warn:1,info:2,ok:3};return t.sort((a,b)=>ord[a.sev]-ord[b.sev])}
-const APP_VER='821 (30.12.)';
+const APP_VER='822 (30.12.)';
 const REL='1.96',REL_B=809;function relVer(){const p=parseInt(APP_VER)-REL_B;return REL+(p>0?'.'+p:'')}
 function verText(){return relVer()+' · Build '+APP_VER}
 /* ---------- Folgefragen unter Antworten ---------- */
