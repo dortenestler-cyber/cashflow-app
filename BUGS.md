@@ -64,3 +64,6 @@
 - CF-02: Pro Tag in Penny/Push und Detail-/Einkaufsansichten ohne geplante Beträge. Einheitliche planbezogene Quelle `budgetDaily` aus `todayFree`; Ist-Rest bleibt getrennt.
 - CF-04: Negative/ungültige Kreditwerte speicherbar. Validierung der Kreditmaske, optionaler 0%-Anker unterstützt.
 - CF-05: Restschuld 0,40 € im Vermögen ausgelassen. Cent-Schwelle statt 0,50 €; Regressionstest.
+
+## v825 · Monatsreste im Rückblick
+- Die Auswertung zog Abschlussumbuchungen als Verbrauch ab und legte allen Monaten dasselbe Budget zugrunde. Sie ermittelt jetzt je Finanzmonat den Stand vor der Verteilung, zeigt gebuchte Abschlussbeträge getrennt und zählt nur beendete Zeiträume. Regression in `tools/plausi.js` mit Jahreswechsel, geänderten Zuteilungen, Übertrag und Teilabschluss.
