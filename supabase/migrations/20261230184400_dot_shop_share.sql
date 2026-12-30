@@ -34,6 +34,7 @@ create table public.dot_shop_commands (
   op text not null check(op in ('set_done','set_quantity','remove')),
   done boolean,
   quantity integer,
+  queue_no bigint generated always as identity,
   created_at timestamptz not null default now(),
   status text not null default 'pending' check(status in ('pending','applied','missing')),
   completed_at timestamptz,
@@ -51,7 +52,7 @@ create table public.dot_shop_token (
   primary key(user_id,grant_id),
   foreign key(user_id,grant_id) references public.dot_shop_share(user_id,grant_id) on delete cascade
 );
-create index dot_shop_commands_pending on public.dot_shop_commands(user_id,grant_id,created_at,id) where status='pending';
+create index dot_shop_commands_pending on public.dot_shop_commands(user_id,grant_id,queue_no) where status='pending';
 alter table public.dot_shop_share enable row level security;
 alter table public.dot_shop_commands enable row level security;
 alter table public.dot_shop_token enable row level security;
@@ -66,7 +67,8 @@ create policy dot_shop_token_own_insert on public.dot_shop_token for insert to a
 create policy dot_shop_token_own_delete on public.dot_shop_token for delete to authenticated using ((select auth.uid())=user_id);
 -- Nur die Edge Function shop-assistant (service_role) darf: Token prüfen, Liste lesen, Befehle anlegen. Der Assistent selbst bekommt nie diesen Schlüssel.
 grant select on public.dot_shop_share to service_role;
-grant select, insert on public.dot_shop_commands to service_role;
+revoke insert on public.dot_shop_commands from service_role;
+grant select on public.dot_shop_commands to service_role;
 grant select on public.dot_shop_token to service_role;
 grant update(last_used_at) on public.dot_shop_token to service_role;
 create policy dot_shop_share_own_select on public.dot_shop_share for select to authenticated using ((select auth.uid())=user_id);
@@ -120,4 +122,39 @@ begin
 end $$;
 revoke all on function public.dot_shop_enable(jsonb,bigint,text), public.dot_shop_publish(uuid,jsonb,bigint,jsonb), public.dot_shop_rotate_token(uuid,text) from public, anon;
 grant execute on function public.dot_shop_enable(jsonb,bigint,text), public.dot_shop_publish(uuid,jsonb,bigint,jsonb), public.dot_shop_rotate_token(uuid,text) to authenticated;
+-- Only the Edge Function can enqueue. Serialize writers on the same grant.
+create function public.dot_shop_enqueue(p_hash text, p_grant uuid, p_command jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid;
+  item text := p_command->>'item_id';
+  action_name text := p_command->>'op';
+  checked_value boolean := (p_command->>'done')::boolean;
+  amount integer := (p_command->>'quantity')::integer;
+  previous public.dot_shop_commands%rowtype;
+  new_id uuid;
+begin
+  select user_id into u from public.dot_shop_token
+    where grant_id=p_grant and token_hash=p_hash for update;
+  if not found then return '{"error":"inactive"}'::jsonb; end if;
+
+  -- Only the latest pending value of this field can be a duplicate.
+  select * into previous from public.dot_shop_commands
+    where user_id=u and grant_id=p_grant and status='pending'
+      and item_id=item and op=action_name
+    order by queue_no desc limit 1;
+  if found and previous.done is not distinct from checked_value
+      and previous.quantity is not distinct from amount then
+    return jsonb_build_object('id',previous.id,'doppelt',true);
+  end if;
+  if (select count(*) from public.dot_shop_commands
+      where user_id=u and grant_id=p_grant and status='pending') >= 50 then
+    return '{"error":"full"}'::jsonb;
+  end if;
+  insert into public.dot_shop_commands(user_id,grant_id,item_id,op,done,quantity)
+    values(u,p_grant,item,action_name,checked_value,amount) returning id into new_id;
+  return jsonb_build_object('id',new_id);
+end $$;
+revoke all on function public.dot_shop_enqueue(text,uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.dot_shop_enqueue(text,uuid,jsonb) to service_role;
 commit;

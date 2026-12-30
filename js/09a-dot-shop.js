@@ -13,9 +13,21 @@ function dotShopApply(items,commands,receipts,grant){
   }return{changed,receipts:out};
 }
 async function dotShopNewToken(){const b=crypto.getRandomValues(new Uint8Array(32)),tok=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok));return{tok,hash:[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
-function dotShopShowToken(tok){const R=$('sheetRoot');R.innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Zugangsschlüssel"><div class="sheet-h"><span style="width:70px"></span><b>Zugangsschlüssel</b><button id="dtDone" style="font-weight:600">Fertig</button></div><div class="sheet-b"><div class="note" style="padding:0 0 10px">Nur jetzt sichtbar. Trag ihn im Assistenten ein (Bearer-Schlüssel der Aktion). Er gilt nur für die freigegebene Liste. Verloren? Dann „Neuen Schlüssel erzeugen“.</div><div class="cell plain"><div class="t"><div class="s" id="dtTok" style="word-break:break-all;font-family:ui-monospace,monospace;user-select:all">${tok}</div></div></div><button class="btn soft" id="dtCopy">Kopieren</button></div></div>`;const close=()=>{R.innerHTML='';render()};$('scrim').onclick=$('dtDone').onclick=close;$('dtCopy').onclick=()=>{try{navigator.clipboard.writeText(tok).then(()=>{$('dtCopy').textContent='Kopiert'})}catch(e){}}}
-async function dotShopRotate(){if(window.SHOPM||!syOn()||DOTSHOP.busy||!DOTSHOP.grant||!navigator.onLine)return;if(!confirm('Neuen Zugangsschlüssel erzeugen? Der alte Schlüssel funktioniert danach nicht mehr.'))return;const owner=SY.uid;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');let tok=null;
-  try{const t=await dotShopNewToken(),ok=await dotShopRequest('rpc/dot_shop_rotate_token',{method:'POST',body:JSON.stringify({p_grant:DOTSHOP.grant,p_token_hash:t.hash})});if(owner===SY.uid&&ok)tok=t.tok;else throw new Error('Schlüssel nicht erneuert.')}catch(e){dotShopStatus('Schlüssel nicht erneuert · bitte erneut versuchen.')}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status)}if(tok)dotShopShowToken(tok)}
+// Leaving the view invalidates outstanding dialogs, even after returning.
+let dotShopViewId=0;
+function dotShopLeave(){
+  dotShopViewId++;
+  if($('dtTok'))$('sheetRoot').replaceChildren();
+}
+function dotShopActive(view){
+  return view===dotShopViewId && setView==='shop' && !curB && !window.SHOPM &&
+    !$('lockRoot').innerHTML && !document.hidden && syOn();
+}
+function dotShopShowToken(tok,view){
+  if(!dotShopActive(view)||$('sheetRoot').innerHTML)return;
+  const R=$('sheetRoot');R.innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Zugangsschlüssel"><div class="sheet-h"><span style="width:70px"></span><b>Zugangsschlüssel</b><button id="dtDone" style="font-weight:600">Fertig</button></div><div class="sheet-b"><div class="note" style="padding:0 0 10px">Nur jetzt sichtbar. Trag ihn im Assistenten ein (Bearer-Schlüssel der Aktion). Er gilt nur für die freigegebene Liste. Verloren? Dann „Neuen Schlüssel erzeugen“.</div><div class="cell plain"><div class="t"><div class="s" id="dtTok" style="word-break:break-all;font-family:ui-monospace,monospace;user-select:all">${tok}</div></div></div><button class="btn soft" id="dtCopy">Kopieren</button></div></div>`;const close=()=>{R.innerHTML='';render()};$('scrim').onclick=$('dtDone').onclick=close;$('dtCopy').onclick=()=>{try{navigator.clipboard.writeText(tok).then(()=>{$('dtCopy').textContent='Kopiert'})}catch(e){}}}
+async function dotShopRotate(){const view=dotShopViewId;if(!dotShopActive(view)||DOTSHOP.busy||!DOTSHOP.grant||!navigator.onLine)return;if(!confirm('Neuen Zugangsschlüssel erzeugen? Der alte Schlüssel funktioniert danach nicht mehr.'))return;const owner=SY.uid;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');let tok=null;
+  try{const t=await dotShopNewToken();if(owner!==SY.uid||!dotShopActive(view))return;const ok=await dotShopRequest('rpc/dot_shop_rotate_token',{method:'POST',body:JSON.stringify({p_grant:DOTSHOP.grant,p_token_hash:t.hash})});if(owner===SY.uid&&ok)tok=t.tok;else throw new Error('Schlüssel nicht erneuert.')}catch(e){dotShopStatus('Schlüssel nicht erneuert · bitte erneut versuchen.')}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status)}if(tok)dotShopShowToken(tok,view)}
 async function dotShopRequest(path,opt){const r=await syFetch('/rest/v1/'+path,opt);if(!r.ok)throw new Error('Listenfreigabe nicht erreichbar ('+r.status+').');if(r.status===204)return null;return r.json()}
 const dotShopFilter=()=>'?user_id=eq.'+encodeURIComponent(SY.uid);
 async function dotShopRead(){const rows=await dotShopRequest('dot_shop_share'+dotShopFilter()+'&select=grant_id,updated_at,source_rev,items');return Array.isArray(rows)?rows[0]||null:null}
@@ -34,7 +46,7 @@ async function dotShopTick(force=false){
     if(await dotShopSynced()===false){dotShopStatus('Freigegeben · wartet auf verschlüsselten Sync');return}if(owner!==SY.uid)return;
     // Never apply instructions from a previous grant after revocation/re-enabling.
     const nowState=await dotShopRead();if(nowState?.grant_id!==state.grant_id){DOTSHOP.grant=nowState?.grant_id||null;dotShopStatus('Freigabe geändert · wird abgeglichen');return}
-    const cmds=await dotShopRequest('dot_shop_commands'+dotShopFilter()+'&grant_id=eq.'+encodeURIComponent(state.grant_id)+'&status=eq.pending&select=id,grant_id,item_id,op,done,quantity&order=created_at.asc,id.asc&limit=100');
+    const cmds=await dotShopRequest('dot_shop_commands'+dotShopFilter()+'&grant_id=eq.'+encodeURIComponent(state.grant_id)+'&status=eq.pending&select=id,grant_id,item_id,op,done,quantity&order=queue_no.asc&limit=100');
     if(dotShopEditBusy()){dotShopStatus('Freigegeben · Abgleich nach der Eingabe');return}
     const sh=shopS(),rs=sh.dotReceipts||{},a=dotShopApply(sh.items,cmds||[],rs,state.grant_id);if(a.receipts.length){sh.dotReceipts=rs;save();saveNow();DOTSHOP.redraw=DOTSHOP.redraw||a.changed;dotShopRender();if(!await dotShopSynced()){dotShopStatus('Änderungen gespeichert · Übertragung ausstehend');return}}
     if(owner!==SY.uid)return;const items=dotShopSnapshot();if(a.receipts.length||JSON.stringify(items)!==JSON.stringify(nowState.items)||Number(nowState.source_rev)!==Number(SY.rev)||Date.now()-DOTSHOP.last>60000){const ok=await dotShopRequest('rpc/dot_shop_publish',{method:'POST',body:JSON.stringify({p_grant:state.grant_id,p_items:items,p_source_rev:SY.rev,p_receipts:a.receipts})});if(!ok){dotShopStatus('Abgleich ausstehend · neuere Änderungen vorhanden');return}DOTSHOP.last=Date.now();}
@@ -42,14 +54,14 @@ async function dotShopTick(force=false){
   }catch(e){if(owner===SY.uid){DOTSHOP.known=false;DOTSHOP.next=Date.now()+30000;dotShopStatus('Freigabe nicht erreichbar · keine neue Liste übertragen')}}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status)}
 }
 async function dotShopToggle(){
-  if(window.SHOPM||!syOn()||DOTSHOP.busy||!DOTSHOP.known||!navigator.onLine)return;const owner=SY.uid;let newTok=null;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');
-  try{const state=await dotShopRead();if(owner!==SY.uid)return;
+  const view=dotShopViewId;if(!dotShopActive(view)||DOTSHOP.busy||!DOTSHOP.known||!navigator.onLine)return;const owner=SY.uid;let newTok=null;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');
+  try{const state=await dotShopRead();if(owner!==SY.uid||!dotShopActive(view))return;
     if(state){if(!confirm('Freigabe beenden? Die getrennte Kopie und alle offenen Änderungen vom Sprachassistenten werden auf dem Server gelöscht. Deine Einkaufsliste bleibt erhalten.'))return;
       await dotShopRequest('dot_shop_share'+dotShopFilter()+'&grant_id=eq.'+encodeURIComponent(state.grant_id),{method:'DELETE'});if(await dotShopRead())throw new Error('Widerruf nicht bestätigt.');DOTSHOP.grant=null;DOTSHOP.known=true;dotShopStatus('Aus · Freigabe beendet');
     }else{if(!confirm('Einkaufsliste für den Sprachassistenten freigeben? Nur Artikelname, Menge und Abhakstatus werden als separate, für den Sprachassistenten lesbare Kopie bereitgestellt. Keine Preise, Konten, Buchungen oder Schlüssel. Du bekommst einen eigenen Zugangsschlüssel nur für diese Liste. Die Kopie ist nicht Ende-zu-Ende-verschlüsselt; du kannst sie jederzeit löschen.'))return;
       if(!await dotShopSynced())throw new Error('Bitte zuerst die verschlüsselte Synchronisierung abschließen.');if(owner!==SY.uid)return;
-      const nt=await dotShopNewToken();await dotShopRequest('rpc/dot_shop_enable',{method:'POST',body:JSON.stringify({p_items:dotShopSnapshot(),p_source_rev:SY.rev,p_token_hash:nt.hash})});newTok=nt.tok;const enabled=await dotShopRead();if(!enabled)throw new Error('Freigabe nicht bestätigt.');DOTSHOP.grant=enabled.grant_id;DOTSHOP.known=true;DOTSHOP.last=Date.parse(enabled.updated_at)||Date.now();dotShopStatus('Freigegeben · Der Sprachassistent kann die Liste lesen');}
-  }catch(e){DOTSHOP.known=false;dotShopStatus('Aktion nicht bestätigt · bitte erneut prüfen.')}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status);DOTSHOP.next=0;setTimeout(()=>dotShopTick(true),0);if(newTok)dotShopShowToken(newTok)}
+      const nt=await dotShopNewToken();if(owner!==SY.uid||!dotShopActive(view))return;await dotShopRequest('rpc/dot_shop_enable',{method:'POST',body:JSON.stringify({p_items:dotShopSnapshot(),p_source_rev:SY.rev,p_token_hash:nt.hash})});newTok=nt.tok;const enabled=await dotShopRead();if(!enabled)throw new Error('Freigabe nicht bestätigt.');DOTSHOP.grant=enabled.grant_id;DOTSHOP.known=true;DOTSHOP.last=Date.parse(enabled.updated_at)||Date.now();dotShopStatus('Freigegeben · Der Sprachassistent kann die Liste lesen');}
+  }catch(e){DOTSHOP.known=false;dotShopStatus('Aktion nicht bestätigt · bitte erneut prüfen.')}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status);DOTSHOP.next=0;setTimeout(()=>dotShopTick(true),0);if(newTok&&owner===SY.uid)dotShopShowToken(newTok,view)}
 }
 function dotShopBind(){const b=$('dotShopToggle');if(b)b.onclick=dotShopToggle;const r=$('dotShopRotate');if(r)r.onclick=dotShopRotate;if(syOn()&&!DOTSHOP.known)setTimeout(()=>dotShopTick(),0)}
-function dotShopStart(){setTimeout(()=>dotShopTick(),5000);setInterval(()=>{if(document.visibilityState==='visible'){dotShopTick();dotShopRender()}},8000);onShow(()=>dotShopTick(true));window.addEventListener('online',()=>dotShopTick(true));}
+function dotShopStart(){onHide(dotShopLeave);window.addEventListener("pagehide",dotShopLeave);setTimeout(()=>dotShopTick(),5000);setInterval(()=>{if(document.visibilityState==='visible'){dotShopTick();dotShopRender()}},8000);onShow(()=>dotShopTick(true));window.addEventListener('online',()=>dotShopTick(true));}
