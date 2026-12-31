@@ -1,6 +1,6 @@
 # Einkaufsliste für einen externen Assistenten (z. B. ChatGPT)
 
-Optional und aus, bis du es in der App einschaltest (Einkaufszettel › „Mit Sprachassistent einkaufen“).
+Optional und aus, bis du es in der App einschaltest (Einstellungen › Assistent & Mitteilungen › Einkaufszettel – Sprachassistent).
 
 ## Was der Assistent sieht und darf
 - Sieht nur: Artikel-ID, Name, Menge, Abhakstatus. Keine Preise, Konten, Buchungen, Schlüssel. Diese Kopie ist **nicht Ende-zu-Ende-verschlüsselt**, die App-Daten bleiben es.
@@ -11,7 +11,7 @@ Optional und aus, bis du es in der App einschaltest (Einkaufszettel › „Mit S
 ## Einrichtung (einmalig, durch den Nutzer)
 1. Migration `supabase/migrations/20261230184400_dot_shop_share.sql` im Supabase-SQL-Editor ausführen (neue Tabellen, ändert nichts Bestehendes, legt keine Freigabe an).
 2. Funktion deployen: `supabase functions deploy shop-assistant --no-verify-jwt`.
-3. App aktualisieren, Einkaufszettel › Freigabe einschalten, Schlüssel kopieren.
+3. App aktualisieren, Einstellungen › Assistent & Mitteilungen › Einkaufszettel – Sprachassistent › Freigabe einschalten, Schlüssel kopieren.
 4. Beim Assistenten eine Aktion mit unten stehender Beschreibung anlegen, Authentifizierung „API-Schlüssel / Bearer“ mit dem Schlüssel. `<PROJEKT-URL>` durch die eigene Supabase-URL ersetzen.
 
 ## Verhalten für den Assistenten

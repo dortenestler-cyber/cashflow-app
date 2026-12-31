@@ -139,6 +139,7 @@ try {
       tab = 'more';
       setView = 'shop';
       render();
+      setView='shopShare';render();
       await dotShopTick(true);
     },
     { actor, h: await sha256Hex(fixture) },
@@ -174,6 +175,7 @@ try {
   assert.equal(await countShares(), 1);
   assert.equal(await p.evaluate(() => SY.rev > 1 && SY.h === syHash()), true);
   console.log('Activation OK: busy sync, persistent hint, explicit retry, confirmed native revision');
+  await p.evaluate(()=>{setView='shop';render()});
   // GET / POST go through the real Edge entry point.
   const invoke = async (body,id) => {
     const r = await edge(
