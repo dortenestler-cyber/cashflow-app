@@ -661,7 +661,7 @@ function openVaultNew(){const draw=(err)=>{$('sheetRoot').innerHTML=`<div class=
    refreshA();for(const k in ZM)delete ZM[k];save();$('sheetRoot').innerHTML='';render();tell(n+' liegt jetzt im Vermögen.');if(!isNaN(sr)&&sr>0){const pa=pufAcc();setTimeout(()=>openRec(-1,{type:'tr',b:pa?pa.n:ALL[0],to:n,c:'',a:Math.round(sr*100)/100,n:'Sparrate '+n,every:1}),300)}}};draw()}
 const zProg=n=>{const r=rateNow(n),v=rawBal(n,Date.now());return r&&v>0?v*(Math.pow(1+r/36500,365)-1):0};
 function vaultRows(V,Vv){return `<div class="group" style="margin-top:10px">${V.map(n=>{const a=acc(n),r=rateNow(n);return `<div class="cell"><button class="cell" data-vkb="${esc(n)}" style="padding:0;flex:1;min-width:0;min-height:0"><div class="ico" style="background:color-mix(in srgb,${a.col||'#1F9D6B'} 16%,transparent);color:${a.col||'#1F9D6B'}">${I('lock')}</div><div class="t"><div>${esc(n)}</div><div class="s">${r?String(r).replace('.',',')+' % · Zinsen bisher '+Vv(eur(zinsAt(n,Date.now())))+(zProg(n)>0?' · ca. '+Vv(eur0(zProg(n)))+' in 12 Mon.':''):'ohne Zinsen'}</div></div><div class="v">${Vv(eur(calc(n).rest))}</div></button><button class="link" data-vabg="${esc(n)}" style="margin-left:8px">Abgleichen</button></div>`}).join('')}</div>`}
-const vaultCash=()=>vaultAccs().filter(n=>!depot().some(h=>h.to==n));
+const vaultCash=()=>vaultAccs().filter(n=>!depot().some(h=>h.to==n)&&!(acc(n)&&acc(n).avd));
 function balAt(n,t){const a=acc(n);if(a.baseD&&t<a.baseD)return 0;return rawBal(n,t)+zinsAt(n,t)}
 let vRange='ytd';
 function vaultSeries(){const V=vaultCash(),ZV=V.filter(n=>(acc(n).rates||[]).length||rateNow(n)),y0=rStart(vRange),days=Math.max(1,Math.ceil((Date.now()-y0)/864e5)),out=[];
