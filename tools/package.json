@@ -2,9 +2,10 @@
   "name": "cashflow-test-tools",
   "private": true,
   "scripts": {
-    "test": "node plausi.js"
+    "test": "node plausi.js && node dot-shop-browser-test.cjs && node dot-shop-db-test.mjs && node dot-shop-handler-test.mjs && node dot-shop-queue-test.mjs && node dot-shop-view-test.cjs && node dot-shop-flow-test.mjs && node dot-shop-list-test.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "playwright": "1.62.1"
   }
 }

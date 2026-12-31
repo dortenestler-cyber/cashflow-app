@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://yyltagrgzrjteltnkolw.supabase.co/functions/v1/shop-assistant; form-action 'none'; base-uri 'none'; object-src 'none'"
+  />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Einkaufsliste · CashFlow</title>
+  <link rel="stylesheet" href="liste.css?v=827" />
+  <script defer src="liste.js?v=827"></script>
+  <main>
+    <header><b>CashFlow · Listenfreigabe</b><button id="logout" hidden>Abmelden</button></header>
+    <h1>Einkaufsliste</h1>
+    <section id="login">
+      <label for="access">Zugangsschlüssel der Liste</label>
+      <p>
+        Gib nur den separaten Listenschlüssel aus CashFlow ein. Teile ihn nie im Chat und speichere
+        ihn nicht im Browser.
+      </p>
+      <input
+        id="access"
+        disabled
+        type="password"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        maxlength="64"
+      />
+      <button class="primary" id="open" disabled>Liste öffnen</button>
+      <p>Die Sitzung endet beim Abmelden, Neuladen oder Verlassen der Seite.</p>
+    </section>
+    <p role="status" id="message">Bitte im eigenen Tab über die offizielle Listenadresse öffnen.</p>
+    <section id="shop" hidden>
+      <div class="line">
+        <strong id="count"></strong><button id="refresh">Aktualisieren</button>
+      </div>
+      <p id="stamp"></p>
+      <div id="pending"></div>
+      <div id="items"></div>
+      <p>
+        Die Liste zeigt den letzten Stand der App. Tippe auf Aktualisieren, um offene Änderungen und
+        die letzte Bestätigung zu prüfen.
+      </p>
+    </section>
+  </main>
+</html>

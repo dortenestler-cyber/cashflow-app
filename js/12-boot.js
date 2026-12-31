@@ -42,9 +42,9 @@ const pinActive=()=>!!pinGet()||(!!S.pin&&S.pin!=='set');
 (async()=>{if(S.pin&&S.pin!=='set'&&!pinGet()){await pinSet(S.pin)}})();
 const IOSDEV=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 window.SHOPM=false;
-function shopModeOn(){if(S.shopNoPin===false)return;window.SHOPM=true;document.body.classList.add('shopm');$('lockRoot').innerHTML='';try{tcHide()}catch(e){}prevTab='dash';tab='more';setView='shop';curB=null;asstOpen=false;document.body.classList.remove('asst-open','swback');render();renderAsst();scrollTo(0,0)}
+function shopModeOn(){if(S.shopNoPin===false)return;dotShopLeave();window.SHOPM=true;document.body.classList.add('shopm');$('lockRoot').innerHTML='';try{tcHide()}catch(e){}prevTab='dash';tab='more';setView='shop';curB=null;asstOpen=false;document.body.classList.remove('asst-open','swback');render();renderAsst();scrollTo(0,0)}
 function shopModeOff(){window.SHOPM=false;document.body.classList.remove('shopm');setView=null;tab='dash';if(/[?&]einkauf\b/.test(location.search))history.replaceState(history.state,'',location.pathname);render();scrollTo(0,0);lock()}
-function lock(){if(window.SHOPM||!pinActive())return;if($('lockRoot').innerHTML)return;try{tcHide()}catch(e){}let v='';const hasBio=!!bioGet()&&CANFILE&&!!window.PublicKeyCredential,tapMode=IOSDEV();
+function lock(){if(window.SHOPM||!pinActive())return;dotShopLeave();if($('lockRoot').innerHTML)return;try{tcHide()}catch(e){}let v='';const hasBio=!!bioGet()&&CANFILE&&!!window.PublicKeyCredential,tapMode=IOSDEV();
   /* iOS erlaubt Face ID in Web-Apps nur direkt nach einem Tipp – sonst schiebt es das Passkey-Fenster davor. Daher dort kein Auto-Start; ein Tipp irgendwo startet Face ID. Nie zwei Aufrufe gleichzeitig. */
   const tryBio=async(auto)=>{if(window.__bioRun||!hasBio||!$('lockRoot').innerHTML)return;window.__bioRun=true;try{if(await bioCheck()){window.__bioOkAt=Date.now();hidAt=0;$('lockRoot').innerHTML='';notifFlush();return}draw(bioName()+' hat nicht geklappt')}catch(e){if(!auto||e.name!='NotAllowedError'||Date.now()-t0>1500)draw(e.name=='NotAllowedError'&&auto?'':bioName()+' abgebrochen')}finally{window.__bioRun=false}};const t0=Date.now();
   /* Rechner (Maus/Trackpad): Windows-Anmeldung mit Penny-Avatar und PIN-Feld; iPhone/iPad: Penny statt Face-ID-Symbol, Ziffernfeld bleibt */
@@ -108,7 +108,7 @@ if(!S.gr2){Object.values(S.bg||{}).forEach(x=>{if(x&&typeof x.g=='number')x.g++}
 try{const mo=new MutationObserver(()=>fillify());mo.observe($('app'),{childList:true,subtree:true});mo.observe($('sheetRoot'),{childList:true,subtree:true})}catch(e){}
 applyRec();closeMonths();try{ruDepDue()}catch(e){}try{useSnap()}catch(e){}if(/[?&]einkauf\b/.test(location.search)&&S.shopNoPin!==false&&pinActive())shopModeOn();else{render();lock()}setTimeout(()=>pushPlan(false),3000);if(!S.onb)openOnb();
 try{const lv=localStorage.getItem('cfVer'),cv=APP_VER.split(' ')[0];if(lv&&lv!==cv)setTimeout(()=>toast('Aktualisiert auf Version '+relVer()),1200);localStorage.setItem('cfVer',cv)}catch(e){}
-if(syOn())sync();onShow(()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
+if(syOn())sync();dotShopStart();onShow(()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);window.addEventListener('online',()=>sync())
 let PNRT=null;function pnRest(){document.body.classList.remove('pn-rest');clearTimeout(PNRT);PNRT=setTimeout(()=>document.body.classList.add('pn-rest'),3500)}pnRest();new MutationObserver(()=>{if(document.body.dataset.pr)pnRest()}).observe(document.body,{attributes:true,attributeFilter:['data-pr']});
 (()=>{let y0=0;addEventListener('scroll',()=>{const y=scrollY||document.documentElement.scrollTop||0,d=y-y0;if(Math.abs(d)<6)return;document.body.classList.toggle('pn-hide',d>0&&y>40);y0=y},{passive:true})})();
 /* Belege: alte Fotos aus der Buchung nach IndexedDB umziehen, offene Uploads nachholen */setTimeout(()=>{docMigrate().catch(()=>{}).then(()=>docFlush())},3000);

@@ -197,7 +197,7 @@ function viewShop(){try{shopWeekly()}catch(e){}const sh=shopS(),ck=shopCheck(),o
   ${open.length?(()=>{const by={};open.forEach(x=>{const g=shopGrp(x);(by[g]=by[g]||[]).push(x)});return `<div class="note" style="padding:10px 4px 0">Noch zu kaufen · ${open.length}</div>`+SHOPG.filter(g=>by[g]).map(g=>{const su=by[g].reduce((s,x)=>s+(x.p||0)*(x.q||1),0);return `<div class="sec"><div class="sh"><span>${esc(g)} · ${by[g].length}</span><span>${su?'ca. '+eur(su):''}</span></div><div class="mmcard">${by[g].map(row).join('')}</div></div>`}).join('')})():''}
   
   ${done.length?`<div class="sec"><div class="sh">Im Wagen · ${done.length}</div><div class="mmcard">${done.map(row).join('')}</div></div>`:''}
-  ${SM?'':shopHistHtml()}
+  ${SM?'':shopHistHtml()+dotShopCard()}
   ${!sh.items.length?'<div class="mmcard"><div class="empty">Dein Zettel ist leer. Tipp oben einen Artikel ein, die App merkt sich Preise für das nächste Mal.</div></div>':''}
   ${SM?`<button class="btn soft" id="shopBack2">${I('lock',18)} Zu CashFlow</button>`:''}${sh.items.length&&!SM?`<button class="btn" id="shBook">${I('cart',18)} Einkauf buchen</button><button class="btn soft" id="shClear">Zettel leeren</button>`:''}
 `}
@@ -281,7 +281,7 @@ function openShopEdit(id){const sh=shopS(),x=sh.items.find(i=>i.id==id);if(!x)re
     if(!isNaN(pv)&&pv>0){if(pv!==x.p||renamed){x.p=pv;x.est=false;sh.prices[k]=pv;phAdd(k,pv);if(sh.unk)delete sh.unk[k];shopMatch()}}else if(renamed){const f=shopKnown(k);x.p=f?f.p:0;x.est=f?f.est:false;sh.unk=sh.unk||{};if(!f)sh.unk[k]={n:x.n,t:Date.now()}}else if($('seP').value.trim()===''){x.p=0;x.est=false}
     save();close();tell('Gespeichert.',0,'nod',1)};
   setTimeout(()=>{const i=$('seN');if(i&&!matchMedia('(pointer:coarse)').matches){i.focus();i.select()}},50)}
-function bindShop(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};const sh=shopS();Object.keys(sh.unk||{}).forEach(aiShopQueue);
+function bindShop(){const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};const sh=shopS();Object.keys(sh.unk||{}).forEach(aiShopQueue);dotShopBind();
   const shImp=v=>{const L=String(v).split(/\r?\n+/).map(x=>x.trim()).filter(x=>x&&!/^(apple ?pay|buchung)\b/i.test(x)).map(x=>clipWhen(x.replace(/\s*·\s*/g,' ')).s.replace(/^(einkaufsliste|einkaufszettel|einkauf)\s*:?\s*/i,'')).filter(Boolean);const a=shopVoice(L.join(', '));save();render();shopVoiceDone(a)};
   on('shClip',()=>{TIPFN.clipGo()});
   if($('shPT'))$('shPT').oninput=e=>{sh.paste=e.target.value};
