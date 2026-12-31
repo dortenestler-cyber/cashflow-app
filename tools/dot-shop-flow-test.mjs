@@ -97,6 +97,7 @@ try {
     serviceWorkers: 'block',
     viewport: { width: 390, height: 844 },
     isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
     hasTouch: true,
   });
   const p = await c.newPage();
@@ -131,18 +132,48 @@ try {
       syFetch = async (path, opt = {}) =>
         Response.json(await window.fakeRest(path, opt.method || 'GET', opt.body));
       dotShopNewToken = async () => ({ tok: 'Platzhalter', hash: h });
+      saveNow();
+      await sync();
+      clearTimeout(syTimer); // Keep the next sync under test control.
+      if (!SY.rev || SY.h !== syHash()) throw Error('Initial sync failed');
       tab = 'more';
       setView = 'shop';
       render();
-      saveNow();
       await dotShopTick(true);
     },
     { actor, h: await sha256Hex(fixture) },
   );
-  p.on('dialog', (d) => d.accept());
-  assert.equal((await sql('select count(*)::int as n from dot_shop_share'))[0].n, 0);
-  await p.locator('#dotShopToggle').click({ timeout: 30000 });
+  let confirmations = 0;
+  p.on('dialog', async d => { confirmations++; await d.accept(); });
+  const toggle = p.locator('#dotShopToggle');
+  const countShares = async () => (await sql('select count(*)::int as n from dot_shop_share'))[0].n;
+  // Rendering created the optional shop defaults without marking the state dirty.
+  assert.deepEqual(await p.evaluate(() => [SY.h === syHash(), S._m <= SY.at, !!S.shop.unk]), [false,true,true]);
+  await p.evaluate(async () => {
+    const fetchLocal = syFetch;
+    let started;
+    const ready = new Promise(resolve => { started = resolve; });
+    syFetch = async (path,opt) => {
+      if(path.startsWith('/rest/v1/cashflow?')){
+        syFetch = fetchLocal;
+        await new Promise(resolve => { window.releaseRead = resolve; started(); });
+      }
+      return fetchLocal(path,opt);
+    };
+    window.currentSync = sync();
+    await ready;
+  });
+  await toggle.tap();
+  await p.waitForFunction(() => !DOTSHOP.busy && $('dotShopStatus').textContent.includes('Sync läuft'));
+  await p.evaluate(async () => { window.releaseRead(); await window.currentSync; await dotShopTick(true); render(); });
+  assert.match(await p.locator('#dotShopStatus').innerText(), /Sync läuft/);
+  assert.equal(await countShares(), 0);
+  await toggle.tap();
   await p.locator('#dtDone').click({ timeout: 30000 });
+  assert.equal(confirmations, 2);
+  assert.equal(await countShares(), 1);
+  assert.equal(await p.evaluate(() => SY.rev > 1 && SY.h === syHash()), true);
+  console.log('Activation OK: busy sync, persistent hint, explicit retry, confirmed native revision');
   // GET / POST go through the real Edge entry point.
   const invoke = async (body,id) => {
     const r = await edge(

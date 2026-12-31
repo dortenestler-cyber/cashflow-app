@@ -513,12 +513,10 @@ if(S.exp.length!=n1)o.push('darf nichts buchen')}finally{S.ans=old[0];ARCH=old[1
   await REG('Depot gesamt zeigt Bestand und G/V je Position (v593)','2026-12-06T12:00',`(()=>{const o=[],s0=S.depot,sh=S.showSold;S.depot=[{id:'a',n:'Test ETF',type:'etf',qty:10,price:120,inv:1000},{id:'b',n:'Test Robo',type:'robo',price:0,inv:500,pendVal:450}];S.showSold=false;const V=x=>x,h=posOvHtml(S.depot,V);S.depot=s0;S.showSold=sh;if(!/gvsum/.test(h))o.push('Summenzeile fehlt');if(!/1\\.200\\s€\\s· 10 Stk\\./.test(h))o.push('Bestand/Stück fehlt');if(!/\\+200\\s€/.test(h)||!/\\+20,0\\s%/.test(h))o.push('Gewinn € / % fehlt');if(!/−50\\s€/.test(h)||!/−10,0\\s%/.test(h))o.push('Verlust fehlt');if(/class="gbar"/.test(h))o.push('alter Balken noch da');if(!/Bestand<\\/small><b>1\\.650\\s€/.test(h))o.push('Summe Bestand falsch');return o.join('; ')})()`);
   /* v593: Kontodetail vom Vermögen-Reiter zeigt in der Konto-Leiste nur Vermögenskonten, von anderen Reitern unverändert */
   await REG('Vermögen bleibt eingeblendet, kein Auto-Ausblenden (v615)','2026-12-09T12:00',`(()=>{const o=[],w0=S.wl,sw=S.showWealth,d0=depShow,t0=tab;tab='geld';S.wl=null;S.showWealth=true;depShow=false;wlReveal();if(wlT)o.push('Timer gesetzt');if(!depShow)o.push('nicht eingeblendet');wlHide();if(depShow)o.push('manuelles Ausblenden geht nicht');tab=t0;S.wl=w0;S.showWealth=sw;depShow=d0;return o.join('; ')})()`);
-  await REG('Vermögen einblenden: höchstens 5 pro Tag (v630, vorher 3), Limit erst ab morgen, kein Umweg (v595)','2026-12-06T12:00',`(()=>{const o=[],w0=S.wl,sw=S.showWealth,d0=depShow,t0=tab;tab='geld';S.wl=null;S.showWealth=true;depShow=false;let n=0;for(let i=0;i<7;i++){if(wlReveal())n++;wlHide()}if(n!=5)o.push('Einblenden '+n+'× statt 5×');if(wlLeft()!=0)o.push('Rest nicht 0');if(depShow)o.push('Hide ohne Wirkung');if(S.showWealth)o.push('Dauer-Schalter noch aktiv');if(!/Morgen wieder/.test(wlNote()))o.push('Hinweistext fehlt');
- wlSetLim(3);if(wlLim()!=5||!S.wl.next||S.wl.next.v!=3)o.push('Limit wirkt sofort statt ab morgen');if(S.wl.next&&S.wl.next.from<=wlDay())o.push('next.from nicht morgen');S.wl.next.from=wlDay();if(wlLim()!=3)o.push('Limit gilt nicht ab Stichtag');
- S.wl={log:{},lim:3};if(wlLim()!=5)o.push('Altbestand-Limit 3 nicht auf 5 gehoben');
- S.wl.seen='2099-01-01';if(wlDay()!='2099-01-01')o.push('Zurückstellen der Uhr umgeht Zähler');
- S.wl=null;depShow=false;if(pnHint('verm')!=='')o.push('Penny nennt Vermögen im Verborgenen');if(wParts().length&&JSON.stringify(window.__x||'').length<0)o.push('');
- S.wl=w0;S.showWealth=sw;depShow=d0;return o.join('; ')})()`);
+  await REG('Vermögen beliebig oft bewusst einblenden trotz altem Tageslimit (v829)','2026-12-06T12:00',`(()=>{const o=[],w0=S.wl,sw=S.showWealth,d0=depShow,t0=tab;tab='geld';depShow=false;S.wl={lim:5,log:{},next:{from:'2026-01-01',v:1}};
+ for(let i=1;i<=10;i++){wlReveal();if(!depShow||wlUsed()!==i)o.push('Einblendung '+i);wlHide();if(depShow)o.push('Ausblenden '+i)}
+ if(pnHint('verm')!=='')o.push('Penny nennt Vermögen im Verborgenen');
+ tab=t0;S.wl=w0;S.showWealth=sw;depShow=d0;return o.join('; ')})()`);
   await REG('Konto-Leiste vom Vermögen nur Vermögenskonten','2026-12-06T12:00',`(()=>{const k=S.accts.find(a=>a.kind=='konto');k.rolle='vermoegen';S.vzIn=null;const o=[];tab='geld';curB=k.n;const L=swL();if(!L.includes(k.n))o.push('Vermögenskonto fehlt');if(L.some(n=>!vzCand().some(c=>c.b==n&&vzOn(c.id))))o.push('Fremdes Konto in der Leiste');if(L.length>=ALL.length)o.push('Leiste nicht eingeschränkt');tab='dash';if(swL().length!=ALL.length&&swL().length!=BN.length)o.push('anderer Reiter verändert');return o.join('; ')})()`);
   await REG('Korrekturbuchungen erscheinen in der Buchungsliste, sind löschbar und zählen nicht in Tagessummen (v599)','2026-12-06T12:00',`(()=>{const o=[],b=BUDG[0],n0=S.exp.length;const e={id:uid(),type:'in',b,c:'Korrektur',a:12.34,n:'Kontoabgleich',t:Date.now(),corr:true};S.exp.push(e);const h=dayBlocks0([e]);if(!/Korrektur/.test(h)||h.indexOf('data-id="'+e.id+'"')<0)o.push('Korrektur nicht in Liste');if(/class="in">[^<]*12/.test(h))o.push('Korrektur in Tagessumme');if(rowOf(e,true)==='')o.push('rowOf blendet aus');corOpen=true;if(txList([e],true).indexOf('data-sw="'+e.id+'"')<0)o.push('txList ohne Korrektur');corOpen=false;S.exp=S.exp.filter(x=>x.id!=e.id);if(S.exp.length!=n0)o.push('nicht löschbar');return o.join('; ')})()`);
   /* Konsistenz Ausgaben (v729, Vereinheitlichung Etappe 1): spendBy ist die eine Quelle; Gruppen, Kategorien und Summe müssen übereinstimmen, Kontoabgleich/Geplantes nie dabei, „Nach Gruppen“ = Summe der Quelle */
@@ -834,7 +832,7 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
    if(!/id="aZins"/.test(rd('js/07-more.js'))&&!/aZins/.test(rd('js/07-more.js')))bad.push('Zinsen nicht mehr anpassbar (Entscheidung 2)');
    if(!/carryAll2/.test(rd('js/02-core-state.js')))bad.push('Migration carryAll2 fehlt (Entscheidung 5)');
    if(!fs.existsSync(path.join(ROOT,'FESTE-ENTSCHEIDUNGEN.md'))||!/FESTE-ENTSCHEIDUNGEN/.test(rd('CLAUDE.md')))bad.push('Liste oder Verweis in CLAUDE.md fehlt');
-   if(!/wlLim\(\)|S\.wl\.lim\|\|5|lim:5/.test(rd('js/10-vermoegen.js')))bad.push('Vermögen-Limit 5 fehlt (Entscheidung 15)');
+   if(/wlLim|wlLeft|wlSetLim/.test(rd('js/10-vermoegen.js')+rd('js/07-more.js')+rd('js/08-render.js')))bad.push('Vermögen wieder begrenzt (Entscheidung 15)');
    if(bad.length){fail++;console.log('FEHLER  [Feste Entscheidungen] '+bad.join('; '))}}
   /* 23.12.2026 Sicherheit (Schutz vor eingeschleustem Code): CSP muss da sein, Inline-Skripte nur mit passendem Hash, keine fremden Skripte, kein eval */
   {runs++;const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),bad=[],h=rd('index.html'),cr=require('crypto');
@@ -909,6 +907,82 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     S.exp=mk(200);document.body.appendChild(div);div.innerHTML=rfGrp(refunds()).h;bindIdeas();div.querySelector('[data-bzst]').click();let on=document.querySelector('[data-bpa].on');if(!on||on.dataset.bpa!=b)o.push('Vorauswahl fehlt');const pk=[...document.querySelectorAll('[data-bpa]')].find(x=>x.dataset.bpa==alt);if(!pk)o.push('Konto nicht wählbar');else pk.click();
     const au=S.exp.find(e=>/^Ausgleich/.test(e.n||''));if(!au||au.b!=alt)o.push('Ausgleich nicht auf gewähltem Konto '+(au&&au.b));
     S.exp=mk(100).map(e=>e.id=='k3'?Object.assign(e,{sh:{tot:20,by:'pa',for:['me','pa']}}):e);div.innerHTML=rfGrp(refunds()).h;bindIdeas();div.querySelector('[data-bzst]').click();const pk2=[...document.querySelectorAll('[data-bpa]')].find(x=>x.dataset.bpa==alt);if(pk2)pk2.click();const ein=S.exp.find(e=>e.rfOf=='k1');if(!ein||ein.b!=alt)o.push('Rückzahlung nicht auf gewähltem Konto '+(ein&&ein.b))}catch(x){o.push('Fehler '+x.message)}finally{div.remove();$('sheetRoot').innerHTML='';S.exp=OE;S.bez=OB}return o.join('; ')})()`);
+  for(const [start,last,before,end,after] of [
+    ['2026-03-25','2026-03-15','2026-03-31','2026-04-01','2026-04-02'],
+    ['2026-10-25','2026-10-15','2026-10-31','2026-11-01','2026-11-02'],
+    ['2026-12-25','2026-12-15','2026-12-31','2027-01-01','2027-01-02']
+  ]){
+    for(const day of [before,end,after])await REG('Kalendertage Gehalt '+day,day+'T12:00',`(()=>{
+      S.start=25;S.startLW=false;S.startSal=true;S.salWait=7;
+      const [start,early,before,end,after,day]=${JSON.stringify([start,last,before,end,after,day])};
+      const stamp=d=>+new Date(d+'T00:00'),nom=new Date(stamp(start));
+      for(const pay of [null,early,before,end,after]){
+        if(pay>day)continue;
+        S.exp=pay?[{type:'in',a:600,n:'Gehalt',t:stamp(pay)}]:[];MSC=null;
+        const waiting=!pay&&day<end;
+        const want=waiting?end:pay&&pay<=end?pay:start;
+        if(+mStart(nom.getFullYear(),nom.getMonth())!==stamp(want))return 'Start '+pay+' erwartet '+want;
+        if(+(salWaiting()?.bis||0)!==(waiting?stamp(end):0))return 'Wartehinweis '+pay;
+        const p=period(0);
+        if(+period(-1).e!==+p.s||+period(1).s!==+p.e||!(+p.s<=Date.now()&&Date.now()<+p.e))return 'Lücke '+pay;
+      }
+    })()`);
+  }
+  await REG('Gehalt wartet über Silvester','2027-01-01T12:00',`(()=>{
+    S.start=28;S.startLW=false;S.startSal=true;S.salWait=7;S.exp=[];MSC=null;
+    if(+salWaiting()?.bis!==+new Date(2027,0,4)||+period(0).e!==+new Date(2027,0,4))return 'Januargrenze';
+  })()`);
+  await REG('Einkauf nach Offline-Konflikt (v831)','2026-12-31T12:00',`(()=>{
+    const seed={id:'x',n:'Testartikel',q:1,done:false,p:3},errors=[];
+    const st=(m,item)=>({_m:m,shop:{items:item?[item]:[]},exp:[{id:'f',a:m}]});
+    const base=JSON.parse(JSON.stringify(syBase(st(1,seed))));
+    if(JSON.stringify(base._shopFields).includes(seed.n))return 'Artikelwert in Metadaten';
+    const a=st(2,{...seed,done:true}),b=st(3,{...seed,q:3});
+    const run=(l,r,x=base)=>syMerge(structuredClone(l),structuredClone(r),x);
+    const item=m=>m.shop.items[0];
+    for(const m of [run(a,b),run(b,a)]){
+      if(!item(m).done||item(m).q!==3||m.exp.length!==1||m.exp[0].a!==3)errors.push('Felder oder Buchung');
+    }
+    const other=st(3,{...seed,q:7});
+    if(item(run(other,b)).q!==3||item(run(st(4,{...seed,q:5}),other)).q!==5)errors.push('Konflikt');
+    if(item(run(st(2),b))||item(run(a,st(3))))errors.push('Löschen');
+    const old={...base};delete old._shopFields;
+    if(item(run(a,b,old)).done||item(run(a,b,old)).q!==3)errors.push('Altbasis');
+    delete a.shop.items[0].p;b.shop.items[0].extra=true;
+    a.shop.dotReceipts={cmd:'applied'};b.shop.dotReceipts={absent:'missing'};
+    const m=run(a,b),x=item(m),rs=m.shop.dotReceipts;
+    if('p' in x||!x.extra||rs.absent!=='missing'||rs.cmd!=='applied')errors.push('optional/Quittung');
+    x.done=false;
+    dotShopApply(m.shop.items,[{id:'cmd',item_id:'x',op:'set_done',done:true,grant_id:'g'}],rs,'g');
+    if(x.done||item(run(m,b,syBase(b))).done)errors.push('Wiederholung');
+    return errors.join(', ')
+  })()`);
+  await REG('Planen, Sparziel und Budgetfilter mit Centbeträgen','2026-12-15T12:00',`(()=>{
+    S.start=1;S.startLW=S.startSal=false;S.hist='2026-12-01';S.exp=[];S.rec=[];S.planChg=[];
+    const [a,b]=BUDG,t=Date.now()-1000,later=+new Date(2026,11,20,12),errors=[];
+    const eq=(name,v,w)=>{if(JSON.stringify(v)!==JSON.stringify(w))errors.push(name+' '+JSON.stringify(v)+' statt '+JSON.stringify(w))};
+    const cents=x=>Math.round(x*100);
+    const old=budFor(a,period(0)),jan=pkey(period(1));
+    chgSet('b',a,123.45,jan,jan,'Test');
+    eq('Nur Januar',[0,1,2].map(o=>cents(budFor(a,period(o)))),[cents(old),12345,cents(old)]);
+    const g={ziel:200,dep:[{a:50.25},{a:29.74}],rate:40,d:+new Date(2027,2,15,12)};
+    const x=goalPlan(g);
+    eq('120,01 Rest auf drei Monate',[x.mo,x.need,x.ok],[3,41,false]);
+    g.rate=41;eq('Rate deckt Ziel',goalPlan(g).ok,true);
+    g.dep.push({a:120.01});eq('Ziel erreicht',goalPlan(g),null);
+    const add=(type,b,a,t,to)=>S.exp.push({id:uid(),type,b,a,t,to,c:'Test',n:'Test'});
+    add('out',a,10.25,t);add('out',b,5.50,t);add('tr',a,3.15,t,b);
+    add('out',a,8.75,later);add('tr',a,2.20,later,b);add('in',b,4.50,later);
+    add('out',a,50,+new Date(2027,0,1));
+    DV++;
+    for(const [name,bs,w] of [['A',[a],[1025,315,0,0]],['B',[b],[550,0,315,0]],['AB',[a,b],[1575,0,0,315]]]){
+      const r=reportData(bs);eq(name,[r.out,r.trOut,r.trIn,r.trInt].map(cents),w);
+    }
+    const f=fcRec(a,0,true),h=fcRec(b,0,true);
+    eq('Prognose A/B',[f.out,f.inn,h.out,h.inn].map(cents),[1095,0,0,670]);
+    eq('Plan Januar',cents(fcRec(a,1,true).out),5000);
+    return errors.join(', ')
+  })()`);
   await REG('Finanzmonat „Mit Gehaltseingang“: früh, wartend, später, Wartezeit abgelaufen, aus (v809)','2026-12-30T12:00',`(()=>{const o=[],OE=S.exp,O1=S.startLW,O2=S.start,O3=S.startSal,O4=S.salWait,D=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),sal=(m,d)=>({id:'sa'+d,type:'in',b:BUDG[0],c:'Gehalt',n:'Gehalt',a:3000,t:new Date(2026,m,d,9).getTime()}),chk=(l,x,w)=>{if(x!=w)o.push(l+': '+x+' statt '+w)};
     try{S.exp=[];S.startSal=true;S.startLW=true;S.salWait=7;MSC=null;
     chk('ohne Gehalt vor erwartetem Tag',D(period(0).s),'2026-11-30');

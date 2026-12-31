@@ -67,3 +67,12 @@
 
 ## v825 · Monatsreste im Rückblick
 - Die Auswertung zog Abschlussumbuchungen als Verbrauch ab und legte allen Monaten dasselbe Budget zugrunde. Sie ermittelt jetzt je Finanzmonat den Stand vor der Verteilung, zeigt gebuchte Abschlussbeträge getrennt und zählt nur beendete Zeiträume. Regression in `tools/plausi.js` mit Jahreswechsel, geänderten Zuteilungen, Übertrag und Teilabschluss.
+
+## v828 · Einkaufslistenfreigabe
+- Nach dem Öffnen konnten initialisierte Standardwerte die Prüfsumme ändern, ohne den Sync-Zeitstempel zu aktualisieren. Die Freigabe markiert solche Änderungen vor dem Sync mit syDirty. Die Prüfung von Revision und Prüfsumme bleibt erhalten. Regression mit nativem Sync und Bestätigungsdialog in tools/dot-shop-flow-test.mjs.
+
+## v830 · Gehaltsfenster
+Am 25.10.2026 plus sieben Tagen endete die Suche um 23 Uhr am 31.10. Die Zahlung am 01.11. fehlte. Monatsgrenze und Wartehinweis verwenden jetzt lokale Mitternacht und prüfen auch über den Jahreswechsel.
+
+## v831 · Einkauf auf zwei Geräten
+Unabhängige Änderungen von Menge und Haken gingen im Objektvergleich verloren. Lokale Feldprüfsummen ergänzen den bisherigen Basisvergleich nur für shop.items. Artikel-Löschungen und Finanzbuchungen folgen weiter der bisherigen Regel.
