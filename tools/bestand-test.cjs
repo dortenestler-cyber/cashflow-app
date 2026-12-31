@@ -95,4 +95,29 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   /* Kontrolle: ohne Pause und ohne Buchung löscht das Aufräumen */
   const ctl=await pg.evaluate(async()=>{localStorage.removeItem('cf-gcpause');S.exp=S.exp.filter(e=>e.id!=='zzb2');SY={url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',at:Date.now()};window.syFetch=async()=>({ok:false});localStorage.removeItem('cf-docgc');await docGC();return !!(await docGetL('zzdoc2'))});
   return ctl?'Kontrolle: Aufräumen löscht ohne Pause nicht (Test ohne Aussagekraft)':''});
+ /* 11 Fehlender Hauptwert (dodo4 weg, IndexedDB-Kopie da): Rettungsansicht statt Beispieldaten, nichts schreiben, bewusst wiederherstellen */
+ const wl=pg=>pg.waitForFunction(()=>!window.__lsRaw&&typeof S=='object',null,{timeout:8000});
+ const seed=async ctx=>{const pg=await open(ctx);await wl(pg);await pg.evaluate(()=>{S.zzmark='m1';saveNow()});await pg.reload();await pg.waitForFunction(()=>typeof bakApply=='function'&&!window.__lsRaw);
+  await pg.waitForFunction(async()=>!!(await SLOTG('last')));return pg};
+ const lost=async pg=>{await pg.evaluate(()=>{SVOFF=true;localStorage.removeItem('dodo4')});await pg.reload();await pg.waitForSelector('#rescue,#app',{timeout:8000});return pg};
+ await T('Fehlender Hauptwert mit Kopie',async ctx=>{const pg=await seed(ctx);await lost(pg);await pg.waitForSelector('#rescue');
+  const st=await pg.evaluate(async()=>{save();saveNow();await new Promise(r=>setTimeout(r,500));return{d4:localStorage.getItem('dodo4'),sy:syOn(),btn:!!document.getElementById('rcCopy'),lock:!!window.__lsRaw}});
+  if(st.d4!==null)return'Hauptwert trotz Sperre geschrieben';if(st.sy)return'Sync aktiv trotz Sperre';if(!st.btn||!st.lock)return'Rettungsansicht ohne Kopie oder ohne Sperre';
+  await pg.evaluate(()=>{window.__old=1});await pg.click('#rcCopy');await pg.waitForSelector('#bqO');await pg.click('#bqO');await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');
+  const r=await pg.evaluate(()=>({m:S.zzmark,rescue:!!document.getElementById('rescue')}));return r.m==='m1'&&!r.rescue?'':'Wiederherstellung falsch '+JSON.stringify(r)});
+ await T('Fehlender Hauptwert, bewusst neu beginnen',async ctx=>{const pg=await seed(ctx);await lost(pg);await pg.waitForSelector('#rescue');pg.on('dialog',d=>d.accept());await pg.click('#rcNew');await pg.waitForFunction(()=>!document.getElementById('rescue')&&!window.__lsRaw);
+  await pg.evaluate(()=>{save();saveNow()});const r=await pg.evaluate(()=>({d4:!!localStorage.getItem('dodo4'),m:S.zzmark||null,gp:!!localStorage.getItem('cf-gcpause')}));return r.d4&&!r.m&&r.gp?'':'neu beginnen falsch '+JSON.stringify(r)});
+ await T('Echter Erststart ohne Bestand',async ctx=>{const pg=await open(ctx);await wl(pg);const r=await pg.evaluate(()=>{save();saveNow();return{rescue:!!document.getElementById('rescue'),d4:!!localStorage.getItem('dodo4')}});return!r.rescue&&r.d4?'':'Erststart verändert '+JSON.stringify(r)});
+ await T('Fehlender Hauptwert, IndexedDB nicht lesbar',async ctx=>{await ctx.addInitScript(()=>{indexedDB.open=()=>{throw new Error('kein IndexedDB')}});const pg=await open(ctx);await wl(pg);const r=await pg.evaluate(()=>{save();saveNow();return{rescue:!!document.getElementById('rescue'),d4:!!localStorage.getItem('dodo4')}});return!r.rescue&&r.d4?'':'App bleibt gesperrt oder zeigt Rettung ohne Kopie '+JSON.stringify(r)});
+ await T('Fehlender Hauptwert mit Sync-Verknüpfung',async ctx=>{await ctx.addInitScript(()=>{if(!localStorage.getItem('cf_sync'))localStorage.setItem('cf_sync',JSON.stringify({url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',k:'AAAA'}))});const pg=await open(ctx);await pg.waitForSelector('#rescue');
+  const st=await pg.evaluate(async()=>{save();saveNow();await new Promise(r=>setTimeout(r,400));return{d4:localStorage.getItem('dodo4'),sy:syOn(),btn:!!document.getElementById('rcSync'),copy:!!document.getElementById('rcCopy')}});
+  if(st.d4!==null||st.sy||!st.btn||st.copy)return'Sperre oder Rettung falsch '+JSON.stringify(st);
+  /* Server nicht erreichbar: Meldung, weiter gesperrt, nichts geschrieben */
+  await pg.evaluate(()=>{window.syLoadKey=async()=>({});window.syGet=async()=>{throw new Error('Server nicht erreichbar')}});await pg.click('#rcSync');await pg.waitForFunction(()=>/nicht erreichbar/.test(document.getElementById('rcMsg').textContent));
+  if(await pg.evaluate(()=>localStorage.getItem('dodo4')!==null))return'Hauptwert trotz Serverfehler geschrieben';
+  /* Server liefert Stand: wird übernommen, ohne etwas hochzuladen */
+  await pg.evaluate(()=>{window.__old=1;window.__up=0;window.syGet=async()=>({rev:7});window.syDec=async()=>({exp:[{id:'r1',a:5,t:1}],budgets:{Flow:1},zzmark:'server'});window.syFetch=async()=>{window.__up++;return{ok:false}}});await pg.click('#rcSync');
+  await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');const r=await pg.evaluate(()=>({m:S.zzmark,resc:!!document.getElementById('rescue')}));return r.m==='server'&&!r.resc?'':'Server-Stand nicht übernommen '+JSON.stringify(r)});
+ await T('Gewollt gelöscht (cf_wipe): keine Rettung',async ctx=>{const pg=await seed(ctx);await pg.evaluate(()=>{SVOFF=true;localStorage.setItem('cf_wipe',String(Date.now()+5000));localStorage.removeItem('dodo4')});await pg.reload();await wl(pg);
+  const r=await pg.evaluate(()=>{save();saveNow();return{rescue:!!document.getElementById('rescue'),d4:!!localStorage.getItem('dodo4'),w:localStorage.getItem('cf_wipe'),src:syLogout.toString().includes('cf_wipe')}});return!r.rescue&&r.d4&&r.w===null&&r.src?'':'Löschen falsch behandelt '+JSON.stringify(r)});
  await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));srv.close();process.exit(fail?1:0)})();
