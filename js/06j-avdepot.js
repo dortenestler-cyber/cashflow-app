@@ -27,7 +27,7 @@ const avdSum=L=>avdR2(L.reduce((s,x)=>s+(+x.a||0),0)),avdInY=(L,y)=>L.filter(x=>
 function avdRecOpen(y){const an=avdAccN();if(!avdRecs().length)return 0;const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),o0=(y-n.getFullYear())*12-n.getMonth();let s=0;
   for(let o=o0-2;o<=o0+13;o++){const P=period(o);recOpen(P,false).forEach(({r,d})=>{if(r.type=='tr'&&r.to==an&&d.getFullYear()==y&&(r.start||d.getTime()>=t0))s+=+recA(r,P)||0})}return avdR2(s)}
 /* Jahressumme Soll (Kalenderjahr = Beitragsjahr). Gebuchte Raten behalten immer ihren gebuchten Betrag, auch wenn der Dauerauftrag geändert oder gelöscht wird. Mit Dauerauftrag führt dieser ab seinem Startmonat; der einfache Sparplan gilt nur für Monate ohne beides. est = vergangene Monate stammen aus dem heutigen Sparplan (Schätzung). */
-function avdPlanYear(y){const A=AVD(),R=avdRecs(),ex=avdSum(avdInY(A.extra||[],y));F=avdFlows().filter(x=>x.e.rid),ms=F.map(x=>x.d.slice(0,7)).sort(),ym=today().slice(0,7);let s=avdSum(avdInY(F,y)),mo=0,ab='9999-99',est=false;
+function avdPlanYear(y){const A=AVD(),R=avdRecs(),ex=avdSum(avdInY(A.extra||[],y)),F=avdFlows().filter(x=>x.e.rid),ms=F.map(x=>x.d.slice(0,7)).sort(),ym=today().slice(0,7);let s=avdSum(avdInY(F,y)),mo=0,ab='9999-99',est=false;
   if(R.length){ab=R.map(r=>(r.start||today()).slice(0,7)).sort()[0];s+=avdRecOpen(y)}
   for(let m=1;m<=12;m++){const k=avdMk(y,m);if(k>=ab||(ms.length&&k>=ms[0]&&k<=ms[ms.length-1]))continue;const v=avdRateAt(k);s+=v;if(v>0){mo++;if(k<ym)est=true}}
   return{est,rate:avdR2(s),extra:ex,sum:avdR2(s+ex),months:mo}}
