@@ -1,9 +1,16 @@
-import bank from '../../js/09b-bank-test.js'
+
 export const profiles=Object.freeze({
   detailed:Object.freeze({name:'Mock Bank', project(rows,start,end){
-    return bank.reconcile(rows,[],start,end).map(({merchant,day,amount,currency,result})=>{
+    return rows.map(row=>{
+      const merchant=row.creditor?.name??'',currency=row.transaction_amount?.currency
+      const ref=row.entry_reference
+      if(ref!=null&&(typeof ref!=='string'||ref.length>160))throw Error('invalid')
       if(typeof merchant!=='string'||merchant.length>140||typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))throw Error('invalid')
-      return {merchant,day:typeof day==='string'?day.slice(0,10):null,amount,currency,result}
+      const scalar=x=>typeof x==='string'&&x.length<=100?x:null
+      return {entry_reference:ref,creditor:{name:merchant},transaction_date:scalar(row.transaction_date),
+        booking_date:scalar(row.booking_date),transaction_amount:{amount:scalar(row.transaction_amount.amount),currency},
+        status:scalar(row.status),credit_debit_indicator:scalar(row.credit_debit_indicator),
+        merchant_category_code:scalar(row.merchant_category_code),bank_transaction_code:{description:scalar(row.bank_transaction_code?.description)}}
     })
   }}),
   sparse:Object.freeze({name:'Mock Sparse', project(rows,start,end){

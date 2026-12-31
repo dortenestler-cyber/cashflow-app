@@ -79,7 +79,12 @@ const bankTest=(()=>{
    return {status:200,json:async()=>q.continuation_key?
      {transactions:[a,b,c]}:{transactions:[a,{...b,status:'PDNG'}],continuation_key:'second'}}
  }
- if(typeof window==='undefined')return {read,reconcile,fixture,account}
+ function compareJournal(rows,journal,from,to){
+   const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'})
+   return reconcile(rows,journal.map(x=>({day:fmt.format(x.t),amount:Math.round(x.a*100),
+     currency:x.currency??'EUR',merchant:x.n,type:x.type,ruOf:x.ruOf})),from,to)
+ }
+ if(typeof window==='undefined')return {read,reconcile,compareJournal,fixture,account}
  let active=false,job,items=[],notice='',linked=false,unclear=false,choice='',decided=new Set()
  function reset(){
    job?.abort();job=null;active=false;items=[];notice='';linked=false;unclear=false;choice='';decided.clear()
@@ -108,10 +113,10 @@ const bankTest=(()=>{
      if(!navigator.onLine)throw Error('offline')
      const rows=await read(demo,account,'2026-12-26','2027-02-02',current.signal)
      if(current!==job||!allowed())return
-     const expenses=[{day:'2026-12-31',amount:450,merchant:'Café Nord',currency:'EUR',type:'out'}]
-     if(unclear)expenses.push({...expenses[0],amount:1245,day:'2026-12-30'})
-     if(linked)expenses.push({...expenses[0],amount:1245,merchant:'Markt am Park'})
-     items=reconcile(rows,expenses,'2026-12-30','2027-01-28')
+     const expenses=[{t:Date.parse('2026-12-31T12:00Z'),a:4.50,n:'Café Nord',currency:'EUR',type:'out'}]
+     if(unclear)expenses.push({...expenses[0],a:12.45,t:Date.parse('2026-12-30T12:00Z')})
+     if(linked)expenses.push({...expenses[0],a:12.45,n:'Markt am Park'})
+     items=compareJournal(rows,expenses,'2026-12-30','2027-01-28')
      for(const x of items)if(choice&&x.id==='a'&&x.result==='Zuordnung prüfen')x.result=choice
    }catch(e){
      if(current!==job)return

@@ -7,7 +7,7 @@ import {profiles} from './adapters.mjs'
 import bank from '../../js/09b-bank-test.js'
 
 export const origin='https://cashflow.test.invalid'
-export const callback=origin+'/bank/callback'
+export const callback='https://callback.test.invalid/return'
 export const issuer='https://auth.test.invalid/auth/v1'
 export const provider='https://enable.test.invalid'
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(x)
@@ -16,20 +16,32 @@ const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referre
  'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff'}
 const reply=(value,status=200)=>Response.json(value,{status,headers})
 
-async function bounded(message,limit){
+async function bounded(message,limit,signal){
  const reader=message.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true})
+ const cancel=()=>reader.cancel().catch(()=>{})
+ signal.addEventListener('abort',cancel,{once:true})
  let total=0,text=''
  try{
    for(;;){
      const {done,value}=await reader.read()
+     signal.throwIfAborted()
      if(done)return text+decoder.decode()
      total+=value.byteLength
      requireOk(total<=limit)
      text+=decoder.decode(value,{stream:true})
    }
- }finally{await reader.cancel().catch(()=>{})}
+ }finally{signal.removeEventListener('abort',cancel);cancel()}
 }
-const json=async response=>JSON.parse(await bounded(response,512*1024))
+
+
+// Called only by the trusted session issuer after fresh authentication, never by the API.
+export function recoverAfterLogin(sessions,user,previous){
+ const s=sessions.get(user.session_id)
+ requireOk(s&&s===previous&&s.owner===user.sub)
+ const replacement={...s,csrf:randomUUID()}
+ sessions.set(user.session_id,replacement)
+ return replacement.csrf
+}
 
 export async function memoryStore(){
  const db=new PGlite()
@@ -46,11 +58,14 @@ export async function memoryStore(){
 
 // Only the test harness supplies signing handles, active sessions and an in-memory provider.
 // One active consent per test identity. Never accept account identifiers from the browser.
-export function createServer({store,keys,transport,sessions,clock,profile='detailed'}){
+export function createServer({store,keys,transport,sessions,clock,attest,deadline=15000,profile='detailed'}){
  requireOk(Object.hasOwn(profiles,profile))
  const adapter=profiles[profile]
  const now=()=>Math.floor(clock()/1000)
+ async function execute(user,body,live,signal){
+ const json=async response=>JSON.parse(await bounded(response,512*1024,signal))
  async function call(method,path,body){
+   signal.throwIfAborted()
    requireOk((method==='POST'&&['/auth','/sessions'].includes(path))||
     (method==='DELETE'&&/^\/sessions\/[a-f0-9-]{36}$/.test(path))||
     (method==='GET'&&/^\/accounts\/[a-f0-9-]{36}\/transactions$/.test(path)))
@@ -62,63 +77,87 @@ export function createServer({store,keys,transport,sessions,clock,profile='detai
      .setIssuedAt(t).setExpirationTime(t+60).sign(key.privateKey)
    const url=new URL(path,provider)
    if(method==='GET')url.search=new URLSearchParams(body)
+   signal.throwIfAborted()
    const res=await transport(new Request(url,{method,redirect:'error',cache:'no-store',
      headers:{authorization:'Bearer '+token,'content-type':'application/json'},
-     body:method==='POST'?JSON.stringify(body):undefined,signal:AbortSignal.timeout(8000)}))
-   requireOk(res.ok&&!res.redirected)
+     body:method==='POST'?JSON.stringify(body):undefined,signal}))
+   signal.throwIfAborted()
+   if(method==='GET'&&res.status===429)return res
+   requireOk((res.ok||(method==='DELETE'&&res.status===404))&&!res.redirected)
    return res
  }
- async function execute(user,body,live){
+
    const scoped=fn=>store.scoped(user,fn)
    const op=body.op
-   const fields={begin:['op','consent'],finish:['op','code','state'],read:['op'],revoke:['op']}
+   const fields={begin:['op','consent'],finish:['op','code','state'],read:['op'],status:['op'],revoke:['op','generation']}
    requireOk(Object.hasOwn(fields,op)&&Object.keys(body).every(k=>fields[op].includes(k)))
+   // Remote deletion is retried by owner. Never remove a newer grant on retry.
+   async function drain(){
+     for(const {handle} of await scoped(q=>q('select handle from cleanup'))){
+       await call('DELETE','/sessions/'+handle)
+       await scoped(q=>q('delete from cleanup where handle=$1',[handle]))
+     }
+   }
+   if(op==='status'){
+     const [row]=await scoped(q=>q('select generation from bank_consent'))
+     return {generation:row?.generation??null}
+   }
+   if(op==='revoke'){
+     requireOk(body.generation===null||uuid(body.generation))
+     await scoped(async q=>{
+       const [row]=await q('delete from bank_consent where generation=$1 returning coalesce(provider_session,reserved) as provider_session',[body.generation])
+       requireOk(row||!(await q('select generation from bank_consent')).length)
+       if(row?.provider_session)await q('insert into cleanup values($1,$2) on conflict do nothing',[user.sub,row.provider_session])
+     })
+     await drain()
+     return {connected:false}
+   }
    if(op==='begin'){
      requireOk(body.consent===true)
-     const state=randomUUID(),expires=now()+300
+     await drain()
+     const state=randomUUID(),until=now()+900
      await scoped(async q=>{
-       await q('delete from bank_consent where state is not null')
-       await q('insert into bank_consent(owner_id,sid,state,expires) values($1,$2,$3,$4)',[user.sub,user.session_id,state,expires])
+       await q('delete from bank_consent where state is not null and not blocked')
+       await q('insert into bank_consent(owner_id,sid,state,expires,bank_name,requested_until) values($1,$2,$3,$4,$5,$6)',
+         [user.sub,user.session_id,state,now()+300,adapter.name,until])
      })
      const data=await json(await call('POST','/auth',{access:{balances:false,transactions:true,
-       valid_until:new Date((now()+900)*1000).toISOString()},aspsp:{country:'DE',name:adapter.name},
-       psu_type:'personal',state,redirect_url:callback}))
-     requireOk(data.url===provider+'/consent/'+state&&live())
+       valid_until:new Date(until*1000).toISOString()},aspsp:{country:'DE',name:adapter.name},
+       psu_type:'personal',psu_id:user.sub,state,redirect_url:callback}))
+     requireOk(data.url===provider+'/consent/'+state&&live()&&uuid(data.authorization_id)&&/^[a-f0-9]{64}$/.test(data.psu_id_hash))
+     const saved=await scoped(q=>q('update bank_consent set authorization_id=$1,psu_hash=$2 where state=$3 and not blocked returning sid',
+       [data.authorization_id,data.psu_id_hash,state]))
+     requireOk(saved.length===1)
      return {url:data.url}
    }
    if(op==='finish'){
      requireOk(uuid(body.state)&&uuid(body.code))
-     // Consume once before exchanging. Reserve the row to fence a concurrent revoke.
-     const marker=randomUUID()
-     const claimed=await scoped(q=>q('update bank_consent set state=$1,blocked=true where state=$2 and expires>$3 and not blocked returning expires',[marker,body.state,now()]))
-     requireOk(claimed.length===1)
+     const [grant]=await scoped(q=>q('update bank_consent set blocked=true where state=$1 and sid=$2 and expires>$3 and not blocked and authorization_id is not null and bank_name=$4 returning *',
+       [body.state,user.session_id,now(),adapter.name]))
+     requireOk(grant)
+     // Isolated mock attestation only. No such assertion assumed on the live API.
+     const proof=await attest(body.code)
+     requireOk(proof?.state===body.state&&proof.owner===user.sub&&proof.authorization_id===grant.authorization_id&&
+       proof.psu_id_hash===grant.psu_hash&&uuid(proof.account)&&uuid(proof.session))
+     requireOk((await scoped(q=>q('update bank_consent set reserved=$1 where state=$2 and blocked returning sid',[proof.session,body.state]))).length===1)
      const data=await json(await call('POST','/sessions',{code:body.code}))
-     requireOk(uuid(data.session_id))
-     try{
-       requireOk(live()&&data.accounts?.length===1&&uuid(data.accounts[0].uid))
-       const end=Math.floor(Date.parse(data.access?.valid_until)/1000)
-       requireOk(end>now()&&data.access.transactions===true&&data.access.balances===false)
-       const saved=await scoped(q=>q('update bank_consent set state=null,blocked=false,account_id=$1,provider_session=$2,expires=$3 where state=$4 and expires>$5 returning owner_id',
-        [data.accounts[0].uid,data.session_id,Math.min(end,now()+600),marker,now()]))
-       requireOk(saved.length===1)
-       return {connected:true}
-     }catch{
-       await call('DELETE','/sessions/'+data.session_id)
-       throw Error('denied')
-     }
-   }
-   if(op==='revoke'){
-     const [row]=await scoped(async q=>{
-       await q('delete from bank_consent where state is not null')
-       return q('update bank_consent set blocked=true returning provider_session')
+     requireOk(data.session_id===proof.session)
+     const access=data.access,end=Math.floor(Date.parse(access?.valid_until)/1000)
+     const ok=live()&&Array.isArray(data.accounts)&&data.accounts.length===1&&data.accounts[0].uid===proof.account&&
+       data.aspsp?.country==='DE'&&data.aspsp.name===adapter.name&&data.psu_type==='personal'&&
+       end>now()&&end<=grant.requested_until&&access.transactions===true&&access.balances===false&&
+       Object.keys(access).every(k=>['valid_until','transactions','balances'].includes(k))
+     const saved=await scoped(async q=>{
+       if(ok&&(await q('update bank_consent set state=null,blocked=false,account_id=$1,provider_session=$2,expires=$3 where state=$4 and blocked and expires>$5 returning sid',
+         [proof.account,proof.session,Math.min(end,now()+600),body.state,now()])).length)return true
+       await q('insert into cleanup values($1,$2) on conflict do nothing',[user.sub,proof.session])
+       await q('delete from bank_consent where state=$1',[body.state])
+       return false
      })
-     if(row){
-       await call('DELETE','/sessions/'+row.provider_session)
-       await scoped(q=>q('delete from bank_consent where provider_session=$1',[row.provider_session]))
-     }
-     return {connected:false}
+     if(!saved){await drain();throw Error('denied')}
+     return {connected:true}
    }
-   const current=async()=> (await scoped(q=>q('select account_id,provider_session from bank_consent where not blocked and state is null and expires>$1',[now()])))[0]
+   const current=async()=> (await scoped(q=>q('select account_id,provider_session from bank_consent where not blocked and state is null and expires>$1 and sid=$2 and bank_name=$3',[now(),user.session_id,adapter.name])))[0]
    const row=await current()
    requireOk(row)
    const valid=async()=>live()&&(await current())?.provider_session===row.provider_session
@@ -127,16 +166,33 @@ export function createServer({store,keys,transport,sessions,clock,profile='detai
    let pages=0
    const rows=await bank.read(async(path,query)=>{
      requireOk(++pages<=4&&await valid()&&(query.continuation_key?.length??0)<=512)
+     const params=[user.sub,adapter.name,row.account_id]
+     await scoped(async q=>{
+       await q('insert into quota(owner_id,bank,account) values($1,$2,$3) on conflict do nothing',params)
+       const [limit]=await q('select hits,retry from quota where bank=$1 and account=$2 for update',params.slice(1))
+       const hits=limit.hits.filter(t=>t>now()-86400)
+       requireOk(hits.length<4&&limit.retry<=now())
+       await q('update quota set hits=$3 where bank=$1 and account=$2',[...params.slice(1),[...hits,now()]])
+     })
      const res=await call('GET',path,query)
+     if(res.status===429){
+       const delay=res.headers.get('retry-after')
+       const seconds=delay&&/^\d{1,9}$/.test(delay)?Number(delay):Math.ceil(Date.parse(delay)/1000)-now()
+       await scoped(q=>q('update quota set retry=greatest(retry,$3) where bank=$1 and account=$2',
+         [...params.slice(1),now()+Math.max(60,seconds||86400)]))
+       throw Error('denied')
+     }
      const message=await json(res)
      requireOk(Array.isArray(message.transactions)&&message.transactions.length<=500)
      return {status:200,json:async()=>message}
-   },row.account_id,start,end,AbortSignal.timeout(15000))
+   },row.account_id,start,end,signal)
    requireOk(await valid())
    // Return only the small projection needed for a separate synthetic comparison.
    return {items:adapter.project(rows,start,end)}
  }
  return async req=>{
+   const signal=AbortSignal.any([req.signal,AbortSignal.timeout(deadline)])
+   const run=async()=>{
    try{
      requireOk(req.method==='POST'&&req.url===origin+'/bank/api'&&req.headers.get('origin')===origin&&
       req.headers.get('content-type')==='application/json')
@@ -145,17 +201,21 @@ export function createServer({store,keys,transport,sessions,clock,profile='detai
      const {payload:user}=await jwtVerify(token,keys.app,{issuer,audience:'authenticated',algorithms:['ES256'],
        requiredClaims:['sub','session_id','iat','exp'],maxTokenAge:300,currentDate:new Date(clock())})
      const s=sessions.get(user.session_id)
-     const live=()=>s&&sessions.get(user.session_id)===s&&s.owner===user.sub&&s.expires>now()&&user.exp>now()
+     const live=()=>!signal.aborted&&s&&sessions.get(user.session_id)===s&&s.owner===user.sub&&s.expires>now()&&user.exp>now()
      requireOk(uuid(user.sub)&&uuid(user.session_id)&&user.role==='authenticated'&&live())
-     const raw=await bounded(req,1024)
+     const raw=await bounded(req,1024,signal)
      requireOk(raw.length<1024&&live()&&uuid(s.csrf)&&req.headers.get('x-csrf-token')===s.csrf)
      // One-use value delivered via trusted server session, never a browser URL.
      s.csrf=randomUUID()
-     const value=await execute(user,JSON.parse(raw),live)
+     const next=s.csrf
+     const value=await execute(user,JSON.parse(raw),live,signal).catch(()=>null)
      requireOk(live())
-     const result=reply(value)
-     result.headers.set('x-csrf-next',s.csrf)
+     const result=value?reply(value):reply({error:'denied'},403)
+     result.headers.set('x-csrf-next',next)
      return result
    }catch{return reply({error:'denied'},403)}
+   }
+   if(signal.aborted)return reply({error:'denied'},403)
+   return Promise.race([run(),new Promise(resolve=>signal.addEventListener('abort',()=>resolve(reply({error:'denied'},403)),{once:true}))])
  }
 }
