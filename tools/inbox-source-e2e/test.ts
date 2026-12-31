@@ -6,7 +6,10 @@ import { sourceForSiri, siriWrite, dotWrite, inboxRead, inboxAdd } from "../../s
 
 const PGRST = Deno.env.get("E2E_API")!, PROXY = 3097, API = `http://127.0.0.1:${PROXY}`, SECRET = Deno.env.get("E2E_SECRET")!, PSQL = Deno.env.get("E2E_PSQL")!, SQLD = Deno.env.get("E2E_SQL_DIR")!;
 // supabase-js ruft /rest/v1/...; PostgREST bedient die Wurzel. Dünner Weiterleiter, wie ihn die Supabase-Plattform davor hat.
-Deno.serve({ port: PROXY, onListen() {} }, (req) => { const u = new URL(req.url); return fetch(PGRST + u.pathname.replace(/^\/rest\/v1/, "") + u.search, { method: req.method, headers: req.headers, body: req.body, duplex: "half" } as RequestInit); });
+// Auth-Stub (GoTrue): /auth/v1/user prüft die HS256-Signatur des Tokens und liefert die Konto-ID, sonst 401.
+const verify = (tok: string) => { const [h, p, sg] = tok.split("."); if (!sg || createHmac("sha256", SECRET).update(h + "." + p).digest("base64url") !== sg) return null; try { const c = JSON.parse(Buffer.from(p, "base64url").toString()); return c.sub && c.exp > Date.now() / 1000 ? c : null; } catch { return null; } };
+Deno.serve({ port: PROXY, onListen() {} }, (req) => { const u = new URL(req.url);
+  if (u.pathname === "/auth/v1/user") { const c = verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")); return c ? Response.json({ id: c.sub, aud: "authenticated", role: "authenticated" }) : Response.json({ msg: "invalid" }, { status: 401 }); } return fetch(PGRST + u.pathname.replace(/^\/rest\/v1/, "") + u.search, { method: req.method, headers: req.headers, body: req.body, duplex: "half" } as RequestInit); });
 const b64 = (o: unknown) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 const jwt = (claims: Record<string, unknown>) => { const h = b64({ alg: "HS256", typ: "JWT" }), p = b64({ ...claims, exp: Math.floor(Date.now() / 1000) + 3600 }); return `${h}.${p}.${createHmac("sha256", SECRET).update(h + "." + p).digest("base64url")}`; };
 const mk = (claims: Record<string, unknown>) => createClient(API, jwt(claims), { auth: { persistSession: false } });
@@ -69,6 +72,34 @@ const dup = await inboxAdd(svc, A, { items: [{ txt: "gleich" }, { txt: "gleich" 
 
 // 5) Offline/Retry der Client-Seite: dieselbe Zeile liefert beim erneuten Lesen dieselbe Herkunft
 const again = (await inboxRead(svc, A, false)).data || []; ok(again.find((x: any) => x.id == orig.id)?.source == "dot", "erneutes Lesen ändert Herkunft");
+
+// 6) Vollständige push-Funktion (supabase/drafts/push-index.ts) über HTTP-Clients: Auth-Stub, Siri-Schlüssel, Apple-Pay-Zweig mit Datenbankschreiben
+Deno.env.set("SUPABASE_URL", API); Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", jwt({ role: "service_role" })); Deno.env.set("PUSH_NO_SERVE", "1");
+const { handler } = await import("../../supabase/drafts/push-index.ts");
+const call = async (body: unknown, token?: string) => { const r = await handler(new Request("http://x/push", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) })); return { st: r.status, j: await r.json().catch(() => ({})) }; };
+const shortcutKey = "k-synthetic-shortcut-key-0001", kh = (await import("node:crypto")).createHash("sha256").update(shortcutKey).digest("hex");
+await psql(`insert into siri_keys values ('${A}','${kh}')`);
+await psql(`insert into push_brief(user_id,data) values ('${A}', '{"opt":{"s":true,"p":true,"a":true},"acc":[{"n":"Flow","v":100,"d":10}],"mb":{"kiosk":"Flow"},"left":10}')`);
+const mid = (await psql("select coalesce(max(id),0) from inbox")).out.trim();
+let pr = await call({ op: "siri", k: shortcutKey, txt: "Buchung: 3 Euro dot Laden" }); ok(pr.st == 200, "push siri " + JSON.stringify(pr));
+pr = await call({ op: "siri", k: shortcutKey, txt: "Apple Pay: 7,00 € Kiosk · Karte: Test" }); ok(pr.st == 200, "push siri pay " + JSON.stringify(pr));
+const prow = (await psql(`select txt||'|'||coalesce(source,'NULL') from inbox where id>${mid} and (txt like '%dot Laden%' or txt like '%Kiosk · Karte%') order by id`)).out.trim().split("\n");
+ok(prow.length == 2 && prow[0].endsWith("|siri") && prow[1].endsWith("|applepay"), "push schreibt Herkunft: " + prow.join(" ; "));
+ok((await psql(`select (data->'acc'->0->>'v') from push_brief where user_id='${A}'`)).out.trim() == "93", "Apple-Pay-Zweig hat Brief nicht aktualisiert (Benachrichtigungspfad)");
+pr = await call({ op: "siri", k: "falscher-schluessel-0000000", txt: "x 1" }); ok(pr.st == 401, "falscher Siri-Schlüssel nicht abgelehnt");
+pr = await call({ op: "siri", k: "kurz", txt: "x 1" }); ok(pr.st == 401, "zu kurzer Siri-Schlüssel nicht abgelehnt");
+pr = await call({ op: "siri", k: shortcutKey, txt: "Buchung: 1 Euro", source: "dot" }); ok(pr.st == 200 && (await psql(`select source from inbox where txt='Buchung: 1 Euro'`)).out.trim() == "siri", "Body-source beeinflusst Herkunft");
+const tokA = jwt({ role: "authenticated", sub: A }), tokB = jwt({ role: "authenticated", sub: B });
+pr = await call({ op: "inbox", all: true }); ok(pr.st == 401, "inbox ohne Anmeldung");
+pr = await call({ op: "inbox", all: true }, "kein.gueltiges.token"); ok(pr.st == 401, "inbox mit ungültigem Token");
+pr = await call({ op: "inbox", all: true }, tokA); ok(pr.st == 200 && pr.j.items.some((x: any) => x.source == "dot") && pr.j.items.some((x: any) => x.source == "applepay") && pr.j.items.every((x: any) => "source" in x), "inbox liefert source nicht: " + JSON.stringify(pr.j).slice(0, 200));
+pr = await call({ op: "inbox", all: true }, tokB); ok(pr.st == 200 && pr.j.items.every((x: any) => !/Kiosk|Laden|Café/.test(x.txt)), "inbox von B zeigt Zeilen von A");
+const dotRow = (await call({ op: "inbox", all: true }, tokA)).j.items.find((x: any) => x.source == "dot");
+pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id, source: "siri" }] }, tokA); ok(pr.st == 200 && pr.j.items[0].source == "dot", "Wiedereinreihung über push verliert Herkunft");
+pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 0, "Retry über push legt Duplikat an");
+pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: 2 Euro fremd", from: dotRow.id, source: "dot" }] }, tokB); ok(pr.st == 200 && pr.j.items[0].source === null, "Konto B erbt Herkunft von Konto A");
+pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokB); ok((await psql(`select status from inbox where id=${dotRow.id}`)).out.trim() == "offen", "Konto B ändert Status fremder Zeile");
+pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokA); ok((await psql(`select status||'|'||source from inbox where id=${dotRow.id}`)).out.trim() == "gebucht|dot", "Statuswechsel verändert Herkunft");
 
 console.log(`Inbox-Herkunft E2E: ${n} Prüfungen · ${fail ? fail + " Fehler" : "keine Fehler"}`);
 Deno.exit(fail ? 1 : 0);

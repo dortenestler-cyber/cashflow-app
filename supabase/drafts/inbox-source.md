@@ -15,7 +15,7 @@ Richtige Hashtag-Chips für Siri, Apple Pay und Dot, ohne Freitext zu vertrauen.
 4. **Altbestand:** Zeilen ohne `source` und bereits gebuchte Buchungen bleiben unbekannt, nichts wird nachgetragen oder umgeschrieben.
 
 ## Patch für `push` (Entwurf)
-Die Handler stehen als lauffähiger Code in `supabase/drafts/inbox-source-handlers.js` (`siriWrite`, `inboxRead`, `inboxAdd`, `sourceForSiri`) und ersetzen in `push` die Stellen für `op: "siri"`, `"inbox"` und `"inbox_add"`.
+Die vollständige Funktion steht in `supabase/drafts/push-index.ts` (deployter Stand v9 plus drei markierte Stellen, mit `// source:` gekennzeichnet). Die Handler dazu liegen in `supabase/drafts/inbox-source-handlers.js` (`siriWrite`, `inboxRead`, `inboxAdd`, `sourceForSiri`) und ersetzen die Stellen für `op: "siri"`, `"inbox"` und `"inbox_add"`. Bitte vor dem Einspielen die deployte Version erneut mit dem Entwurf vergleichen (Diff), damit zwischenzeitliche Änderungen nicht verloren gehen.
 - `op "siri"`: Herkunft kommt vom Weg: Text beginnt mit „Apple Pay“ → `applepay`, sonst `siri`. `dot` ist über diesen Zugang nie möglich.
 - `op "inbox"`: liefert zusätzlich `source`.
 - `op "inbox_add"` (Client): ein vom Client gesendetes `source` wird ignoriert. Mit `from` (ID einer eigenen Zeile) schlägt der Server die Herkunft nach, damit wieder eingereihte Smart-Zeilen sie behalten. Fremde IDs ergeben NULL.
@@ -26,25 +26,27 @@ Die Handler stehen als lauffähiger Code in `supabase/drafts/inbox-source-handle
 - Der Siri-Kurzbefehl-Schlüssel (nur ein Hash in `siri_keys`) ist an das Konto gebunden, nicht an die Herkunft. Wer ihn hat, kann `siri` oder `applepay` schreiben, aber nie `dot`. `applepay` unterscheidet sich von `siri` nur durch das Textformat; beides ist derselbe Vertrauensgrad.
 
 ## Lokaler End-to-End-Test (ohne Supabase, nur synthetisch)
-`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (26 Prüfungen):
+`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (42 Prüfungen, davon 16 mit der vollständigen `push-index.ts` über einen Auth-Stub: Siri-Schlüssel gültig/falsch/zu kurz, Herkunft vom Weg, Body-`source` wirkungslos, Apple-Pay-Zweig mit Datenbankschreiben, `inbox` mit/ohne/ungültiger Anmeldung, Konto-Trennung, Wiedereinreihung und Retry über die Funktion, Statuswechsel ändert Herkunft nicht):
 - Migration, Rollback (keine Zeilenverluste, Spalte weg), erneute Migration; Altbestand bleibt NULL.
 - Herkunft je Weg (`siri`, `applepay`, `dot`), Text „dot“ über Siri bleibt `siri`.
 - Client-Rollen können `source` weder setzen noch ändern noch löschen; `anon` kann nicht schreiben; ungültiger Wert wird abgelehnt; Konto B sieht und beschreibt Konto A nicht.
 - Wiedereinreihung behält die Herkunft, Wiederholung legt kein Duplikat an, Fremd-ID und Client-`source` ergeben NULL.
 - Gegenprobe: ohne Trigger schlagen drei Prüfungen fehl.
-Nicht Teil des Tests: die echte `push`-Funktion samt Web-Push und Supabase-Auth (die Handler laufen mit demselben Client, aber ohne die Gesamtfunktion), das echte Supabase-Schema und echte RLS-Regeln.
+Nicht Teil des Tests: der echte Web-Push-Versand (web-push erlaubt nur https-Endpunkte; geprüft wird, dass der Benachrichtigungspfad läuft und in die Datenbank schreibt), die echte Supabase-Auth (ein Stub prüft die JWT-Signatur), das echte Supabase-Schema mit echten RLS-Regeln, iPhone.
 
-## Reihenfolge (kompatibel)
-1. **Client v837 ausliefern.** Funktioniert ohne Feld (kein Chip für Siri/Dot, Apple Pay wie bisher).
-2. **SQL einspielen** (`inbox-source.sql`): nur additive Spalte und Trigger. Alte `push`-Version v9 läuft weiter.
-3. **`push` neu deployen** mit dem Patch oben. Ab jetzt tragen neue Siri/Apple-Pay-Zeilen eine Herkunft.
-4. **Dot-Weg** stellt auf `source='dot'` um.
-5. `tools/inbox-source-e2e/run.sh` gegen den Entwurf, danach dieselben Negativtests gegen eine Test-Instanz mit dem echten Schema, dann erst produktiv.
+## Kleinster kompatibler Ablauf und Rollback
+Jeder Schritt ist für sich kompatibel; zwischen den Schritten bleibt die App benutzbar.
+1. **Client ausliefern** (dieser PR, nach Freigabe). Ohne Feld: Apple Pay (Wallet-Format), Einkaufszettel und Wechselgeld zeigen Chips, Siri/Dot nicht. Nichts bricht.
+2. **SQL** (`inbox-source.sql`) einspielen: nullable Spalte, Check, Trigger. Die alte `push`-Version v9 schreibt weiter ohne `source` (NULL = unbekannt). Prüfen: Negativtests aus dem SQL-Kommentar.
+3. **`push` ersetzen** durch `push-index.ts` (vorher Diff gegen die deployte Version). Neue Zeilen tragen `siri`/`applepay`. Der Client zeigt jetzt Siri- und Apple-Pay-Chips auch für den Kurzbefehl.
+4. **Dot-Weg** auf `source='dot'` umstellen. Erst danach erscheinen Dot-Chips.
+5. Optional: diesen E2E-Lauf gegen eine Test-Instanz mit dem echten Schema wiederholen, bevor Schritt 2 produktiv läuft.
 
-## Rollback
-Umgekehrt: Dot-Weg ohne `source`, `push` auf v9 zurück, dann Trigger, Funktion und Spalte löschen (Rollback-SQL in der Datei). Der Client bleibt kompatibel. Bereits gebuchte Buchungen behalten ihr lokales `src`, es sind keine Daten betroffen.
+**Rollback (umgekehrt):** Dot-Weg ohne `source` → `push` auf v9 zurück → Rollback-SQL (Trigger, Funktion, Spalte). Der Client bleibt in jedem Zustand kompatibel. Bereits gebuchte Buchungen behalten ihr lokales `src`. Der Rollback wurde im E2E-Test ohne Zeilenverlust geprüft.
 
 ## Restrisiken
-- Wer den Service-Schlüssel hat, kann jede Herkunft setzen. Schlüssel nie in Clients oder Assistenten.
-- Zeilen, die die App selbst neu einreiht (Smart-Zeilen über `inbox_add`), verlieren ihre Herkunft (werden unbekannt).
-- Echter Test mit iPhone und Supabase steht aus.
+- Wer den Service-Schlüssel hat, kann jede Herkunft setzen. Schlüssel nie in Clients, Repo oder Assistenten.
+- Zeilen, die die App ohne `from` neu einreiht, verlieren die Herkunft (werden unbekannt).
+- `applepay` und `siri` unterscheiden sich nur durch das Textformat (gleicher Vertrauensgrad, derselbe Kurzbefehl-Schlüssel).
+- Das echte RLS-Regelwerk der Tabelle `inbox` ist hier nicht bekannt und wurde im Test nachgebildet.
+- Test läuft bisher nicht in der CI (braucht Postgres, PostgREST, Deno).
