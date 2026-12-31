@@ -1512,6 +1512,7 @@ function samKeep(){if($('esam')){const was=!!E.sam;E.samT=1;E.sam=$('esam').chec
 /* Speichern: statt einer Buchung die Ladung in den Sammelposten legen. Gibt true zurück, wenn erledigt. */
 function samSave(a,t,close){let pid=E.sam;if(!samPv(pid)){const nm=((E.samN||'').trim()||(E.n||'').trim()).slice(0,40);if(!nm){$('eerr').textContent='Bitte einen Namen für den Anbieter eingeben.';return true}const np={id:uid(),n:nm,b:E.b,c:E.c,day:20};samP().push(np);pid=np.id}
   S.samLast=pid;S.lastAcc=E.b;const p=samPv(pid);if(!p.c)p.c=E.c;const sn=snap(),ps=samAdd(pid,{t,a,kwh:kwNum(E.kwh)>0?Math.round(kwNum(E.kwh)*100)/100:0,n:(E.n||'').toLowerCase().includes(p.n.toLowerCase())?'':E.n});
+  if(E.payInboxKey)clipMark([E.payInboxKey],'gebucht');
   save();close();render();tell('Vorgemerkt: '+eur(a)+' · '+p.n+' '+samMon(ps.sam.ym)+' jetzt '+eur(samEst(ps))+'. Abbuchung ca. '+samDM(ps.t)+'.',()=>restore(sn));return true}
 function plausiRun(opt){opt=opt||{};const R=[],E=0.01,f2=v=>(Math.round(v*100)/100).toFixed(2).replace('.',','),
   dt=t=>new Date(t).toLocaleDateString('de-DE'),num=v=>typeof v=='number'&&isFinite(v),
