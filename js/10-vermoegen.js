@@ -1,18 +1,16 @@
 /* ---------- Vermögen: ETFs, Aktien, Krypto ---------- */
 let depShow=false,depBusy=false,depMsg='';const DT={etf:['ETF','#4F6BED','chart'],aktie:['Aktie','#22A699','up'],krypto:['Krypto','#D4A23A','bolt'],robo:['Robo','#7B2CBF','target'],sonst:['Sonstiges','#9A93AD','dot']};
-/* ---------- Einblende-Limit (v595): Vermögen/Depot höchstens N× pro Tag ---------- */
+/* Bewusstes Einblenden und Wochenrückblick */
 let wlT=null,wlOpen=false;const WL_SEC=60,WL_PAUSE=5;
-function wlDay(){const w=S.wl=S.wl||{log:{},lim:5};w.log=w.log||{};if(!w.lim)w.lim=5;if(!w.m5){w.m5=1;if(w.lim==3&&!w.next)w.lim=5}if(S.showWealth)S.showWealth=false;let d=ymd(Date.now());if(w.seen&&w.seen>d)d=w.seen;w.seen=d;if(w.next&&w.next.from<=d){w.lim=w.next.v;delete w.next}return d}
-const wlLim=()=>{wlDay();return S.wl.lim},wlUsed=()=>{const d=wlDay();return S.wl.log[d]||0},wlLeft=()=>Math.max(0,wlLim()-wlUsed());
-function wlTomorrow(){const d=wlDay(),[y,m,dd]=d.split('-').map(Number);return ymd(new Date(y,m-1,dd+1,12).getTime())}
-function wlSetLim(v){wlDay();v=Math.max(1,Math.min(5,+v||5));if(v==S.wl.lim){delete S.wl.next}else S.wl.next={v,from:wlTomorrow()};save()}
+function wlDay(){const w=S.wl=S.wl||{};w.log=w.log||{};if(S.showWealth)S.showWealth=false;return ymd(Date.now())}
+const wlUsed=()=>{const d=wlDay();return S.wl.log[d]||0};
 function wlHist(n){const d=wlDay(),[y,m,dd]=d.split('-').map(Number),o=[];for(let i=n-1;i>=0;i--){const t=new Date(y,m-1,dd-i,12),k=ymd(t.getTime());o.push({k,n:S.wl.log[k]||0,wd:['So','Mo','Di','Mi','Do','Fr','Sa'][t.getDay()]})}return o}
-const wlNote=()=>wlLeft()>0?`Heute noch ${wlLeft()} von ${wlLim()} Einblendungen`:`Heute schon ${wlLim()}× angeschaut. Morgen wieder. Dein Vermögen ist sicher, auch ungesehen.`;
+const wlNote=()=>'Du kannst den Stand jederzeit bewusst einblenden.';
 function wlHide(){clearTimeout(wlT);if(depShow){depShow=false;render()}}
-function wlReveal(){const d=wlDay();if(wlLeft()<=0)return false;S.wl.log[d]=wlUsed()+1;save();depShow=true;if(S.wl.auto){clearTimeout(wlT);wlT=setTimeout(()=>{if(depShow){depShow=false;render()}},WL_SEC*1000)}/* v647: Auto-Ausblenden nur als Option (S.wl.auto, Standard aus) */render();return true}
-function wlAsk(){if(depShow)return wlHide();if(wlLeft()<=0){tell(wlNote());render();return}if(wlOpen)return;wlOpen=true;
+function wlReveal(){const d=wlDay();S.wl.log[d]=wlUsed()+1;save();depShow=true;if(S.wl.auto){clearTimeout(wlT);wlT=setTimeout(()=>{if(depShow){depShow=false;render()}},WL_SEC*1000)}/* v647: Auto-Ausblenden nur als Option (S.wl.auto, Standard aus) */render();return true}
+function wlAsk(){if(depShow)return wlHide();if(wlOpen)return;wlOpen=true;
   const d=document.createElement('div');d.id='wlPause';d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px';
-  d.innerHTML=`<div style="background:var(--card,#1c1f21);color:var(--fg,#fff);border-radius:18px;padding:22px;max-width:320px;text-align:center"><div style="font-size:17px;font-weight:600">Einen Moment</div><div style="font-size:14px;color:var(--muted,#98989f);margin:8px 0 16px;line-height:1.4">Atme kurz durch. Brauchst du den Stand gerade wirklich? Das wäre Einblendung ${wlUsed()+1} von ${wlLim()} heute.</div><button class="btn" id="wlGo" disabled>Einblenden (${WL_PAUSE})</button> <button class="btn soft" id="wlNo">Lieber nicht</button></div>`;
+  d.innerHTML=`<div style="background:var(--card,#1c1f21);color:var(--fg,#fff);border-radius:18px;padding:22px;max-width:320px;text-align:center"><div style="font-size:17px;font-weight:600">Einen Moment</div><div style="font-size:14px;color:var(--muted,#98989f);margin:8px 0 16px;line-height:1.4">Atme kurz durch. Brauchst du den Stand gerade wirklich?</div><button class="btn" id="wlGo" disabled>Einblenden (${WL_PAUSE})</button> <button class="btn soft" id="wlNo">Lieber nicht</button></div>`;
   document.body.appendChild(d);let n=WL_PAUSE;const go=d.querySelector('#wlGo'),close=()=>{clearInterval(iv);d.remove();wlOpen=false},iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);go.disabled=false;go.textContent='Einblenden'}else go.textContent='Einblenden ('+n+')'},1000);
   go.onclick=()=>{if(go.disabled)return;close();wlReveal()};d.querySelector('#wlNo').onclick=close}
 
@@ -317,7 +315,7 @@ function kStale(h){if(h.manual||!h.price)return false;const t=h.qt||h.pt||0;if(h
 function kStamp(){const P=depot().filter(h=>!h.manual&&h.pt);if(!P.length)return '';const t=Math.max(...P.map(h=>h.pt)),st=P.filter(kStale).length;return 'Kurse von '+kWhen(t)+(st?' · '+st+' veraltet':'')}
 const isSold=h=>(+h.qty||0)<=1e-9&&(h.tx||[]).some(x=>x.type=='sell');
 function depotHtml(){const D=depot(),V=x=>depShow?x:'•••';
-  if(D.length&&!(depShow))return `<div class="mmcard" style="text-align:center;padding:28px 16px"><div style="font-size:15px;font-weight:600">Vermögen ist ausgeblendet</div><div class="s" style="color:var(--muted);font-size:13px;margin:6px 0 14px">Sichtschutz aktiv. Die Werte erscheinen erst nach dem Einblenden.</div><button class="btn soft" data-eye="1" ${wlLeft()?'':'style="opacity:.5"'}>${I('eye',16)} Einblenden</button><div class="s" style="color:var(--muted);font-size:12.5px;margin-top:10px">${wlNote()}</div></div>`;
+  if(D.length&&!(depShow))return `<div class="mmcard" style="text-align:center;padding:28px 16px"><div style="font-size:15px;font-weight:600">Vermögen ist ausgeblendet</div><div class="s" style="color:var(--muted);font-size:13px;margin:6px 0 14px">Sichtschutz aktiv. Die Werte erscheinen erst nach dem Einblenden.</div><button class="btn soft" data-eye="1">${I('eye',16)} Einblenden</button><div class="s" style="color:var(--muted);font-size:12.5px;margin-top:10px">${wlNote()}</div></div>`;
   const val=posVal,tot=D.reduce((s,h)=>s+val(h),0),inv=D.reduce((s,h)=>s+(h.inv||0),0),g=tot-inv,mon=D.reduce((s,h)=>s+(h.paused?0:(h.rate||0)),0),day=D.reduce((s,h)=>s+(h.prev&&h.price?(h.price-h.prev)*(h.qty||0):0),0);
   const byT={};D.forEach(h=>byT[h.type]=(byT[h.type]||0)+val(h));const parts=Object.entries(byT).filter(x=>x[1]>0).map(([t,v])=>({k:(DT[t]||DT.sonst)[0],v,col:(DT[t]||DT.sonst)[1]}));
   const pc=(a,b)=>b?((a-b)/b*100):0,sg=v=>v>0?'+':'';
@@ -709,7 +707,7 @@ function wSeries(P,r){const now=Date.now();let t0=WR[r][1]?now-WR[r][1]*864e5:Ma
   for(let i=0;i*st<days;i++){const d=new Date(d0);d.setDate(d0.getDate()+i*st);const t=d.getTime();if(t>=now)break;out.push({t,v:P.reduce((x,p)=>x+(+p.f(t)||0),0)})}
   out.push({t:now,v:P.reduce((x,p)=>x+p.v,0)});if(out.length<2)out.unshift({t:t0,v:P.reduce((x,p)=>x+(+p.f(t0)||0),0)});return out}
 function wealthCard(){const P=wParts(),R=wRes();if(!P.length)return R.length?wResHtml(R,depShow):'';const show=depShow;
-  if(!show)return `<div class="wcard"><div class="wc-h"><div><div class="wc-l">Vermögen gesamt</div><div class="wc-v">•••• €</div><div class="s" style="color:var(--muted);font-size:12px;margin-top:4px">${wlNote()}</div></div><button class="btn soft wc-eye" data-eye="1" ${wlLeft()?'':'style="opacity:.5"'}>${I('eye',16)} Einblenden</button></div></div>`;
+  if(!show)return `<div class="wcard"><div class="wc-h"><div><div class="wc-l">Vermögen gesamt</div><div class="wc-v">•••• €</div><div class="s" style="color:var(--muted);font-size:12px;margin-top:4px">${wlNote()}</div></div><button class="btn soft wc-eye" data-eye="1">${I('eye',16)} Einblenden</button></div></div>`;
   const tot=P.reduce((x,p)=>x+p.v,0),Sr=wSeries(P,wRange),f=Sr[0].v,d=tot-f,pc=f?d/Math.abs(f)*100:0,W=320,H=86,vs=Sr.map(x=>x.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=mx-mn||1;
   const X=i=>i/(Sr.length-1)*W,Y=v=>H-6-(v-mn)/rg*(H-14),pts=Sr.map((x,i)=>X(i).toFixed(1)+' '+Y(x.v).toFixed(1)),ln='M'+pts.join(' L');
   const pos=P.filter(p=>p.v>0),ps=pos.reduce((x,p)=>x+p.v,0)||1;/* Anteile nur an den positiven Teilen, Kredite als roter Balken im Verhältnis dazu */
