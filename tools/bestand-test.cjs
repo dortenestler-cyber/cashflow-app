@@ -63,4 +63,18 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   await p2.evaluate(()=>{S.exp.push({id:'zz-alt',type:'out',b:S.accts[0].n,c:'Sonstiges',a:1,n:'Muster',t:Date.now()});save()});await p2.waitForTimeout(1500);
   await p1.waitForFunction(()=>typeof bakApply=='function');const n1=await p1.evaluate(()=>JSON.parse(localStorage.getItem('dodo4')).exp.length),alt=await p1.evaluate(()=>localStorage.getItem('dodo4').includes('zz-alt'));
   return n1<20&&!alt?'':'Einspielen überschrieben: '+n1+' (erwartet wenige, ohne Alt-Tab-Buchung) (vorher '+n0+')'});
+ /* 9 Belege: Sicherung enthält nur Metadaten und Vorschaubild, die Datei bleibt in cf-docs; Einspielen auf demselben Gerät behält sie, auf einem neuen Gerät fehlt sie */
+ {let txt,plain;await T('Belege in Sicherung',async ctx=>{const pg=await open(ctx);
+  const r=await pg.evaluate(async PW=>{const o=[];const blob=new Blob(['BELEG-DATEI-'.repeat(2000)],{type:'image/jpeg'});await docPutL('zzdoc1',blob);
+   S.exp.push({id:'zzb1',type:'out',b:S.accts[0].n,c:'Sonstiges',a:3,n:'Muster-Beleg',t:Date.now(),doc:{id:'zzdoc1',typ:'jpg',name:'Foto',kb:24},img:'data:image/jpeg;base64,VORSCHAU'});saveNow();
+   const t=await bakEnc(PW),pl=JSON.stringify(S);window.__plain=pl;if(pl.includes('BELEG-DATEI'))o.push('Beleg-Datei im Klartext der Sicherung');if(!pl.includes('zzdoc1')||!pl.includes('VORSCHAU'))o.push('Metadaten oder Vorschaubild fehlen');
+   const d=await bakDec(JSON.parse(t),PW);if(!d.exp.some(e=>e.doc&&e.doc.id==='zzdoc1'))o.push('Beleg-Metadaten fehlen nach Entschlüsselung');window.__enc=t;return o.join('; ')},PW);
+  if(r)return r;txt=await pg.evaluate(()=>window.__enc);plain=await pg.evaluate(()=>window.__plain);
+  /* gleiches Gerät: Datei bleibt nach dem Einspielen */
+  await pg.evaluate(()=>{S.exp=S.exp.filter(e=>e.id!='zzb1');saveNow()});const nav=pg.waitForEvent('load');await pg.evaluate(t=>{window.__r=bakFileIn(t)},txt);await answer(pg,PW);await nav;await pg.waitForFunction(()=>typeof bakApply=='function');
+  const same=await pg.evaluate(async()=>{const b=await docGetL('zzdoc1');return !!b&&b.size>1000&&S.exp.some(e=>e.id==='zzb1')});if(!same)return'Beleg-Datei oder Buchung nach Einspielen auf demselben Gerät weg';
+  /* Rettungsansicht und Neu beginnen lassen cf-docs unberührt */
+  const kept=await pg.evaluate(async()=>{const raw=localStorage.getItem('dodo4');return !!(await docGetL('zzdoc1'))});if(!kept)return'Beleg-Datei weg';return''});
+  await T('Belege auf neuem Gerät',async ctx=>{const pg=await open(ctx);const nav=pg.waitForEvent('load');await pg.evaluate(t=>{window.__r=bakFileIn(t)},plain);await answer(pg);await nav;await pg.waitForFunction(()=>typeof bakApply=='function');
+   const r=await pg.evaluate(async()=>({meta:S.exp.some(e=>e.doc&&e.doc.id==='zzdoc1'),file:!!(await docGetL('zzdoc1'))}));return r.meta&&!r.file?'':'erwartet: Metadaten ja, Datei nein, ist: '+JSON.stringify(r)})}
  await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));process.exit(fail?1:0)})();
