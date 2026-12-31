@@ -1,7 +1,7 @@
 /* ---------- Altersvorsorge-Depot (Entwurf): eigener Bereich unter Altersvorsorge, getrennt vom Depot ----------
    Nur Planung und Erfassung. Keine Kontoeröffnung, keine Buchung in S.exp: Einzahlungen sind hier ein Plan (Soll) und
    eine eigene Ist-Liste. Der Marktwert (avd.val) zählt genau einmal im Gesamtvermögen (wParts, k:'avd'), nie über S.depot. */
-const AVD_R={min:120,t1:360,r1:.5,t2:1800,r2:.25,max:540,kid:300,src:'BGBl. 2026 I Nr. 156 (Altersvorsorgereformgesetz)',chk:false,note:'Sätze nach Bundesrats-Drucksache 206/26 (§§ 84–86 EStG), nicht gegen die verkündete Fassung abgeglichen'};
+const AVD_R={min:120,t1:360,r1:.5,t2:1800,r2:.25,max:540,kid:300,src:'BGBl. 2026 I Nr. 156 (Altersvorsorgereformgesetz)',chk:false,note:'§§ 84–86 EStG i. d. F. BGBl. 2026 I Nr. 156; Sätze laut Auftraggeber am verkündeten Text geprüft'};
 const AVD=()=>S.avd||(S.avd={rate:100,start:'2027-01',chg:[],pause:[],extra:[],paid:[],zul:[],kids:0,val:null});
 const avdR2=x=>Math.round(x*100)/100;
 /* Förderung für einen Jahres-Eigenbeitrag E (unmittelbar Berechtigte). kids = tatsächlich berechtigte Kinder, 0 = keine Annahme. */
