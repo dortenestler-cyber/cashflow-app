@@ -907,6 +907,31 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     S.exp=mk(200);document.body.appendChild(div);div.innerHTML=rfGrp(refunds()).h;bindIdeas();div.querySelector('[data-bzst]').click();let on=document.querySelector('[data-bpa].on');if(!on||on.dataset.bpa!=b)o.push('Vorauswahl fehlt');const pk=[...document.querySelectorAll('[data-bpa]')].find(x=>x.dataset.bpa==alt);if(!pk)o.push('Konto nicht wählbar');else pk.click();
     const au=S.exp.find(e=>/^Ausgleich/.test(e.n||''));if(!au||au.b!=alt)o.push('Ausgleich nicht auf gewähltem Konto '+(au&&au.b));
     S.exp=mk(100).map(e=>e.id=='k3'?Object.assign(e,{sh:{tot:20,by:'pa',for:['me','pa']}}):e);div.innerHTML=rfGrp(refunds()).h;bindIdeas();div.querySelector('[data-bzst]').click();const pk2=[...document.querySelectorAll('[data-bpa]')].find(x=>x.dataset.bpa==alt);if(pk2)pk2.click();const ein=S.exp.find(e=>e.rfOf=='k1');if(!ein||ein.b!=alt)o.push('Rückzahlung nicht auf gewähltem Konto '+(ein&&ein.b))}catch(x){o.push('Fehler '+x.message)}finally{div.remove();$('sheetRoot').innerHTML='';S.exp=OE;S.bez=OB}return o.join('; ')})()`);
+  for(const [start,last,before,end,after] of [
+    ['2026-03-25','2026-03-15','2026-03-31','2026-04-01','2026-04-02'],
+    ['2026-10-25','2026-10-15','2026-10-31','2026-11-01','2026-11-02'],
+    ['2026-12-25','2026-12-15','2026-12-31','2027-01-01','2027-01-02']
+  ]){
+    for(const day of [before,end,after])await REG('Kalendertage Gehalt '+day,day+'T12:00',`(()=>{
+      S.start=25;S.startLW=false;S.startSal=true;S.salWait=7;
+      const [start,early,before,end,after,day]=${JSON.stringify([start,last,before,end,after,day])};
+      const stamp=d=>+new Date(d+'T00:00'),nom=new Date(stamp(start));
+      for(const pay of [null,early,before,end,after]){
+        if(pay>day)continue;
+        S.exp=pay?[{type:'in',a:600,n:'Gehalt',t:stamp(pay)}]:[];MSC=null;
+        const waiting=!pay&&day<end;
+        const want=waiting?end:pay&&pay<=end?pay:start;
+        if(+mStart(nom.getFullYear(),nom.getMonth())!==stamp(want))return 'Start '+pay+' erwartet '+want;
+        if(+(salWaiting()?.bis||0)!==(waiting?stamp(end):0))return 'Wartehinweis '+pay;
+        const p=period(0);
+        if(+period(-1).e!==+p.s||+period(1).s!==+p.e||!(+p.s<=Date.now()&&Date.now()<+p.e))return 'Lücke '+pay;
+      }
+    })()`);
+  }
+  await REG('Gehalt wartet über Silvester','2027-01-01T12:00',`(()=>{
+    S.start=28;S.startLW=false;S.startSal=true;S.salWait=7;S.exp=[];MSC=null;
+    if(+salWaiting()?.bis!==+new Date(2027,0,4)||+period(0).e!==+new Date(2027,0,4))return 'Januargrenze';
+  })()`);
   await REG('Finanzmonat „Mit Gehaltseingang“: früh, wartend, später, Wartezeit abgelaufen, aus (v809)','2026-12-30T12:00',`(()=>{const o=[],OE=S.exp,O1=S.startLW,O2=S.start,O3=S.startSal,O4=S.salWait,D=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),sal=(m,d)=>({id:'sa'+d,type:'in',b:BUDG[0],c:'Gehalt',n:'Gehalt',a:3000,t:new Date(2026,m,d,9).getTime()}),chk=(l,x,w)=>{if(x!=w)o.push(l+': '+x+' statt '+w)};
     try{S.exp=[];S.startSal=true;S.startLW=true;S.salWait=7;MSC=null;
     chk('ohne Gehalt vor erwartetem Tag',D(period(0).s),'2026-11-30');
