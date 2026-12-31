@@ -67,3 +67,6 @@
 
 ## v825 · Monatsreste im Rückblick
 - Die Auswertung zog Abschlussumbuchungen als Verbrauch ab und legte allen Monaten dasselbe Budget zugrunde. Sie ermittelt jetzt je Finanzmonat den Stand vor der Verteilung, zeigt gebuchte Abschlussbeträge getrennt und zählt nur beendete Zeiträume. Regression in `tools/plausi.js` mit Jahreswechsel, geänderten Zuteilungen, Übertrag und Teilabschluss.
+
+## v828 · Einkaufslistenfreigabe
+- Nach dem Öffnen konnten initialisierte Standardwerte die Prüfsumme ändern, ohne den Sync-Zeitstempel zu aktualisieren. Die Freigabe markiert solche Änderungen vor dem Sync mit syDirty. Die Prüfung von Revision und Prüfsumme bleibt erhalten. Regression mit nativem Sync und Bestätigungsdialog in tools/dot-shop-flow-test.mjs.

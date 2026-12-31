@@ -1,5 +1,5 @@
 /* Optional shopping-list sharing. Only id, name, quantity and checked state leave the encrypted store. */
-const DOTSHOP={grant:null,uid:null,known:false,busy:false,last:0,next:0,status:'Freigabestatus wird geprüft …',redraw:false};
+const DOTSHOP={issue:'',grant:null,uid:null,known:false,busy:false,last:0,next:0,status:'Freigabestatus wird geprüft …',redraw:false};
 function dotShopSnapshot(items=shopS().items){
   if(!Array.isArray(items)||items.length>500)throw new Error('Einkaufsliste zu groß für die Freigabe.');
   const ids=new Set();return items.map(x=>{const id=String(x.id||''),name=String(x.n||'').trim(),quantity=Number(x.q||1);if(!id||id.length>100||ids.has(id)||!name||name.length>200||!Number.isInteger(quantity)||quantity<1||quantity>9999)throw new Error('Ein Artikel kann nicht freigegeben werden.');ids.add(id);return{id,name,quantity,done:!!x.done}});
@@ -31,16 +31,16 @@ async function dotShopRotate(){const view=dotShopViewId;if(!dotShopActive(view)|
 async function dotShopRequest(path,opt){const r=await syFetch('/rest/v1/'+path,opt);if(!r.ok)throw new Error('Listenfreigabe nicht erreichbar ('+r.status+').');if(r.status===204)return null;return r.json()}
 const dotShopFilter=()=>'?user_id=eq.'+encodeURIComponent(SY.uid);
 async function dotShopRead(){const rows=await dotShopRequest('dot_shop_share'+dotShopFilter()+'&select=grant_id,updated_at,source_rev,items');return Array.isArray(rows)?rows[0]||null:null}
-function dotShopReset(){Object.assign(DOTSHOP,{grant:null,uid:SY.uid||null,known:false,last:0,next:0,status:'Freigabestatus wird geprüft …',redraw:false})}
-function dotShopStatus(msg){DOTSHOP.status=msg;const e=$('dotShopStatus'),b=$('dotShopToggle');if(e)e.textContent=msg;if(b){b.disabled=DOTSHOP.busy||!DOTSHOP.known||!syOn();b.textContent=DOTSHOP.grant?'Freigabe beenden':'Für Sprachassistent freigeben'}}
-function dotShopCard(){if(!syOn())return '';return `<div class="mmcard" style="margin-top:10px"><div class="cell plain"><div class="t"><div>Mit Sprachassistent einkaufen</div><div class="s" id="dotShopStatus">${esc(DOTSHOP.status)}</div></div><button class="btn soft" id="dotShopToggle" ${DOTSHOP.busy||!DOTSHOP.known?'disabled':''}>${DOTSHOP.grant?'Freigabe beenden':'Für Sprachassistent freigeben'}</button></div>${DOTSHOP.grant?'<div class="cell plain"><div class="t"><div class="s">Zugangsschlüssel für den Assistenten</div></div><button class="btn soft" id="dotShopRotate">Neuen Schlüssel erzeugen</button></div>':''}</div>`}
+function dotShopReset(){Object.assign(DOTSHOP,{issue:'',grant:null,uid:SY.uid||null,known:false,last:0,next:0,status:'Freigabestatus wird geprüft …',redraw:false})}
+function dotShopStatus(msg){DOTSHOP.status=msg;const e=$('dotShopStatus'),b=$('dotShopToggle');if(e)e.textContent=DOTSHOP.issue||msg;if(b){b.disabled=DOTSHOP.busy||!DOTSHOP.known||!syOn();b.textContent=DOTSHOP.grant?'Freigabe beenden':'Für Sprachassistent freigeben'}}
+function dotShopCard(){if(!syOn())return '';return `<div class="mmcard" style="margin-top:10px"><div class="cell plain"><div class="t"><div>Mit Sprachassistent einkaufen</div><div class="s" id="dotShopStatus" role="status" style="white-space:normal;overflow-wrap:anywhere">${esc(DOTSHOP.issue||DOTSHOP.status)}</div></div><button class="btn soft" id="dotShopToggle" ${DOTSHOP.busy||!DOTSHOP.known?'disabled':''}>${DOTSHOP.grant?'Freigabe beenden':'Für Sprachassistent freigeben'}</button></div>${DOTSHOP.grant?'<div class="cell plain"><div class="t"><div class="s">Zugangsschlüssel für den Assistenten</div></div><button class="btn soft" id="dotShopRotate">Neuen Schlüssel erzeugen</button></div>':''}</div>`}
 function dotShopEditBusy(){return !!$('sheetRoot')?.innerHTML||!!document.activeElement?.matches('input,textarea,select,[contenteditable=true]')}
 function dotShopRender(){if(DOTSHOP.redraw&&setView==='shop'&&!dotShopEditBusy()){DOTSHOP.redraw=false;render()}}
 async function dotShopSynced(){if(syBusy||!syOn()||!navigator.onLine||!await syLoadKey())return false;const t=Date.now();await sync();return syOn()&&!!SY.rev&&syErrAt<t&&SY.h===syHash()}
 async function dotShopTick(force=false){
   if(DOTSHOP.uid!==SY.uid)dotShopReset();if(!syOn()){DOTSHOP.known=false;return}if(DOTSHOP.busy||!navigator.onLine||(!force&&Date.now()<DOTSHOP.next))return;
   DOTSHOP.busy=true;const owner=SY.uid;DOTSHOP.next=Date.now()+8000;
-  try{const state=await dotShopRead();if(owner!==SY.uid)return;DOTSHOP.known=true;DOTSHOP.grant=state?.grant_id||null;DOTSHOP.last=state?Date.parse(state.updated_at)||0:0;
+  try{const state=await dotShopRead();if(owner!==SY.uid)return;if(DOTSHOP.grant!==(state?.grant_id||null))DOTSHOP.issue='';DOTSHOP.known=true;DOTSHOP.grant=state?.grant_id||null;DOTSHOP.last=state?Date.parse(state.updated_at)||0:0;
     if(!state){dotShopStatus('Aus · nur auf Wunsch lesbar');DOTSHOP.next=Date.now()+30000;return}
     if(dotShopEditBusy()){dotShopStatus('Freigegeben · Abgleich nach der Eingabe');return}
     if(await dotShopSynced()===false){dotShopStatus('Freigegeben · wartet auf verschlüsselten Sync');return}if(owner!==SY.uid)return;
@@ -53,15 +53,41 @@ async function dotShopTick(force=false){
     dotShopStatus('Freigegeben · Stand '+new Date(DOTSHOP.last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));dotShopRender();
   }catch(e){if(owner===SY.uid){DOTSHOP.known=false;DOTSHOP.next=Date.now()+30000;dotShopStatus('Freigabe nicht erreichbar · keine neue Liste übertragen')}}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status)}
 }
+async function dotShopPrepare(view,owner){
+  if(syBusy)return 'Sync läuft noch. Danach erneut freigeben.';
+  if(!navigator.onLine)return 'Offline. Mit Internet erneut versuchen.';
+  if(!await syLoadKey())return 'Bitte zuerst in Daten & Sync das Sync-Passwort eingeben.';
+  if(owner!==SY.uid||!dotShopActive(view))return 'Ansicht verlassen. Bitte erneut freigeben.';
+  // Rendering can initialize defaults after the last successful sync without
+  // scheduling a save. Use the normal dirty marker, never overwrite SY.h.
+  if(syBusy)return 'Sync läuft noch. Danach erneut freigeben.';
+  if(SY.rev && SY.h!==syHash() && (S._m||0)<=(SY.at||0))syDirty();
+  if(await dotShopSynced())return '';
+  if(syBusy)return 'Sync läuft noch. Danach erneut freigeben.';
+  if(!navigator.onLine)return 'Offline. Mit Internet erneut versuchen.';
+  if(syErrAt && Date.now()-syErrAt<5000)return 'Sync fehlgeschlagen. Bitte Daten & Sync prüfen.';
+  return 'Lokaler Stand noch nicht bestätigt. Bitte synchronisieren und erneut freigeben.';
+}
 async function dotShopToggle(){
-  const view=dotShopViewId;if(!dotShopActive(view)||DOTSHOP.busy||!DOTSHOP.known||!navigator.onLine)return;const owner=SY.uid;let newTok=null;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');
+  const view=dotShopViewId;if(!dotShopActive(view)||DOTSHOP.busy||!DOTSHOP.known)return;
+  DOTSHOP.issue='';
+  if(!navigator.onLine){DOTSHOP.issue='Offline. Mit Internet erneut versuchen.';dotShopStatus(DOTSHOP.status);return}
+  const owner=SY.uid;let newTok=null;DOTSHOP.busy=true;dotShopStatus('Wird verarbeitet …');
   try{const state=await dotShopRead();if(owner!==SY.uid||!dotShopActive(view))return;
     if(state){if(!confirm('Freigabe beenden? Die getrennte Kopie und alle offenen Änderungen vom Sprachassistenten werden auf dem Server gelöscht. Deine Einkaufsliste bleibt erhalten.'))return;
       await dotShopRequest('dot_shop_share'+dotShopFilter()+'&grant_id=eq.'+encodeURIComponent(state.grant_id),{method:'DELETE'});if(await dotShopRead())throw new Error('Widerruf nicht bestätigt.');DOTSHOP.grant=null;DOTSHOP.known=true;dotShopStatus('Aus · Freigabe beendet');
     }else{if(!confirm('Einkaufsliste für den Sprachassistenten freigeben? Nur Artikelname, Menge und Abhakstatus werden als separate, für den Sprachassistenten lesbare Kopie bereitgestellt. Keine Preise, Konten, Buchungen oder Schlüssel. Du bekommst einen eigenen Zugangsschlüssel nur für diese Liste. Die Kopie ist nicht Ende-zu-Ende-verschlüsselt; du kannst sie jederzeit löschen.'))return;
-      if(!await dotShopSynced())throw new Error('Bitte zuerst die verschlüsselte Synchronisierung abschließen.');if(owner!==SY.uid)return;
-      const nt=await dotShopNewToken();if(owner!==SY.uid||!dotShopActive(view))return;await dotShopRequest('rpc/dot_shop_enable',{method:'POST',body:JSON.stringify({p_items:dotShopSnapshot(),p_source_rev:SY.rev,p_token_hash:nt.hash})});newTok=nt.tok;const enabled=await dotShopRead();if(!enabled)throw new Error('Freigabe nicht bestätigt.');DOTSHOP.grant=enabled.grant_id;DOTSHOP.known=true;DOTSHOP.last=Date.parse(enabled.updated_at)||Date.now();dotShopStatus('Freigegeben · Der Sprachassistent kann die Liste lesen');}
-  }catch(e){DOTSHOP.known=false;dotShopStatus('Aktion nicht bestätigt · bitte erneut prüfen.')}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status);DOTSHOP.next=0;setTimeout(()=>dotShopTick(true),0);if(newTok&&owner===SY.uid)dotShopShowToken(newTok,view)}
+      const issue=await dotShopPrepare(view,owner);
+      if(owner!==SY.uid)return;
+      if(issue){DOTSHOP.issue=issue;return}
+      if(!dotShopActive(view))return;
+      const revision=SY.rev;
+      let items;
+      try{items=dotShopSnapshot()}catch(e){DOTSHOP.issue=e.message;return}
+      const nt=await dotShopNewToken();if(owner!==SY.uid||!dotShopActive(view))return;
+      if(syBusy||SY.rev!==revision||SY.h!==syHash()){DOTSHOP.issue='Stand geändert. Bitte erneut freigeben.';return}
+      await dotShopRequest('rpc/dot_shop_enable',{method:'POST',body:JSON.stringify({p_items:items,p_source_rev:SY.rev,p_token_hash:nt.hash})});newTok=nt.tok;const enabled=await dotShopRead();if(!enabled)throw new Error('Freigabe nicht bestätigt.');DOTSHOP.grant=enabled.grant_id;DOTSHOP.known=true;DOTSHOP.last=Date.parse(enabled.updated_at)||Date.now();dotShopStatus('Freigegeben · Der Sprachassistent kann die Liste lesen');}
+  }catch(e){DOTSHOP.known=false;DOTSHOP.issue='Aktion nicht bestätigt. Bitte Verbindung und Freigabestatus prüfen.'}finally{DOTSHOP.busy=false;dotShopStatus(DOTSHOP.status);DOTSHOP.next=0;setTimeout(()=>dotShopTick(true),0);if(newTok&&owner===SY.uid)dotShopShowToken(newTok,view)}
 }
 function dotShopBind(){const b=$('dotShopToggle');if(b)b.onclick=dotShopToggle;const r=$('dotShopRotate');if(r)r.onclick=dotShopRotate;if(syOn()&&!DOTSHOP.known)setTimeout(()=>dotShopTick(),0)}
 function dotShopStart(){onHide(dotShopLeave);window.addEventListener("pagehide",dotShopLeave);setTimeout(()=>dotShopTick(),5000);setInterval(()=>{if(document.visibilityState==='visible'){dotShopTick();dotShopRender()}},8000);onShow(()=>dotShopTick(true));window.addEventListener('online',()=>dotShopTick(true));}

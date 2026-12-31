@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v828 (31.12.2026, Testzweig): Bei bestätigter Listenfreigabe lokal geänderten Stand vorab mit dem nativen Sync abgleichen. Fehlermeldung bleibt bis zum erneuten Versuch oder Statuswechsel sichtbar.
 - v827 (30.12.2026, Testzweig): Separate Listenansicht unter liste/, feste Pages-Origin und optionale Einzelquittung in shop-assistant. SQL unverändert. Keine produktive Einführung durch Codex. Private Übergabe für einen persönlichen Dot separat prüfen.
 - v826 (30.12.2026, Testzweig): Gemeinsamer Stand von v825 und v824. Nur die separate Bearer-Schnittstelle ist vorbereitet. Keine Freigabe über eine allgemeine Verwaltungsverbindung. Keine produktive Migration oder Veröffentlichung der Einkaufsliste.
 - v825 (30.12.2026, separater Testzweig ab v823): Rückblick › Auswertung › 12 Monate und vergangene Buchungsmonate zeigen den Budgetrest vor Abschlussumbuchungen. Alte Beträge stammen aus gebuchten Zuteilungen, Planänderungen oder der Ratenhistorie. Fehlt eine historische Quelle, gilt der verfügbare Basisbetrag.
