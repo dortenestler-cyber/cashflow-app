@@ -31,6 +31,7 @@ async function bakApply(d){const c=bakCheck(d);if(c.err){toast(c.err);return fal
   try{bestRaw('cf-gcpause',String(Date.now()+8*864e5))}catch(e){}
   try{bestRaw('cf_restore',String(Date.now()))}catch(e){}/* andere offene Tabs hören darauf und schreiben danach nichts mehr */
   try{bestRaw('dodo4',JSON.stringify(d))}catch(e){SVOFF=false;toast('Speicher voll: Sicherung nicht eingespielt. Der alte Stand ist unverändert.');return false}
+  await new Promise(r=>setTimeout(r,300));/* Schreibvorgang des Browsers abschließen lassen, bevor neu geladen wird */
   location.reload();return true}
 /* Mehrere Tabs: Wurde in einem Tab eingespielt, darf ein anderer Tab mit altem Stand das Ergebnis nicht überschreiben */
 window.addEventListener('storage',e=>{if(e.key==='cf_restore'&&e.newValue){SVOFF=true;setTimeout(()=>location.reload(),600)}});
