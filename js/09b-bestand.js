@@ -28,8 +28,11 @@ async function bakApply(d){const c=bakCheck(d);if(c.err){toast(c.err);return fal
   if(!(await bestAsk('Sicherung einspielen?',rows,'Einspielen')))return false;
   if(!RAWBAD){let raw=null;try{raw=localStorage.getItem('dodo4')}catch(e){}if(raw&&!(await SLOT('before-restore',{t:Date.now(),data:raw}))){toast('Der aktuelle Stand ließ sich nicht sichern. Nichts wurde geändert.');return false}}
   d.goals=d.goals||[];d.bg=d.bg||{};SVOFF=true;
+  try{bestRaw('cf_restore',String(Date.now()))}catch(e){}/* andere offene Tabs hören darauf und schreiben danach nichts mehr */
   try{bestRaw('dodo4',JSON.stringify(d))}catch(e){SVOFF=false;toast('Speicher voll: Sicherung nicht eingespielt. Der alte Stand ist unverändert.');return false}
   location.reload();return true}
+/* Mehrere Tabs: Wurde in einem Tab eingespielt, darf ein anderer Tab mit altem Stand das Ergebnis nicht überschreiben */
+window.addEventListener('storage',e=>{if(e.key==='cf_restore'&&e.newValue){SVOFF=true;setTimeout(()=>location.reload(),600)}});
 /* Verschlüsselte Sicherung: AES-GCM, Schlüssel aus Sync-Passwort (PBKDF2, 250.000 Runden), Kopfdaten als zusätzlich geprüfte Daten. Kein Sync-Zugang in der Datei. */
 async function bakEnc(pw){const h={format:'cashflow-2',schema:SCHEMA,app:APP_VER,created:new Date().toISOString(),kdf:'PBKDF2-SHA256',iter:250000,salt:b64(crypto.getRandomValues(new Uint8Array(16)))},hdr=JSON.stringify(h),key=await syDerive(pw,h.salt),iv=crypto.getRandomValues(new Uint8Array(12)),
   ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(hdr)},key,new TextEncoder().encode(JSON.stringify(S)));return JSON.stringify({format:'cashflow-2',hdr,iv:b64(iv),ct:b64big(ct)})}

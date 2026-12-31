@@ -2,7 +2,9 @@
 
 Stand: 31.12.2026. Analyse mit Build 834. **Umgesetzt in Build 836 (Release 1.97): Stufe 0 und Stufe 1** (Freigabe Dodo, Backup-Passwort = Sync-Passwort). Stufe 2 (Journal-Migration, Ring) und Stufe 3 bleiben offen. Fixtures synthetisch.
 
-Umsetzung: `js/09b-bestand.js` (Rettungsansicht, Slots `last`/`raw-bad`/`before-restore`, `bakCheck`, `bakApply`, `bakEnc`/`bakDec`), Schreibsperre in `js/02-core-state.js`, Tests in `tools/plausi.js` (Block „Bestand“). Noch nicht umgesetzt: Anzeige des `persist()`-Ergebnisses in den Einstellungen, Negativtests 6–9 und 13 (Stufe 2).
+Umsetzung: `js/09b-bestand.js` (Rettungsansicht, Slots `last`/`raw-bad`/`before-restore`, `bakCheck`, `bakApply`, `bakEnc`/`bakDec`), Schreibsperre in `js/02-core-state.js`, Tests in `tools/plausi.js` (Block „Bestand“). Fehlertests Stufe 0/1: `tools/bestand-test.cjs` (8 Fälle, Quota, kaputte/große Datei, Passwort, Metadaten, Sync-Verknüpfung, Offline/Reload, Mehr-Tab). Dabei gefunden und behoben: Ein zweiter offener Tab mit altem Stand überschrieb das Einspielen (jetzt Marker `cf_restore`, der andere Tab schreibt nicht mehr und lädt neu). Stufe-2-Entwurf: `docs/BESTAND-STUFE2-ENTWURF.md`.
+
+Noch nicht umgesetzt: Anzeige des `persist()`-Ergebnisses in den Einstellungen, Negativtests 6–9 und 13 (Stufe 2).
 
 ## 1. Ist-Zustand
 
