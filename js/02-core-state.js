@@ -51,12 +51,23 @@ function mStartCal(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);wh
 let MSC=null;const salWait=()=>Math.max(1,Math.min(21,+S.salWait||7));
 const isSalE=e=>e.type=='in'&&e.a>=300&&!isCorrE(e)&&e.t<=Date.now()&&(/gehalt|lohn/i.test(e.c||'')||/gehalt|lohn/i.test(e.n||''));
 function salTimes(){const k=DV+'|'+S.exp.length+'|'+dayStart0(Date.now());if(!MSC||MSC.k!=k)MSC={k,t:S.exp.filter(isSalE).map(e=>dayStart0(e.t)).sort((a,b)=>a-b),c:{}};return MSC}
+// Gehaltsfenster nach lokalen Kalendertagen, inklusive letztem Eingangstag.
+function salWindow(N){
+  const day=delta=>new Date(N.getFullYear(),N.getMonth(),N.getDate()+delta).getTime();
+  const from=day(-10),until=day(salWait()),today=dayStart0(Date.now());
+  const paid=salTimes().t.find(t=>t>=from&&t<=until);
+  return {paid,until,waiting:paid==null&&N.getTime()<=today&&today<until};
+}
 function mStart(y,m,start){const N=mStartCal(y,m,start);if(start||!S.startSal)return N;const C=salTimes(),key=y+'-'+m;if(C.c[key])return new Date(C.c[key]);
-  const D=864e5,n0=N.getTime(),w=salWait(),today=dayStart0(Date.now());let r=n0;const f=C.t.find(t=>t>=n0-10*D&&t<=n0+w*D);
-  if(f!=null)r=f;else if(n0<=today&&today<n0+w*D)r=n0+w*D;
-  C.c[key]=r;return new Date(r)}
-/* wartet der Monat gerade noch auf das Gehalt? (für Penny) */
-function salWaiting(){if(!S.startSal)return null;const t=new Date(Date.now());const N=mStartCal(t.getFullYear(),t.getMonth());const D=864e5,n0=N.getTime(),today=dayStart0(Date.now());if(n0<=today&&today<n0+salWait()*D&&!salTimes().t.some(x=>x>=n0-10*D&&x<=n0+salWait()*D))return{seit:N,bis:new Date(n0+salWait()*D)};return null}
+  const {paid,until,waiting}=salWindow(N);
+  C.c[key]=paid??(waiting?until:N.getTime());return new Date(C.c[key])}
+/* Auch über den Monatswechsel kann das vorherige Gehaltsfenster noch offen sein. */
+function salWaiting(){if(!S.startSal)return null;const t=new Date(Date.now());
+  for(const offset of [0,-1]){
+    const N=mStartCal(t.getFullYear(),t.getMonth()+offset),w=salWindow(N);
+    if(w.waiting)return{seit:N,bis:new Date(w.until)};
+  }
+  return null}
 function period(off,start){const P=start||S.start,LW=!start&&(S.startLW||S.startSal);let y=now.getFullYear(),mi=now.getMonth(),s=mStart(y,mi,start);/* Gehalt kann noch im Vormonat fehlen: mehrere Kandidaten prüfen, bis der Zeitraum heute tatsächlich enthält. */while(now<s){mi--;s=mStart(y,mi,start)}while(mStart(y,mi+1,start)<=now){mi++;s=mStart(y,mi,start)}
   mi+=off;s=mStart(y,mi,start);const e=mStart(y,mi+1,start);
   const len=Math.round((e-s)/864e5),idx=off==0?Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-s)/864e5)+1:off<0?len:0;

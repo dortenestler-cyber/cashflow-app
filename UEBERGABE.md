@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v830 (Testzweig) berechnet das Gehaltsfenster in lokalen Kalendertagen. Der letzte Tag zählt für Eingänge. Ohne Eingang gilt ab diesem Tag wieder der reguläre Start.
 - v829 (31.12.2026, Testzweig) entfernt das Tageslimit für die Vermögensanzeige. Alte Limits werden ignoriert. Standardmäßig verborgen, Bestätigung und Wochenrückblick bleiben.
 - v828 (31.12.2026, Testzweig): Bei bestätigter Listenfreigabe lokal geänderten Stand vorab mit dem nativen Sync abgleichen. Fehlermeldung bleibt bis zum erneuten Versuch oder Statuswechsel sichtbar.
 - v827 (30.12.2026, Testzweig): Separate Listenansicht unter liste/, feste Pages-Origin und optionale Einzelquittung in shop-assistant. SQL unverändert. Keine produktive Einführung durch Codex. Private Übergabe für einen persönlichen Dot separat prüfen.
