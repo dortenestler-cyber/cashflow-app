@@ -37,6 +37,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['anarep','book','Penny-Bericht (PDF)','Zeitraum wählen, bewerten lassen, als PDF sichern'],
   ['report','book','Finanzbericht','Monat, Quartal, Jahr, Auszug']]],
  'g:asst':['Assistent & Mitteilungen','bell',c4,[
+  ['shopShare','cart','Einkaufszettel – Sprachassistent','Freigabe und Zugangsschlüssel'],
   ['push','bell','Mitteilungen',(pushOn()?'Aktiv auf diesem Gerät':'Aus')+' · Penny (KI): '+(aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':'Aus')],
   ['siri','mic','Siri & Kurzbefehle',siriGet()?'Eingerichtet'+((S.siriPend||[]).length?' · '+S.siriPend.length+' prüfen':''):'Ohne App öffnen eintragen und fragen'],
   ['@asstShow','sparkle','Hinweise des Assistenten','Auch bereits gesehene Hinweise anzeigen']]],
@@ -212,6 +213,7 @@ function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return v
   if(k=='catrules')return back+`<h1 class="lt">Kategorie-Regeln</h1></div>`+catRulesHtml();
   if(k=='brands')return back+`<h1 class="lt">Marken-Logos</h1></div>`+brandsHtml();
   if(k=='usage')return back+`<h1 class="lt">Nutzung</h1></div>`+useHtml()+errLogHtml();
+  if(k=='shopShare')return back+'<h1 class="lt">Freigabe</h1></div>'+dotShopCard();
   if(k=='siri')return back+`<h1 class="lt">Siri & Kurzbefehle</h1></div>`+siriHtml();
   if(k=='setup')return back+`<h1 class="lt">Supabase-Einrichtung</h1></div>`+setupHtml();
   if(k=='ai')return back+`<h1 class="lt">Penny (KI)</h1></div>`+aiHtml();
