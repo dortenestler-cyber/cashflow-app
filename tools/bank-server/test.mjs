@@ -1,5 +1,5 @@
 import {generateKeyPair,SignJWT,jwtVerify} from 'jose'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,randomBytes,createHmac} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import bank from "../../js/09b-bank-test.js"
@@ -12,7 +12,8 @@ const clock=()=>t,now=()=>t/1000
 const store=await memoryStore(),sessions=new Map()
 const app=await generateKeyPair('ES256'),other=await generateKeyPair('ES256')
 const signing=async()=>({...await generateKeyPair('RS256',{modulusLength:2048}),id:randomUUID()})
-const keys={app:app.publicKey,provider:await signing()}
+const keys={app:app.publicKey,provider:await signing(),pseudonym:randomBytes(32)}
+const psuOf=u=>createHmac('sha256',keys.pseudonym).update('psu-v1:'+u.sub).digest('hex')
 const alice={sub:randomUUID(),session_id:randomUUID()},bob={sub:randomUUID(),session_id:randomUUID()}
 const register=u=>sessions.set(u.session_id,{owner:u.sub,expires:now()+1800,csrf:randomUUID()})
 register(alice);register(bob)
@@ -38,10 +39,12 @@ async function transport(req){
      assert.equal(b.redirect_url,callback)
      assert.equal(b.aspsp.name,sparse?'Mock Sparse':'Mock Bank')
      assert.equal(b.psu_type,'personal')
+     assert.match(b.psu_id,/^[a-f0-9]{64}$/)
+     assert.ok(![alice,bob].some(u=>JSON.stringify(b).includes(u.sub)),'raw user id must not reach provider')
      scope=b.access
      if(rotate||!accounts.has(b.psu_id))accounts.set(b.psu_id,randomUUID())
      const proof={state:b.state,owner:b.psu_id,account:accounts.get(b.psu_id),session:randomUUID(),
-       authorization_id:randomUUID(),psu_id_hash:b.psu_id.replaceAll('-','').repeat(2),request:b}
+       authorization_id:randomUUID(),psu_id_hash:createHmac('sha256','mock-hash').update(b.psu_id).digest('hex'),request:b}
      proofs.set(b.state,proof)
      return Response.json({authorization_id:proof.authorization_id,psu_id_hash:proof.psu_id_hash,url:(redirect?'https://other.invalid':provider)+'/consent/'+b.state})
    }
@@ -53,7 +56,7 @@ async function transport(req){
      if(lost)throw Error("simulated lost response")
      return Response.json({access:{...proof.request.access,balances:wide},session_id:proof.session,accounts:[{uid:proof.account}],aspsp:proof.request.aspsp,psu_type:'personal',...wrong})
    }
-   case 'GET /accounts/'+accounts.get(alice.sub)+'/transactions':{
+   case 'GET /accounts/'+accounts.get(psuOf(alice))+'/transactions':{
      reads++
      if(rate)return new Response(null,{status:429,headers:{'Retry-After':'120'}})
      if(mode==='cont')return Response.json({transactions:[],continuation_key:'x'.repeat(513)})
@@ -112,9 +115,9 @@ try{
  await send(revoke)
  check((await send(foreign,{user:bob})).ok,'other consent intact')
  await send(revoke,{user:bob})
- for(const field of ['authorization_id','psu_id_hash','owner']){
+ for(const [field,value] of [['authorization_id',randomUUID()],['psu_id_hash',randomUUID()],['owner',randomUUID()],['owner',alice.sub],['owner',psuOf(bob)],['state',randomUUID()],['session','not-a-uuid']]){
    const candidate=await start()
-   codes.get(candidate.code)[field]=randomUUID()
+   codes.get(candidate.code)[field]=value
    await deny(candidate)
    await send(revoke)
  }
@@ -193,7 +196,18 @@ try{
  await deny(read)
  wide=true;await deny(await start());wide=false
  await connect();t+=601000;await deny(read);await send(revoke)
+ // Lost device: old session gone, owner signs in again and can still revoke the provider grant.
  t=Date.parse('2026-12-31T12:00Z');register(alice)
+ await connect()
+ check(handles.size===1,'grant active before device loss')
+ const fresh={...alice,session_id:randomUUID()}
+ register(fresh);sessions.delete(alice.session_id)
+ await deny(read,{user:alice,csrf:randomUUID(),token:await mint(alice)})
+ await deny(read,{user:fresh})
+ check((await send(revoke,{user:fresh})).ok&&!handles.size,'revoke after device loss from new session')
+ assert.throws(()=>createServer({...config,keys:{...keys,pseudonym:Buffer.alloc(8)}}));count++
+ register(alice)
+ t=Date.parse('2026-12-31T12:00Z')
  sparse=true;server=createServer({...config,profile:'sparse'})
  await connect()
  const limited=await (await send(read)).json()

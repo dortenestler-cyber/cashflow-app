@@ -20,7 +20,7 @@ Die Serverkonfiguration wählt ausschließlich Testprofile. Der detaillierte Tes
 
 ## Reproduktion und verbleibende Risiken
 
-- Node 24, npm ci --prefix tools, Chromium installieren, npm test --prefix tools. Einzeln mit node tools/bank-server/test.mjs, node tools/bank-test.cjs und node tools/audit-cache.cjs. 87 Serverprüfungen, 71 Abgleich-, Regelmodell- und mobile Prüfungen, sechs Cacheprüfungen.
+- Node 24, npm ci --prefix tools, Chromium installieren, npm test --prefix tools. Einzeln mit node tools/bank-server/test.mjs, node tools/bank-test.cjs und node tools/audit-cache.cjs. 97 Serverprüfungen, 71 Abgleich-, Regelmodell- und mobile Prüfungen, sechs Cacheprüfungen.
 - Negativtests verwenden ausschließlich isolierte Testidentitäten. Ein Händlername mit inertem HTML bleibt Text. Ein lokaler Callback ist offline nicht im Cache oder als App-Shell verfügbar. Die eigene Origin für einen späteren Callback darf keinen Service Worker haben.
 - Die Skriptprüfung sucht in den eingebundenen JS-Dateien nach ausgewählten privaten Schlüsselformaten und Tokenmustern. Keine vollständige Secret- oder Historienprüfung. npm audit meldete zum Prüfzeitpunkt keine bekannten Schwachstellen. Keine Garantie gegen kompromittierte Auslieferung. Werkzeuge im Repository können bei Pages öffentlich lesbar sein und enthalten deshalb keine echten Geheimnisse. Vor Live-Betrieb separate Auslieferungs-Allowlist und unabhängige Artefaktprüfung.
 - **Verpflichtendes Gate:** Unabhängiger Review von Auth, RLS, Callback, Replay, Schlüsselrotation, XSS/CSP, Lieferkette und Recovery samt dokumentierter Behebung aller kritischen Befunde. Erst danach separate Freigabe für einen echten Anschluss. Weitere Prioritäten und Quellen in [REVOLUT-TEST.md](REVOLUT-TEST.md) und [Enable Banking Quick Start](https://enablebanking.com/docs/api/quick-start/).
@@ -51,12 +51,30 @@ Geprüft auf Stand 2ac7721, nur lesend, ohne Live-Verbindung, ohne echte Schlüs
 |---|---|---|
 | P0 | **Code-zu-Einwilligung live nicht belegt.** Die Bindung von Code, state, Besitzer und Kontoinhaber stützt sich auf das nur simulierte `attest`. Fehlt dem echten Anbieter ein gleichwertiger Nachweis, kann ein fremder Code über eine andere Sitzung eingelöst werden (Login-CSRF auf dem Callback). | Offen, Gate vor jedem Live-Anschluss. Ein negativer Sandbox-Test mit fremdem Code ist Pflicht. |
 | P1 | **Abrufkontingent hing an der Konto-ID des Anbieters.** Wechselt sie mit jeder Sitzung, setzt Widerruf plus neue Einwilligung das 4-Abrufe-Limit zurück. | **Behoben.** Schlüssel jetzt Besitzer und Bank. Test „quota survives new provider account id" scheitert am alten Code. |
-| P1 | **`psu_id` ist die Nutzerkennung der App** und geht im Klartext an den Anbieter. | Offen. Vor Live ein serverseitig gesalzenes Pseudonym verwenden, Salt nur im Secret-Speicher. |
+| P1 | **`psu_id` war die Nutzerkennung der App** und ging im Klartext an den Anbieter. | **Im Testmodell behoben.** HMAC-SHA256 mit Serverschlüssel (mindestens 32 Byte, ohne Schlüssel startet der Server nicht). Test prüft, dass keine Roh-ID im Anfragetext steht und Roh-ID oder fremdes Pseudonym als Besitzer im Nachweis scheitern. Live: Schlüssel nur im Secret-Speicher, Rotation würde die Zuordnung ändern und braucht neue Einwilligungen. |
 | P1 | **CSRF-Wiederaufnahme** nach verlorener Antwort ist nur als Testfunktion `recoverAfterLogin` modelliert. Ohne echten Login-Endpunkt hängt das Gerät fest und fordert eine neue Anmeldung. | Offen. Verhalten (neue Anmeldung statt stiller Wiederholung) ist sicher, aber nicht komfortabel. |
-| P1 | **Widerruf nach Gerätewechsel**: nur über status/generation vom zweiten Gerät. Geht das einzige Gerät verloren, bleibt die Einwilligung bis `valid_until`. | Offen. Widerruf im Anbieter-Portal als Notfallweg dokumentieren, Laufzeit kurz halten (heute höchstens 15 Minuten bis zur Sitzungsprüfung, `valid_until` 900 s). |
+| P1 | **Widerruf nach Gerätewechsel**: Besitzer kann nach Verlust des Geräts aus einer neuen Sitzung widerrufen, die alte Sitzung bleibt gesperrt. | Im Testmodell getestet. Ohne jedes Gerät bleibt nur das Portal des Anbieters. Widerruf im Anbieter-Portal als Notfallweg dokumentieren, Laufzeit kurz halten (heute höchstens 15 Minuten bis zur Sitzungsprüfung, `valid_until` 900 s). |
 | P2 | Sitzungsregister, CSRF und Datenbank liegen im Prozess. Parallele Instanzen oder Neustart teilen sie nicht. | Offen, nur im Modell vertretbar. |
 | P2 | Stabile Umsatzreferenz: `entry_reference` ist nur im Kontokontext eindeutig und kann sich ändern. Entscheidungen müssen an Konto, Referenz, Version und lokale Buchungs-ID gebunden werden, und Referenzen ohne Wert bleiben ohne Auto-Zuordnung. | Im Abgleich umgesetzt, Persistenz fehlt bewusst. |
 | P2 | Trade Republic liefert nur Betrag, Währung, Buchungsdatum. Gleiche Zeilen und Zeilen ohne Händler werden nie automatisch zugeordnet („Manuell prüfen“). | Umgesetzt und getestet. |
 | P2 | PR 295 ist gegenüber main (Build 834) nicht mergebar (Konflikte in Version, sw.js, 04, 07, 08). Die endgültige Buildnummer vergibt der Merge. | Beim Merge lösen, nicht vorab. |
 
 **Neue Negativtests (tools/bank-server/test.mjs):** Konto-ID wechselt zwischen Sitzungen, Kontingent bleibt; Fortsetzungsschlüssel über 512 Zeichen, mehr als 500 Zeilen je Seite und Antwort über 512 KiB werden abgewiesen. Bereits vorhanden und gezielt geprüft: fremder state/Code, abgelaufener state, doppelter Abschluss, fremdes Konto, fremde Sitzung, veralteter Widerruf, altes CSRF, Antwortverlust, Provider-429, globaler Timeout, Schlüsselrotation, Replay nach Sitzungsende, Cache ohne Callback.
+
+## Mock gegen echte Sandbox
+
+| Nachweis | Mock (hier getestet) | Echte Sandbox (offen) |
+|---|---|---|
+| Code, state, Besitzer, Konto gebunden | `attest` ist eine Testzusage | Anbieter muss `authorization_id`/Pseudonym-Hash beim Abschluss liefern. Fremdcode-Test: Code aus Sitzung A in Sitzung B einlösen muss scheitern. |
+| Konto-ID | stabil oder wechselnd, beides getestet | Verhalten über neue Sitzungen beobachten |
+| Verlorene Antwort | Bereinigung des reservierten Handles, neue Einwilligung | Idempotenz beim Anbieter und DELETE-Semantik prüfen. Stille Wiederholung ist nicht umgesetzt, Entscheidung: neue Einwilligung statt erneutem Austausch. |
+| Limits | 4 Seiten je 24 h im Modell | reale Anbieter- und Bankgrenzen, 429-Verhalten |
+
+## Voraussetzungen für die echte Sandbox-Prüfung (nichts davon ist ausgelöst)
+
+1. Entscheidung des Kontoinhabers, ob eine Sandbox-Registrierung beim Anbieter erlaubt ist. Kosten und Nutzungsbedingungen vorher prüfen.
+2. Eigene, vom Repo getrennte Umgebung für das Backend mit Secret-Speicher. Anwendungsschlüssel und Pseudonym-Schlüssel entstehen dort, nie im Repo, Chat oder Browser.
+3. Eine eigene Callback-Origin ohne Service Worker, Logs mit Query-Unterdrückung und ohne Drittskripte.
+4. Testbenutzer und Testkonten des Anbieters, keine echte Bankanmeldung.
+5. Zwei Testidentitäten und zwei Geräte für Fremdcode-, Widerrufs- und Replay-Tests.
+6. Freigabe für einen unabhängigen Review der Ergebnisse vor jeder Live-Entscheidung.

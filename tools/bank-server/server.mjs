@@ -1,6 +1,6 @@
 // Non-deployed, in-process server. No listener, external network or service-role key.
 import {SignJWT,jwtVerify} from 'jose'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHmac} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {PGlite} from '@electric-sql/pglite'
 import {profiles} from './adapters.mjs'
@@ -62,6 +62,9 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
  requireOk(Object.hasOwn(profiles,profile))
  const adapter=profiles[profile]
  const now=()=>Math.floor(clock()/1000)
+ // Provider only ever sees a keyed pseudonym, never the app's user id. Secret from the server secret store.
+ requireOk(Buffer.isBuffer(keys.pseudonym)&&keys.pseudonym.length>=32)
+ const pseudonym=sub=>createHmac('sha256',keys.pseudonym).update('psu-v1:'+sub).digest('hex')
  async function execute(user,body,live,signal){
  const json=async response=>JSON.parse(await bounded(response,512*1024,signal))
  async function call(method,path,body){
@@ -123,7 +126,7 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
      })
      const data=await json(await call('POST','/auth',{access:{balances:false,transactions:true,
        valid_until:new Date(until*1000).toISOString()},aspsp:{country:'DE',name:adapter.name},
-       psu_type:'personal',psu_id:user.sub,state,redirect_url:callback}))
+       psu_type:'personal',psu_id:pseudonym(user.sub),state,redirect_url:callback}))
      requireOk(data.url===provider+'/consent/'+state&&live()&&uuid(data.authorization_id)&&/^[a-f0-9]{64}$/.test(data.psu_id_hash))
      const saved=await scoped(q=>q('update bank_consent set authorization_id=$1,psu_hash=$2 where state=$3 and not blocked returning sid',
        [data.authorization_id,data.psu_id_hash,state]))
@@ -137,7 +140,7 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
      requireOk(grant)
      // Isolated mock attestation only. No such assertion assumed on the live API.
      const proof=await attest(body.code)
-     requireOk(proof?.state===body.state&&proof.owner===user.sub&&proof.authorization_id===grant.authorization_id&&
+     requireOk(proof?.state===body.state&&proof.owner===pseudonym(user.sub)&&proof.authorization_id===grant.authorization_id&&
        proof.psu_id_hash===grant.psu_hash&&uuid(proof.account)&&uuid(proof.session))
      requireOk((await scoped(q=>q('update bank_consent set reserved=$1 where state=$2 and blocked returning sid',[proof.session,body.state]))).length===1)
      const data=await json(await call('POST','/sessions',{code:body.code}))
