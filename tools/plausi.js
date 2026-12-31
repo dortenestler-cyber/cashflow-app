@@ -850,6 +850,24 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
    const all2=fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>rd('js/'+f)).join('\n');
    if(/\beval\(|new Function\(|document\.write\(|createElement\(['"]script['"]\)/.test(all2.replace(/`[\s\S]{0,0}`/,'')))bad.push('eval, new Function, document.write oder dynamisches Skript im Code');
    if(bad.length){fail++;console.log('FEHLER  [Sicherheit] '+bad.join('; '))}}
+  /* v835 Bestandsschutz (docs/BESTAND-RISIKO.md): Prüfung, verschlüsselte Sicherung, kaputter Hauptwert */
+  await REG('Bestand: Sicherung prüfen, verschlüsseln, entschlüsseln (v835)','2026-12-31T12:00',`(async()=>{const o=[];
+    if(!bakCheck({}).err)o.push('leeres Objekt akzeptiert');if(!bakCheck({exp:[{a:'x'}],budgets:{}}).err)o.push('ungültiger Betrag akzeptiert');if(!bakCheck({exp:[],budgets:{},schema:SCHEMA+1}).err)o.push('neueres Schema akzeptiert');if(!bakCheck(null).err)o.push('null akzeptiert');if(!bakCheck({exp:[],budgets:[]}).err)o.push('budgets als Liste akzeptiert');
+    const c=bakCheck({exp:[{id:1,a:5,t:1},{id:1,a:'6',t:2}],budgets:{}});if(c.err||c.n!=2||c.dup!=1)o.push('gültige Sicherung falsch bewertet');
+    SY.k='GEHEIMSCHLUESSEL';SY.access='GEHEIMTOKEN';S.exp.push({id:'zz1',type:'out',b:S.accts[0].n,c:'Sonstiges',a:12.34,n:'Muster-Eintrag',t:Date.now()});
+    const txt=await bakEnc('Muster-Passwort-1');if(/GEHEIM|Muster-Eintrag/.test(txt))o.push('Klartext in Datei');const f=JSON.parse(txt);if(f.format!='cashflow-2')o.push('Format');
+    const d=await bakDec(f,'Muster-Passwort-1');if(JSON.stringify(d)!==JSON.stringify(S))o.push('Rundreise verändert Daten');if(JSON.stringify(d).includes('GEHEIM'))o.push('Sync-Zugang in Sicherung');
+    let e1=false;try{await bakDec(f,'falsch')}catch(e){e1=true}if(!e1)o.push('falsches Passwort akzeptiert');
+    const t2=Object.assign({},f,{hdr:f.hdr.replace('cashflow-2','cashflow-3')});let e2=false;try{await bakDec(t2,'Muster-Passwort-1')}catch(e){e2=true}if(!e2)o.push('geänderte Kopfdaten akzeptiert');
+    const t3=Object.assign({},f,{ct:f.ct.slice(0,-8)+(f.ct.slice(-8)=='AAAAAAAA'?'BBBBBBBB':'AAAAAAAA')});let e3=false;try{await bakDec(t3,'Muster-Passwort-1')}catch(e){e3=true}if(!e3)o.push('manipulierter Inhalt akzeptiert');
+    return o.join('; ')})()`);
+  for(const raw of ['{"exp":[{"id":"a","a":5','null','[]','"text"']){runs++;const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage();await pg.clock.setFixedTime(new Date('2026-12-31T12:00'));await pg.route(/^https?:/,r=>r.abort());
+   await pg.addInitScript(s=>{if(!sessionStorage.getItem('pb')){sessionStorage.setItem('pb',1);localStorage.setItem('dodo4',s)}},raw);await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');
+   const r=await pg.evaluate(async raw=>{const o=[];save();saveNow();try{localStorage.setItem('dodo4','X')}catch(e){}await new Promise(r=>setTimeout(r,400));
+    if(localStorage.getItem('dodo4')!==raw)o.push('Rohwert überschrieben');if(!document.getElementById('rescue'))o.push('Rettungsansicht fehlt');if(syOn())o.push('Sync aktiv trotz Sperre');
+    const sl=await SLOTG('raw-bad');if(!sl||sl.data!==raw)o.push('Rohwert nicht in Sicherung');return o.join('; ')},raw);
+   if(r){fail++;console.log('FEHLER  [Bestand: kaputter Hauptwert '+raw.slice(0,12)+'] '+r)}
+   await ctx.close()}
   if(dataFile){const raw=fs.readFileSync(dataFile,'utf8');const S0=JSON.parse(raw);S0.pin='';await run('Export',new Date().toISOString(),S0.start,JSON.stringify(S0))}
   await REG('Reise am Bezug: Zahler wählen, Mitreisenden-Zahlung ohne Konto, Abrechnung 50/50, Altbuchung bleibt ungeteilt (v804)','2026-12-29T12:00',`(()=>{const o=[],OE=S.exp,OB=S.bez,g=S.accts.find(a=>a.kind=='konto').n;try{S.exp=[];S.bez=[{n:'ZZ-Reise',people:[{id:'me',n:'Ich'},{id:'pa',n:'Anna'}]}];
     $('sheetRoot').innerHTML='';openSheet(null,{type:'out',b:g,c:'Sport',amt:'100',bz:'ZZ-Reise'});const sw=$('shSw');if(!sw||!sw.checked)o.push('Schalter Zum Teilen fehlt oder aus');$('ok').click();const a=S.exp[0];if(!a||a.sh||a.a!=100||!a.rf||a.rf.a!=50)o.push('eigene Zahlung nicht geteilt '+JSON.stringify(a&&[a.a,a.sh,a.rf]));
