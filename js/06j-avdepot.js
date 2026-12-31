@@ -15,7 +15,9 @@ function avdRateAt(ym){const A=AVD();if(!A.start||ym<A.start)return 0;if((A.paus
 /* Jahressumme Soll (Kalenderjahr = Beitragsjahr): Monatsraten + Sonderzahlungen */
 function avdPlanYear(y){const A=AVD();let s=0,mo=0;for(let m=1;m<=12;m++){const r=avdRateAt(avdMk(y,m));s+=r;if(r>0)mo++}
   const ex=(A.extra||[]).filter(x=>String(x.d||'').slice(0,4)==String(y)).reduce((a,x)=>a+(+x.a||0),0);return{rate:avdR2(s),extra:avdR2(ex),sum:avdR2(s+ex),months:mo}}
-function avdIstYear(y){return avdR2((AVD().paid||[]).filter(x=>String(x.d||'').slice(0,4)==String(y)).reduce((a,x)=>a+(+x.a||0),0))}
+/* Ist = tatsächlich erfolgt: Einträge mit Datum nach heute zählen nie (weder als Ist noch als Vermögen) */
+const avdDone=x=>String(x.d||'')<=today();
+function avdIstYear(y){return avdR2((AVD().paid||[]).filter(x=>avdDone(x)&&String(x.d||'').slice(0,4)==String(y)).reduce((a,x)=>a+(+x.a||0),0))}
 function avdZulYear(y){return avdR2((AVD().zul||[]).filter(x=>+x.y==+y).reduce((a,x)=>a+(+x.a||0),0))}
 /* Zeile je Jahr: erwartet (aus Soll) · erwartet aus Ist · tatsächlich gutgeschrieben – getrennt */
 function avdRow(y){const A=AVD(),p=avdPlanYear(y),i=avdIstYear(y),fp=avdFoerd(p.sum,A.kids),fi=avdFoerd(i,A.kids);return{y,plan:p,ist:i,fPlan:fp,fIst:fi,zul:avdZulYear(y)}}
@@ -24,7 +26,7 @@ function avdYears(){const A=AVD(),y0=A.start?+A.start.slice(0,4):new Date().getF
 /* Gebuchte Umbuchungen (Ist mit eid) liegen im eigenen Konto, das nie als Konto im Vermögen zählt (vaultCash blendet es aus). Im Vermögen zählt genau einmal:
    Marktwert + Einzahlungen NACH dem Stand des Marktwerts; ohne Marktwert die Summe der gebuchten Einzahlungen (Einsatz), damit eine Einzahlung nicht verschwindet. */
 function avdAcc(){let a=S.accts.find(x=>x.avd);if(!a){a={n:'Altersvorsorge-Depot',kind:'konto',col:'#3b82c4',vis:false,tot:false,start:0,rolle:'vermoegen',sperre:{art:'tabu'},avd:true};let n=a.n,i=2;while(S.accts.some(x=>x.n==n))n=a.n+' '+i++;a.n=n;S.accts.push(a);S.cats[a.n]=[['Sparen','target'],['Sonstiges','dot']];S.bg=S.bg||{};S.bg[a.n]={g:5};refreshA()}return a.n}
-const avdVal=()=>{const A=AVD(),v=A.val,booked=(A.paid||[]).filter(x=>x.eid);if(v&&isFinite(+v.a)&&+v.a>=0)return avdR2(+v.a+booked.filter(x=>x.d>v.d).reduce((s,x)=>s+(+x.a||0),0));/* Stichtag: Einzahlungen am Tag des Stands sind im Marktwert enthalten, später gelegene kommen dazu. Erwartete und gutgeschriebene Zulagen werden nie addiert (stecken nach Gutschrift im Marktwert). Explizit 0 € = gültiger Marktwert. */return avdR2(booked.reduce((s,x)=>s+(+x.a||0),0))};
+const avdVal=()=>{const A=AVD(),v=A.val,booked=(A.paid||[]).filter(x=>x.eid&&avdDone(x));if(v&&isFinite(+v.a)&&+v.a>=0)return avdR2(+v.a+booked.filter(x=>x.d>v.d).reduce((s,x)=>s+(+x.a||0),0));/* Stichtag: Einzahlungen am Tag des Stands sind im Marktwert enthalten, später gelegene kommen dazu. Erwartete und gutgeschriebene Zulagen werden nie addiert (stecken nach Gutschrift im Marktwert). Explizit 0 € = gültiger Marktwert. */return avdR2(booked.reduce((s,x)=>s+(+x.a||0),0))};
 function avdBook(p,src){const A=AVD(),t=new Date(p.d+'T12:00').getTime();p.eid=p.eid||uid();const e=S.exp.find(x=>x.avd==p.id);const o={type:'tr',b:src,to:avdAcc(),c:'',a:p.a,n:'Altersvorsorge-Depot',t,avd:p.id};if(e)Object.assign(e,o);else S.exp.push(Object.assign({id:p.eid},o))}
 function avdUnbook(p){S.exp=S.exp.filter(x=>x.avd!=p.id);delete p.eid}
 function viewAvd(){const A=AVD(),V=x=>depShow?x:'•••',ys=avdYears(),rows=ys.map(avdRow),cy=new Date().getFullYear(),cur=rows.find(r=>r.y==cy)||rows[0],tot=rows.reduce((s,r)=>({p:s.p+r.plan.sum,i:s.i+r.ist,fp:s.fp+r.fPlan.sum,z:s.z+r.zul}),{p:0,i:0,fp:0,z:0});
@@ -46,6 +48,9 @@ function avdAsk(title,fields,ok){const f=fields.map(x=>x.opts?`<div class="cell 
   $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="sheet-h"><button id="avX">Abbrechen</button><b>${esc(title)}</b><button id="avS" style="font-weight:600">Sichern</button></div><div class="sheet-b"><div class="group">${f}</div></div></div>`;
   $('scrim').onclick=$('avX').onclick=()=>{$('sheetRoot').innerHTML=''};
   $('avS').onclick=()=>{const o={};fields.forEach(x=>{const v=$('av-'+x.k).value.trim();o[x.k]=(x.t||x.opts)?v:qNum(v)});if(ok(o)===false)return;save();$('sheetRoot').innerHTML='';render()}}
+/* Ist erfassen/bearbeiten: Datum nie nach heute (false = abgelehnt, nichts geändert) */
+function avdPaidAdd(d,a,src){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen. Zukünftiges bitte als Sonderzahlung (Plan) eintragen.');return false}const p={id:uid(),d,a};AVD().paid.push(p);if(src)avdBook(p,src);return true}
+function avdPaidEdit(p,d,a,e){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen.');return false}p.d=d;p.a=a;if(p.eid&&e)avdBook(p,e.b);return true}
 function bindAvd(){if(setView!='avd')return;const A=AVD(),num=v=>{const n=qNum(v);return isFinite(n)&&n>=0?n:0},upd=()=>{save();render()};
   const map={avdRate:v=>A.rate=num(v),avdStart:v=>A.start=v,avdKids:v=>A.kids=Math.round(num(v)),avdVal:v=>{const n=String(v||'').trim()===''?NaN:qNum(v);A.val=isFinite(n)&&n>=0?{a:n,d:today()}:null}};
   Object.entries(map).forEach(([id,f])=>{const el=$(id);if(el)el.onchange=()=>{f(el.value);upd()}});
@@ -54,7 +59,7 @@ function bindAvd(){if(setView!='avd')return;const A=AVD(),num=v=>{const n=qNum(v
   add('avdAddPause','Pause',[{k:'from',l:'Von Monat',t:'month'},{k:'to',l:'Bis Monat (leer = offen)',t:'month'}],o=>{if(!o.from||(o.to&&o.to<o.from))return false;A.pause.push({from:o.from,to:o.to||''})});
   add('avdAddExtra','Sonderzahlung (Plan)',[{k:'d',l:'Datum',t:'date',v:today()},{k:'a',l:'Betrag (€)'}],o=>{if(!o.d||!(o.a>0))return false;A.extra.push({d:o.d,a:o.a})});
   const srcOpts=()=>[['','nur erfassen (nichts buchen)'],...ALL.filter(n=>!isTabu(n)&&!(acc(n)&&acc(n).avd)).map(n=>[n,'umbuchen von '+(SHORT[n]||n)])];
-  add('avdAddPaid','Einzahlung (Ist)',[{k:'d',l:'Datum',t:'date',v:today()},{k:'a',l:'Betrag (€)'},{k:'src',l:'Buchung',opts:srcOpts()}],o=>{if(!o.d||!(o.a>0))return false;const p={id:uid(),d:o.d,a:o.a};A.paid.push(p);if(o.src)avdBook(p,o.src)});
-  document.querySelectorAll('[data-avdedit]').forEach(el=>el.onclick=()=>{const p=A.paid[+el.dataset.avdedit];if(!p)return;const e=S.exp.find(x=>x.avd==p.id);avdAsk('Einzahlung bearbeiten',[{k:'d',l:'Datum',t:'date',v:p.d},{k:'a',l:'Betrag (€)',v:String(p.a).replace('.',',')},...(p.eid&&e?[]:[])],o=>{if(!o.d||!(o.a>0))return false;p.d=o.d;p.a=o.a;if(p.eid&&e)avdBook(p,e.b)})});
+  add('avdAddPaid','Einzahlung (Ist)',[{k:'d',l:'Datum',t:'date',v:today()},{k:'a',l:'Betrag (€)'},{k:'src',l:'Buchung',opts:srcOpts()}],o=>{if(!o.d||!(o.a>0))return false;return avdPaidAdd(o.d,o.a,o.src)});
+  document.querySelectorAll('[data-avdedit]').forEach(el=>el.onclick=()=>{const p=A.paid[+el.dataset.avdedit];if(!p)return;const e=S.exp.find(x=>x.avd==p.id);avdAsk('Einzahlung bearbeiten',[{k:'d',l:'Datum',t:'date',v:p.d},{k:'a',l:'Betrag (€)',v:String(p.a).replace('.',',')},...(p.eid&&e?[]:[])],o=>avdPaidEdit(p,o.d,o.a,e))});
   add('avdAddZul','Gutgeschriebene Zulage',[{k:'y',l:'Beitragsjahr'},{k:'a',l:'Betrag (€)'}],o=>{if(!(o.y>=2000)||!(o.a>0))return false;A.zul.push({y:Math.round(o.y),a:o.a})});
   document.querySelectorAll('[data-avdx]').forEach(el=>el.onclick=()=>{const[k,i]=el.dataset.avdx.split('|'),sn=JSON.stringify({a:A[k],e:S.exp});if(k=='paid'&&A.paid[+i])avdUnbook(A.paid[+i]);A[k].splice(+i,1);upd();tell('Eintrag entfernt.',()=>{const o=JSON.parse(sn);A[k]=o.a;S.exp=o.e;upd()})})}
