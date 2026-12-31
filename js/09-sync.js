@@ -1,5 +1,19 @@
 /* ---------- Online-Sync (Supabase, Ende-zu-Ende verschlüsselt) ---------- */
 /* ---------- push notifications ---------- */
+// Wallet liefert regulär „Händler Betrag“. Eindeutige Währungsangaben
+// gehen vor Ziffern im Händlernamen. Auch in der Push-Vorlage verwenden.
+function walletAmount(head){
+  const hits=[...head.matchAll(/[-+−]?(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g)];
+  const marked=hits.filter(m=>/^\s*(?:€|eur(?:o)?\b)/i.test(head.slice(m.index+m[0].length)));
+  const prefixed=hits.filter(m=>/(?:€|\beur(?:o)?)\s*$/i.test(head.slice(0,m.index)));
+  const candidates=marked.length?marked:prefixed.length?prefixed:hits.slice(-1);
+  if(candidates.length!==1)return null;
+  const m=candidates[0],raw=m[0].replace('−','-');
+  const amount=Math.round(Math.abs(Number(raw.replace(/\.(?=\d{3})/g,'').replace(',','.')))*100)/100;
+  if(!amount||!Number.isFinite(amount))return null;
+  const shop=(head.slice(0,m.index)+' '+head.slice(m.index+m[0].length)).replace(/€|\beur(?:o)?\b/gi,' ').replace(/\s+/g,' ').trim();
+  return {amount,shop}
+}
 const PUSH_FN=`// Supabase Edge Function "push" v11: Mitteilungen + Daily Briefing für CashFlow (Web Push)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -98,12 +112,12 @@ async function siriPush(uid, txt, big) {
   else { k = "other"; t = "Neue Siri-Eingabe"; b = d.opt.a ? cut(txt, 80) : ""; }
   await sendTo(uid, { title: t, body: (b ? b + (/[.!?…]$/.test(b) ? " " : ". ") : "") + "Tippe zum Bestätigen.", tag: "siri-" + k });
 }
+${walletAmount.toString()}
 async function payPush(uid, txt) {
   const { data: r } = await sb.from("push_brief").select("data").eq("user_id", uid).maybeSingle(); const d = r && r.data; if (!d || !d.opt || d.opt.p === false) return;
-  const head = txt.replace(/^apple ?pay\\s*:?\\s*/i, "").split("·")[0];
-  const m = head.match(/(\\d{1,3}(?:\\.\\d{3})+,\\d{2}|\\d+[.,]\\d{1,2}|\\d+)\\s*(?:€|eur\\b|euro\\b)?/i);
-  const amt = m ? +m[1].replace(/\\.(?=\\d{3})/g, "").replace(",", ".") : 0;
-  const shop = (m ? head.replace(m[0], " ") : head).replace(/€|\\beur\\b|\\beuro\\b/gi, " ").replace(/\\s+/g, " ").trim() || "Apple Pay";
+  const head = txt.replace(/^apple ?pay\\s*:?\\s*/i, "").split(/·|\\bkarte\\s*:/i)[0];
+  const parsed = walletAmount(head), amt = parsed ? parsed.amount : 0;
+  const shop = parsed && parsed.shop || "Apple Pay";
   const k = shop.toLowerCase().replace(/[0-9.,/€-]+/g, " ").replace(/\\s+/g, " ").trim();
   const mb = d.mb || {}; let bn = mb[k]; if (!bn && k) { const hit = Object.keys(mb).find((x) => k.startsWith(x) || x.startsWith(k)); if (hit) bn = mb[hit]; }
   const a = bn && (d.acc || []).find((x) => x.n === bn); const EC = (v) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(v);

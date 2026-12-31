@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v832 (Testzweig) holt verpasste Ablageabrufe nach. Kartenzahlungen bleiben beim Abbrechen offen. Details und Grenzen in WALLET-TEST.md. Kein automatisches Update der separaten push-Funktion.
 - v831 (Testzweig) kombiniert unabhängige Felder desselben Einkaufsartikels nach Aufbau einer neuen lokalen Sync-Basis. Bei echten Feldkonflikten gewinnt der neuere Gesamtstand, bei Gleichstand der Server. Altbasen behalten bis zum nächsten erfolgreichen Austausch die bisherige Regel.
 - v830 (Testzweig) berechnet das Gehaltsfenster in lokalen Kalendertagen. Der letzte Tag zählt für Eingänge. Ohne Eingang gilt ab diesem Tag wieder der reguläre Start.
 - v829 (31.12.2026, Testzweig) entfernt das Tageslimit für die Vermögensanzeige. Alte Limits werden ignoriert. Standardmäßig verborgen, Bestätigung und Wochenrückblick bleiben.

@@ -487,6 +487,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
     if(E.type!='tr'&&!E.c){$('eerr').textContent='Bitte eine Kategorie antippen.';return}
     const zp=E.zp&&zpOk()?zpPlan(a):null;if(zp&&zp.err){$('eerr').textContent=zp.err;return}
     const[yy,mm,dd]=E.dt.split('-').map(Number),t=E.dt==today()?(E.id&&ymd(E.t)==today()?E.t:Date.now()):new Date(yy,mm-1,dd,12).getTime();
+    if(E.payInboxKey&&payHandled(E.payInboxKey)){$('eerr').textContent='Kartenzahlung bereits bearbeitet.';return}
     if(E.sam&&E.type=='out'&&!E.id&&(isCharge(E)||E.kwh)&&samSave(a,t,close))return;
     if(E.brand!=null&&E.n){const bk=bKey(E.n),nv=String(E.brand).trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,''),cur=brandOf({n:E.n,type:'out'})||'';if(bk&&nv!=cur){S.brandMap=S.brandMap||{};S.brandMap[bk]=nv}}
     const rec={id:E.id||uid(),type:E.type,b:E.b,c:E.type=='tr'?'':E.c,a,n:E.n,t};if(rec.type=='out'&&rec.n&&rec.c)try{ruleLearn(rec.n,rec.c,rec.b)}catch(e){}
@@ -501,6 +502,7 @@ function drawSheet(){setTimeout(renderAsst,0);const shown=E.amt?E.amt.replace(/\
     if(rec.ovr&&!E.id){S.ovrLog=S.ovrLog||[];S.ovrLog.push({id:rec.id,t:rec.t,from:rec.b,to:rec.to,a,reason:rec.ovr.reason,ans:rec.ovr.ans})}
     if(E.id&&S.qk&&(S.qk.ids||[]).includes(E.id)){S.qk.ed=[...new Set([...(S.qk.ed||[]),E.id])]}
     const sn=snap();{const old=E.id&&S.exp.find(e=>e.id==E.id);if(old){if(old.sam){rec.sam=old.sam;delete rec.kwh;delete rec.km;if(old.art)rec.art=old.art;if(old.due)rec.due=old.due;if(Math.abs(a-old.a)>.004){rec.sam.inv={a,kwh:(old.sam.inv&&old.sam.inv.kwh)||0,at:Date.now()};rec.art='rech'}}if(old.ru)rec.ru=old.ru;if(old.zp)rec.zp=old.zp;if(old.shop)rec.shop=old.shop;if(old.ruOf)rec.ruOf=old.ruOf;if((old.tg||[]).includes('wechselgeld'))rec.tg=[...new Set([...(rec.tg||[]),'wechselgeld'])]}}if(E.src&&!E.id)rec.tg=[...new Set([...(rec.tg||[]),E.src])];if(E.card&&!E.id)rec.card=E.card;{const old=E.id&&S.exp.find(e=>e.id==E.id);if(old&&old.card)rec.card=old.card}if(E.id)S.exp=S.exp.map(e=>e.id==E.id?rec:e);else S.exp.push(rec);if(zp)zpAdd(rec,zp.plan);try{if(!rec.ruOf&&(rec.type=='out'||rec.ru))ruSync(rec,Object.assign({on:rec.type=='out'&&ruDef(E)},ruPick(E.ruTo)))}catch(e){}
+    if(E.payInboxKey)clipMark([E.payInboxKey],'gebucht');
     try{localStorage.setItem('dodo4',JSON.stringify(S));syDirty()}catch(e){if(rec.img){delete rec.img;save();}}
     close();render();if(!E.id&&rec.type=='out'&&isGro(rec))setTimeout(()=>shopRecon([rec]),500);{const d=new Date(rec.t),td=d.toDateString()==new Date().toDateString(),fu=d>new Date();tell((E.id?'Geändert: ':fu?'Geplant: ':rec.type=='tr'?'Umgebucht: ':'Gebucht: ')+eur(rec.zp&&!E.id?rec.a:a)+(rec.zp&&!E.id?' (Anzahlung, '+(rec.zp.n-1)+' Raten geplant)':'')+(rec.c?' · '+rec.c:'')+' · '+(td?'heute':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+'.'),()=>restore(sn))}}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#bkUrge')){$('sheetRoot').innerHTML='';openUrge()}});

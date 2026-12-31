@@ -76,3 +76,6 @@ Am 25.10.2026 plus sieben Tagen endete die Suche um 23 Uhr am 31.10. Die Zahlung
 
 ## v831 · Einkauf auf zwei Geräten
 Unabhängige Änderungen von Menge und Haken gingen im Objektvergleich verloren. Lokale Feldprüfsummen ergänzen den bisherigen Basisvergleich nur für shop.items. Artikel-Löschungen und Finanzbuchungen folgen weiter der bisherigen Regel.
+
+## v832 · Fehlender Kartenvorschlag
+Build 831 ruft die Ablage beim Start, bei Rückkehr und auf Push ab. War der Abruf offline, blieb die sichtbare App auch nach Wiederverbindung leer. Ein fehlgeschlagener Lesezugriff wurde bei automatischem Abruf nicht erklärt. Bearbeiten und gescheiterte Sammelbuchungen konnten außerdem vor dem Speichern quittieren. Reproduziert mit erfundenen Inbox-Zeilen. Siehe WALLET-TEST.md.
