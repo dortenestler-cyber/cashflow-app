@@ -27,7 +27,7 @@ const avdSum=L=>avdR2(L.reduce((s,x)=>s+(+x.a||0),0)),avdInY=(L,y)=>L.filter(x=>
 function avdRecOpen(y){const an=avdAccN();if(!avdRecs().length)return 0;const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),o0=(y-n.getFullYear())*12-n.getMonth();let s=0;
   for(let o=o0-2;o<=o0+13;o++){const P=period(o);recOpen(P,false).forEach(({r,d})=>{if(r.type=='tr'&&r.to==an&&d.getFullYear()==y&&(r.start||d.getTime()>=t0))s+=+recA(r,P)||0})}return avdR2(s)}
 /* Jahressumme Soll (Kalenderjahr = Beitragsjahr). Gebuchte Raten behalten immer ihren gebuchten Betrag, auch wenn der Dauerauftrag geändert oder gelöscht wird. Mit Dauerauftrag führt dieser ab seinem Startmonat; der einfache Sparplan gilt nur für Monate ohne beides. est = vergangene Monate stammen aus dem heutigen Sparplan (Schätzung). */
-function avdPlanYear(y){const A=AVD(),R=avdRecs(),ex=avdSum(avdInY(A.extra||[],y));F=avdFlows().filter(x=>x.e.rid),ms=F.map(x=>x.d.slice(0,7)).sort(),ym=today().slice(0,7);let s=avdSum(avdInY(F,y)),mo=0,ab='9999-99',est=false;
+function avdPlanYear(y){const A=AVD(),R=avdRecs(),ex=avdSum(avdInY(A.extra||[],y)),F=avdFlows().filter(x=>x.e.rid),ms=F.map(x=>x.d.slice(0,7)).sort(),ym=today().slice(0,7);let s=avdSum(avdInY(F,y)),mo=0,ab='9999-99',est=false;
   if(R.length){ab=R.map(r=>(r.start||today()).slice(0,7)).sort()[0];s+=avdRecOpen(y)}
   for(let m=1;m<=12;m++){const k=avdMk(y,m);if(k>=ab||(ms.length&&k>=ms[0]&&k<=ms[ms.length-1]))continue;const v=avdRateAt(k);s+=v;if(v>0){mo++;if(k<ym)est=true}}
   return{est,rate:avdR2(s),extra:ex,sum:avdR2(s+ex),months:mo}}
@@ -80,7 +80,19 @@ function avdAsk(title,fields,ok){const f=fields.map(x=>x.t=='month'?`<div class=
 /* Ist erfassen/bearbeiten: Datum nie nach heute (false = abgelehnt, nichts geändert) */
 function avdPaidAdd(d,a,src){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen. Zukünftiges bitte als Sonderzahlung (Plan) eintragen.');return false}const p={id:uid(),d,a};AVD().paid.push(p);if(src)avdBook(p,src);return true}
 function avdPaidEdit(p,d,a,e){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen.');return false}p.d=d;p.a=a;delete p.mid;delete p.sep;if(p.eid&&e)avdBook(p,e.b);else delete p.eid;return true}
-/* Einstieg auf der Vermögen-Seite: immer sichtbar, nie mit Beträgen (auch ohne Marktwert/Einzahlung) */
+/* Rentenlücke: Depotwert bei Rentenbeginn = heutiger Wert plus Raten laut Plan, Rendite wie beim Depot (S.fcRate). Wer führt: Dauerauftrag ab Startmonat, davor/ohne ihn der Sparplan; dazu geplante Sonderzahlungen.
+   Raten von einem Sparkonto fließen ins Depot und werden dort abgezogen (out, mit Kontozins cashRate), so zählt Umschichten nie doppelt und verschwindet auch nicht, wenn nur ein Baustein eingerechnet ist. Zulagen vorsichtig: erwartete werden NIE eingerechnet, nur als zul (Summe) getrennt ausgewiesen; gutgeschriebene stecken im Marktwert. */
+function avdProj(years,cashRate){const A=AVD(),R=avdRecs(),VA=vaultAccs(),n=years*12,g=Math.pow(1+(S.fcRate==null?7:S.fcRate)/100,1/12),gC=Math.pow(1+(+cashRate||0)/100,1/12),d0=new Date(),t0=today(),v0=avdVal(),ab=R.length?R.map(r=>(r.start||t0).slice(0,7)).sort()[0]:'9999-99',own=Array(n+1).fill(0),va=Array(n+1).fill(0),ym=m=>{const d=new Date(d0.getFullYear(),d0.getMonth()+m-1,1);return avdMk(d.getFullYear(),d.getMonth()+1)};
+  /* Dauerauftrag: echte Fälligkeiten und Beträge je Zeitraum (recOpen/recA): Aussetzen, geänderte Beträge, Rhythmus, Start und Ende gelten, schon Gebuchtes nicht noch einmal. Monat 1 = laufender Monat. */
+  if(R.length)for(let o=-1;o<=n+1;o++){const P=period(o);recOpen(P,o>1,R).forEach(({r,d})=>{const m=(d.getFullYear()-d0.getFullYear())*12+d.getMonth()-d0.getMonth()+1;if(m<1||m>n)return;const a=+recA(r,P)||0;(VA.includes(r.b)?va:own)[m]+=a})}
+  for(let m=1;m<=n;m++){const k=ym(m);if(k<ab){let a=avdRateAt(k);if(m==1){const F=avdFlows();a=Math.max(0,a-avdSum(F.filter(x=>x.d.slice(0,7)==k))-avdSum((A.paid||[]).filter(x=>!x.eid&&avdDone(x)&&!avdLinked(x,F)&&x.d.slice(0,7)==k)))}own[m]+=a}
+    own[m]+=avdSum((A.extra||[]).filter(e=>e.d>t0&&e.d.slice(0,7)==k))}
+  let v=v0,inv=v0,c=0,cs=0,add=0;const tot=[v],ins=[v],out=[0],outS=[0],Y={};for(let m=1;m<=n;m++){const q=own[m]+va[m];v=v*g+q;c=c*gC+va[m];cs+=va[m];inv+=q;add+=q;const y=ym(m).slice(0,4);Y[y]=(Y[y]||0)+q;if(m%(years<=1?1:12)==0){tot.push(v);ins.push(inv);out.push(c);outS.push(cs)}}
+  const cy=String(d0.getFullYear());let zul=0;Object.keys(Y).forEach(y=>{zul+=y==cy?Math.max(0,avdFoerd(avdPlanYear(+y).sum,A.kids).sum-avdZulYear(+y)):avdFoerd(Y[y],A.kids).sum});
+  return{v0,end:v,tot,ins,out,outS,outEnd:c,add:avdR2(add),Y,zul:avdR2(zul)}}
+/* Zeile „Altersvorsorge-Depot“ in Aufbau/Reserven sichtbar? Sonst (Beträge verborgen, noch kein Vermögen) steht der Einstieg unter dem Depot. */
+const avdRowOn=()=>depShow&&(wParts().some(p=>p.avd)||!vzOn('avd'));
+/* Einstieg ohne Beträge, unterhalb des Depots; ersetzt durch die Zeile in „Aufbau“, sobald Beträge eingeblendet sind */
 function avdEntryHtml(){return `<button class="mmcard pencard avdentry" data-setgo="avd" style="width:100%;text-align:left"><div class="pen-h"><span class="ico" style="background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)">${I('umbrella',18)}</span><div class="t"><b>Altersvorsorge-Depot</b><div class="s">Sparplan, staatliche Förderung, Plan und Ist</div></div><span class="chev">›</span></div></button>`}
 function bindAvd(){if(setView!='avd')return;const A=AVD(),num=v=>{const n=qNum(v);return isFinite(n)&&n>=0?n:0},upd=()=>{save();render()};
   const map={avdRate:v=>A.rate=num(v),avdKids:v=>A.kids=Math.round(num(v)),avdVal:v=>{const n=String(v||'').trim()===''?NaN:qNum(v);A.val=isFinite(n)&&n>=0?{a:n,d:today()}:null}};
