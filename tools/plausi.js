@@ -932,6 +932,57 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     S.start=28;S.startLW=false;S.startSal=true;S.salWait=7;S.exp=[];MSC=null;
     if(+salWaiting()?.bis!==+new Date(2027,0,4)||+period(0).e!==+new Date(2027,0,4))return 'Januargrenze';
   })()`);
+  await REG('Einkauf nach Offline-Konflikt (v831)','2026-12-31T12:00',`(()=>{
+    const seed={id:'x',n:'Testartikel',q:1,done:false,p:3},errors=[];
+    const st=(m,item)=>({_m:m,shop:{items:item?[item]:[]},exp:[{id:'f',a:m}]});
+    const base=JSON.parse(JSON.stringify(syBase(st(1,seed))));
+    if(JSON.stringify(base._shopFields).includes(seed.n))return 'Artikelwert in Metadaten';
+    const a=st(2,{...seed,done:true}),b=st(3,{...seed,q:3});
+    const run=(l,r,x=base)=>syMerge(structuredClone(l),structuredClone(r),x);
+    const item=m=>m.shop.items[0];
+    for(const m of [run(a,b),run(b,a)]){
+      if(!item(m).done||item(m).q!==3||m.exp.length!==1||m.exp[0].a!==3)errors.push('Felder oder Buchung');
+    }
+    const other=st(3,{...seed,q:7});
+    if(item(run(other,b)).q!==3||item(run(st(4,{...seed,q:5}),other)).q!==5)errors.push('Konflikt');
+    if(item(run(st(2),b))||item(run(a,st(3))))errors.push('Löschen');
+    const old={...base};delete old._shopFields;
+    if(item(run(a,b,old)).done||item(run(a,b,old)).q!==3)errors.push('Altbasis');
+    delete a.shop.items[0].p;b.shop.items[0].extra=true;
+    a.shop.dotReceipts={cmd:'applied'};b.shop.dotReceipts={absent:'missing'};
+    const m=run(a,b),x=item(m),rs=m.shop.dotReceipts;
+    if('p' in x||!x.extra||rs.absent!=='missing'||rs.cmd!=='applied')errors.push('optional/Quittung');
+    x.done=false;
+    dotShopApply(m.shop.items,[{id:'cmd',item_id:'x',op:'set_done',done:true,grant_id:'g'}],rs,'g');
+    if(x.done||item(run(m,b,syBase(b))).done)errors.push('Wiederholung');
+    return errors.join(', ')
+  })()`);
+  await REG('Planen, Sparziel und Budgetfilter mit Centbeträgen','2026-12-15T12:00',`(()=>{
+    S.start=1;S.startLW=S.startSal=false;S.hist='2026-12-01';S.exp=[];S.rec=[];S.planChg=[];
+    const [a,b]=BUDG,t=Date.now()-1000,later=+new Date(2026,11,20,12),errors=[];
+    const eq=(name,v,w)=>{if(JSON.stringify(v)!==JSON.stringify(w))errors.push(name+' '+JSON.stringify(v)+' statt '+JSON.stringify(w))};
+    const cents=x=>Math.round(x*100);
+    const old=budFor(a,period(0)),jan=pkey(period(1));
+    chgSet('b',a,123.45,jan,jan,'Test');
+    eq('Nur Januar',[0,1,2].map(o=>cents(budFor(a,period(o)))),[cents(old),12345,cents(old)]);
+    const g={ziel:200,dep:[{a:50.25},{a:29.74}],rate:40,d:+new Date(2027,2,15,12)};
+    const x=goalPlan(g);
+    eq('120,01 Rest auf drei Monate',[x.mo,x.need,x.ok],[3,41,false]);
+    g.rate=41;eq('Rate deckt Ziel',goalPlan(g).ok,true);
+    g.dep.push({a:120.01});eq('Ziel erreicht',goalPlan(g),null);
+    const add=(type,b,a,t,to)=>S.exp.push({id:uid(),type,b,a,t,to,c:'Test',n:'Test'});
+    add('out',a,10.25,t);add('out',b,5.50,t);add('tr',a,3.15,t,b);
+    add('out',a,8.75,later);add('tr',a,2.20,later,b);add('in',b,4.50,later);
+    add('out',a,50,+new Date(2027,0,1));
+    DV++;
+    for(const [name,bs,w] of [['A',[a],[1025,315,0,0]],['B',[b],[550,0,315,0]],['AB',[a,b],[1575,0,0,315]]]){
+      const r=reportData(bs);eq(name,[r.out,r.trOut,r.trIn,r.trInt].map(cents),w);
+    }
+    const f=fcRec(a,0,true),h=fcRec(b,0,true);
+    eq('Prognose A/B',[f.out,f.inn,h.out,h.inn].map(cents),[1095,0,0,670]);
+    eq('Plan Januar',cents(fcRec(a,1,true).out),5000);
+    return errors.join(', ')
+  })()`);
   await REG('Finanzmonat „Mit Gehaltseingang“: früh, wartend, später, Wartezeit abgelaufen, aus (v809)','2026-12-30T12:00',`(()=>{const o=[],OE=S.exp,O1=S.startLW,O2=S.start,O3=S.startSal,O4=S.salWait,D=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),sal=(m,d)=>({id:'sa'+d,type:'in',b:BUDG[0],c:'Gehalt',n:'Gehalt',a:3000,t:new Date(2026,m,d,9).getTime()}),chk=(l,x,w)=>{if(x!=w)o.push(l+': '+x+' statt '+w)};
     try{S.exp=[];S.startSal=true;S.startLW=true;S.salWait=7;MSC=null;
     chk('ohne Gehalt vor erwartetem Tag',D(period(0).s),'2026-11-30');

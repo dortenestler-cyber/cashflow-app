@@ -73,3 +73,6 @@
 
 ## v830 · Gehaltsfenster
 Am 25.10.2026 plus sieben Tagen endete die Suche um 23 Uhr am 31.10. Die Zahlung am 01.11. fehlte. Monatsgrenze und Wartehinweis verwenden jetzt lokale Mitternacht und prüfen auch über den Jahreswechsel.
+
+## v831 · Einkauf auf zwei Geräten
+Unabhängige Änderungen von Menge und Haken gingen im Objektvergleich verloren. Lokale Feldprüfsummen ergänzen den bisherigen Basisvergleich nur für shop.items. Artikel-Löschungen und Finanzbuchungen folgen weiter der bisherigen Regel.

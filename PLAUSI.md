@@ -50,3 +50,12 @@ Zahlen in Penny-Antworten und -Hinweisen = calc-Werte.
 1. Skript laufen lassen, jede `FEHLER`-Zeile nachstellen, beheben, `./bump.sh`, Commit, Push, `BUGS.md`.
 2. `WARNUNG` prüfen: echter Fehler oder bewusst so? Begründung in den Bericht.
 3. Neue Regel bei jedem behobenen Rechenfehler ergänzen, damit er nicht wiederkommt.
+
+## Dauerhafter Releasecheck ab Build 831
+
+1. Auf sauberem Stand Commit und Build festhalten. Mit den gepinnten Abhängigkeiten die vollständige Suite über `npm test --prefix tools` ausführen. Keine echten Daten oder Konten verwenden.
+2. Zusätzlich `node tools/audit829.cjs` und `node tools/audit-cache.cjs` ausführen. Erwartet werden 28 und 3 erfolgreiche Prüfungen. Der Name erinnert an den ursprünglichen Audit. Der Cachetest bindet nur Loopback und simuliert einen alten leeren Cache. Bei Bedarf den Chromium-Pfad als CHROME angeben.
+3. Finanzmonat am 25. mit sieben Wartetagen vor und nach beiden Zeitumstellungen sowie Silvester prüfen. Untere Grenze zehn lokale Kalendertage vor dem Sollbeginn, oberer Eingangstag inklusive. Ohne Eingang endet das Warten zu Beginn des Grenztags. Keine Lücke zwischen benachbarten Perioden. Auch den Hinweis für Dezember am 1. Januar prüfen.
+4. Monatsplanung und Ist trennen. Die einmalige Januaränderung 123,45 darf Dezember und Februar nicht ändern. Ziel 200 abzüglich 50,25 und 29,74 ergibt bei drei Monaten 41 ganze Euro Mindestrate. Bei Ausgaben 10,25 und 5,50 sowie Transfer 3,15 die Filter A, B und beide prüfen. Der Transfer ist nur über beide zusammen intern. Geplante 10,95 Abgang und 6,70 Zugang getrennt von Ist halten. 50 am 1. Januar zählen erst im Januar.
+5. Nach gemeinsamer Synchronisierung auf zwei Testgeräten offline Haken und Menge desselben Artikels ändern, dann in beiden Reihenfolgen verbinden. Beide Änderungen erhalten. Bei gleichem Feld zählt der neuere Dokumentzeitstempel, bei Gleichstand der Server. Entfernen gewinnt gegen Bearbeiten. Fehlende Altmetadaten nutzen die alte Regel bis eine neue Basis gespeichert wurde. Wiederholung nach Quittung darf eine manuelle Korrektur nicht überschreiben. Separat mit alter Version und neuem Gerät prüfen.
+6. Vor Rollout weiterhin auf echten Testgeräten prüfen. iOS-Hintergrundwechsel, parallele Geräte mit Live-Transport, bestehende geöffnete PWA beim Update, echte Push-Zustellung, Siri, Kursdienst und Bankimport sind durch lokale Chromium-, Merge- und Serverersatztests nicht belegt. Produktivkonten und echte Schlüssel bleiben außen vor.
