@@ -1025,5 +1025,18 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const m2=syMerge(q(m1),q(rem),null);if(JSON.stringify(m2.exp.map(e=>[e.id,e.src||'']).sort())!=JSON.stringify(m1.exp.map(e=>[e.id,e.src||'']).sort())||m2.exp.length!=m1.exp.length)o.push('Sync-Retry nicht idempotent');
     const rt=JSON.parse(JSON.stringify(m1));if(rt.exp.some(e=>e.src&&!SRCL[e.src]))o.push('unbekannte Quelle nach Rundlauf');
     }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
+  /* v837: Herkunft aus dem serverseitigen Inbox-Feld `source` bis zum Chip; Freitext, falsche Werte und fehlendes Feld ergeben nie eine Quelle */
+  await REG('Inbox-source: nur gültiger Serverwert wird Quelle, Wiederholung bucht nicht doppelt, Sync erhält src (v837)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),OP=PAYSV,b=BUDG[0],c=cats(b)[0][0],q=x=>JSON.parse(JSON.stringify(x));try{S.exp=[];S.clipSeen=[];S.paySeen=[];
+    const row=(id,txt,source)=>Object.assign({id,txt,created_at:'2026-12-31T10:00:00Z',status:'offen'},source===undefined?{}:{source});
+    const rows=[row(901,'Buchung: 12,34 Euro dot Testladen Lebensmittel','dot'),row(902,'Buchung: 5 Euro Kiosk','admin'),row(903,'Buchung: 6 Euro dot Kiosk'),row(904,'Buchung: 7 Euro Café','siri'),row(905,'Buchung: 8 Euro Markt','DOT')];
+    paySvSet(rows);const S9=r=>PAYSRC[payKey(payLine(r))]||'';
+    if(S9(rows[0])!='dot')o.push('gültiges dot nicht übernommen');if(S9(rows[1])||S9(rows[4]))o.push('ungültiger Wert wurde Quelle');if(S9(rows[2]))o.push('Freitext dot wurde Quelle');if(S9(rows[3])!='siri')o.push('siri nicht übernommen');
+    const mkr=(r,n,a)=>({type:'out',b,c,a,n,dt:today(),tag:'siri',key:payKey(payLine(r)),src:S9(r)||undefined});
+    clipCommit([mkr(rows[0],'Testladen',12.34)],true);clipCommit([mkr(rows[1],'Kiosk',5)],true);clipCommit([mkr(rows[2],'Kiosk2',6)],true);
+    const g=n=>S.exp.find(e=>e.n==n);if(!g('Testladen')||g('Testladen').src!='dot')o.push('Buchung ohne dot');if(g('Kiosk').src||g('Kiosk2').src)o.push('Buchung mit falscher Quelle');
+    paySvSet(rows);if(S9(rows[0])!='dot')o.push('Wiederholung verliert Herkunft');
+    const loc=q(S);loc.exp=[Object.assign(q(g('Testladen')))];loc._m=2000;const rem=q(S);rem.exp=[];rem._m=1000;const m=syMerge(q(loc),q(rem),null);if(!m.exp.find(e=>e.n=='Testladen'&&e.src=='dot'))o.push('Sync verliert dot');
+    tab='list';render();if(!document.body.innerHTML.includes('data-src="dot"'))o.push('Dot-Chip fehlt');
+    }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1];paySvSet(OP||[])}return o.join('; ')})()`);
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();

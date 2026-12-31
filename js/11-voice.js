@@ -147,8 +147,10 @@ let siriBusy=false,PAYSV=null,PAYLOG=null;const PAYKEY={},IPH=/iPhone|iPod/.test
 const payV=()=>{try{return +(localStorage.getItem('cfPayV')||0)}catch(e){return 0}};
 const PIDRX=/\s*\[#\d+\]\s*$/,payBase=x=>{let v=String(x.txt||'').trim();if(!CLIPPFX.test(v))v='Apple Pay '+v;return /\d{1,2}\.\d{1,2}\.\d{2,4}|\d{1,2}\.\s*[A-Za-zÄÖÜäöü]{3,}\.?\s*\d{4}/.test(v)?v:v+' · '+new Date(Date.parse(x.created_at)||Date.now()).toLocaleString('de-DE')},payLine=x=>payBase(x)+(x.id?' [#'+x.id+']':'');
 const payKey=l=>String(l).trim().toLowerCase();
-function paySvLoad(){if(PAYSV)return PAYSV;try{PAYSV=JSON.parse(localStorage.getItem('cfPaySv')||'[]')}catch(e){PAYSV=[]}PAYSV.forEach(x=>PAYKEY[payKey(payLine(x))]=x.id);return PAYSV}
-function paySvSet(L){PAYSV=L;L.forEach(x=>PAYKEY[payKey(payLine(x))]=x.id);try{localStorage.setItem('cfPaySv',JSON.stringify(L))}catch(e){}}
+/* v837: Herkunft je Inbox-Zeile. Nur das serverseitig gesetzte Feld `source` zählt (Testentwurf supabase/drafts/inbox-source.md); fehlt es oder ist der Wert unbekannt, bleibt die Quelle leer (unbekannt). Nie aus Freitext ableiten. */
+const PAYSRC={},srcOk=v=>v==='siri'||v==='applepay'||v==='dot'?v:'',srcRow=x=>{const k=payKey(payLine(x)),s=srcOk(x&&x.source);if(s)PAYSRC[k]=s;else delete PAYSRC[k]};
+function paySvLoad(){if(PAYSV)return PAYSV;try{PAYSV=JSON.parse(localStorage.getItem('cfPaySv')||'[]')}catch(e){PAYSV=[]}PAYSV.forEach(x=>{PAYKEY[payKey(payLine(x))]=x.id;srcRow(x)});return PAYSV}
+function paySvSet(L){PAYSV=L;L.forEach(x=>{PAYKEY[payKey(payLine(x))]=x.id;srcRow(x)});try{localStorage.setItem('cfPaySv',JSON.stringify(L))}catch(e){}}
 function payDone(keys,st){paySvLoad();const ids=[...new Set((keys||[]).map(k=>PAYKEY[payKey(k)]).filter(Boolean))];if(!ids.length)return;paySvSet(PAYSV.filter(x=>!ids.includes(x.id)));if(payV()>=11)pushCall('inbox_set',{ids,st:st||'erledigt'}).catch(()=>{})}
 const payIs=x=>{const t=String(x.txt||'');return (CLIPPFX.test(t.trim())||/\bkarte\s*:/i.test(t))&&!SMARTRX.test(t)};
 const walletRow=x=>payIs(x)&&/^\s*apple ?pay\b|\bkarte\s*:/i.test(String(x.txt));
@@ -295,7 +297,7 @@ function clipCommit(recs,fromInbox=false){const sn=snap(),done=[],bad=[],keys=[]
  qkAdd(done.map(r=>r.id));save();render();tell(done.length?`${done.length} Buchung${done.length>1?'en':''} gesichert${ruN?' · '+eur(ruN)+' Wechselgeld angelegt':''}${bad.length?' · '+bad.join(', '):''}`:'Nichts gebucht: '+bad.join(', '),done.length?()=>restore(sn):undefined);
  const gro=done.filter(isGro);if(gro.length)setTimeout(()=>shopRecon(gro),500)}
 const clipLine=r=>`<div class="clipb"><b>${r.type=='in'?'+':r.type=='tr'?'':'−'}${eur(r.a)}</b> ${esc(r.n||r.c||'Umbuchung')}<div class="s">${r.type=='in'?'Einnahme':r.type=='tr'?'Umbuchung':'Ausgabe'}${r.c?' · '+esc(r.c):''} · ${r.type=='in'?'auf':'von'} ${esc(SHORT[r.b]||r.b)}${r.card?' · '+esc(r.card):''}${r.type=='out'&&ruFor({type:'out',b:r.b,card:r.card},r.tag)&&ruAmt(r.a)?' · +'+eur(ruAmt(r.a))+' Wechselgeld → '+esc(ruLab(ruTo(r),ruDepOf(r))):''}${r.type=='tr'?' → '+esc(SHORT[r.to]||r.to):''}${r.t?' · '+new Date(r.t).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):r.dt!=today()?' · '+new Date(r.dt+'T12:00').toLocaleDateString('de-DE'):''}</div></div>`;
-const clipPre=r=>({type:r.type,b:r.b,to:r.to,c:r.c,amt:String(r.a),n:r.n,dt:r.dt,src:r.tag,card:r.card||''});
+const clipPre=r=>({type:r.type,b:r.b,to:r.to,c:r.c,amt:String(r.a),n:r.n,dt:r.dt,src:r.tag,sx:r.src||'',card:r.card||''});
 /* ---------- Einkauf mit dem Einkaufszettel abgleichen ---------- */
 const isGro=r=>r&&r.type=='out'&&(/lebensmittel|drogerie|haushalt|supermarkt/i.test(r.c||'')||SUPRX.test(r.n||''));
 function shopRecon(recs){const sh=shopS(),D=sh.items.filter(x=>x.done);if(!D.length||!recs.length)return;
@@ -388,8 +390,8 @@ Object.assign(TIPFN,{
   const asks=fresh.filter(o=>o.kind=='ask'),urge=fresh.some(o=>o.kind=='urge'),empty=fresh.filter(o=>o.kind=='empty');
   mark(fresh.filter(o=>!['pay','book'].includes(o.kind)).map(o=>o.key));
   const recs=[],open=[];fresh.filter(o=>o.kind=='pay'||o.kind=='book').forEach(o=>{
-   if(o.kind=='pay'){const r=clipPay(o.x);if(r){r.key=o.key;recs.push(r)}else{const m=clipMerchant(o.body)||'Apple Pay',g=clipGuess(m),pre={type:'out',n:m,dt:o.ts?ymd(o.ts):today(),src:'applepay'};if(g){pre.c=g.c;pre.b=g.b}open.push({key:o.key,pre,lab:(m=='Apple Pay'?'Apple Pay <b>ohne Händler</b>':'Apple Pay bei <b>'+esc(m)+'</b>')+(pre.c?' · '+esc(pre.c):'')+' · ohne Betrag'})}}
-   else{const P=clipParse(o.strip,'siri');P.recs.forEach(r=>{r.key=o.key;if(o.ts){r.t=o.ts;r.dt=ymd(o.ts)}recs.push(r)});if(!P.recs.length)open.push({key:o.key,pre:{type:'out',n:o.strip,src:'siri'},lab:'„'+esc(o.strip)+'“ · kein Betrag erkannt'})}});
+   if(o.kind=='pay'){const r=clipPay(o.x);if(r){r.key=o.key;recs.push(r)}else{const m=clipMerchant(o.body)||'Apple Pay',g=clipGuess(m),pre={type:'out',n:m,dt:o.ts?ymd(o.ts):today(),src:'applepay',sx:'applepay'};if(g){pre.c=g.c;pre.b=g.b}open.push({key:o.key,pre,lab:(m=='Apple Pay'?'Apple Pay <b>ohne Händler</b>':'Apple Pay bei <b>'+esc(m)+'</b>')+(pre.c?' · '+esc(pre.c):'')+' · ohne Betrag'})}}
+   else{const P=clipParse(o.strip,'siri');P.recs.forEach(r=>{r.key=o.key;if(PAYSRC[o.key])r.src=PAYSRC[o.key];if(o.ts){r.t=o.ts;r.dt=ymd(o.ts)}recs.push(r)});if(!P.recs.length)open.push({key:o.key,pre:{type:'out',n:o.strip,src:'siri',sx:PAYSRC[o.key]||''},lab:'„'+esc(o.strip)+'“ · kein Betrag erkannt'})}});
   const dups=[];{const pays=recs.filter(r=>r.tag=='applepay');for(let i=recs.length-1;i>=0;i--){const r=recs[i],ex=S.exp.find(e=>e.type=='out'&&Math.abs(e.a-r.a)<0.005&&Math.abs(e.t-(r.t||Date.now()))<36*3600e3&&((r.tag=='applepay')!==(e.tg||[]).includes('applepay'))),inb=r.tag!='applepay'&&pays.some(p=>Math.abs(p.a-r.a)<0.005);if(ex||inb){r.dupOf=ex?(ex.n||ex.c||'Buchung')+' '+new Date(ex.t).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'Apple-Pay-Zahlung oben';dups.unshift(r);recs.splice(i,1)}}}
   save();render();
   if(!recs.length&&!open.length&&!misc.length&&!empty.length&&!dups.length&&shopN.length){prevTab=tab;tab='more';setView='shop';render();scrollTo(0,0);shopVoiceDone(shopN)}

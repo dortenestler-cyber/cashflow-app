@@ -1,25 +1,35 @@
-# Testentwurf: Herkunftsfeld für die Inbox (NICHT angewendet)
+# Testentwurf: Herkunft der Inbox-Einträge (Siri, Apple Pay, Dot)
 
-Stand: Entwurf für die Prüfung. Nichts davon ist in Supabase eingespielt, und der Client braucht es nicht.
+**Status: Entwurf. In Supabase ist nichts angewendet. Migration und Merge brauchen Dodos Freigabe.**
 
-## Problem
-Siri-Kurzbefehle, Apple-Pay-Automation und der Dot-Eingang schreiben in dieselbe Tabelle `public.inbox` (`user_id`, `txt`, `status`). Es gibt kein Herkunftsmerkmal. Freitext wie „dot“ ist kein Merkmal, weil jeder ihn tippen kann.
+## Ziel
+Richtige Hashtag-Chips für Siri, Apple Pay und Dot, ohne Freitext zu vertrauen. Einträge ohne Herkunft bleiben „unbekannt“ (kein Chip).
 
-## Vorschlag
-- Neue Spalte `source text` mit Check `source in ('siri','applepay','dot')`, Standard NULL (= unbekannt).
-- Schreibpfad kontrolliert: `push` (op `siri`) setzt `siri`, bzw. `applepay` beim Wallet-Format. Der Dot-Pfad setzt `dot` serverseitig mit eigenem Schlüssel. Clients (`inbox_add`) dürfen `source` nie setzen.
-- Spalte bei bestehenden Zeilen unverändert lassen (NULL), keine Rückfüllung.
+## Datenfluss
+1. **Schreibweg (nur serverseitig):**
+   - `push` (op `siri`) setzt `source='applepay'` bei Wallet-Format (Text beginnt mit „Apple Pay“), sonst `source='siri'`.
+   - Der Dot-Weg schreibt mit seiner serverseitigen Rolle `source='dot'`.
+   - Client-Rollen (`anon`, `authenticated`) können `source` nicht setzen: Trigger in `inbox-source.sql` setzt es auf NULL zurück. `inbox_add` aus der App liefert damit immer NULL (unbekannt).
+2. **Lesen:** `push` (op `inbox`) liefert zusätzlich `source` (Auswahlliste um `source` erweitern).
+3. **Client (diese Änderung, v837):** `siriPull` merkt sich je Zeile `source` (nur `siri|applepay|dot`, alles andere = leer) unter dem Zeilenschlüssel. `clipRun` setzt `rec.src` beim Buchen, auch über die Buchungsmaske (`sx`). Die Anzeige zeigt den Chip nur aus `src`.
+4. **Altbestand:** Zeilen ohne `source` und bereits gebuchte Buchungen bleiben unbekannt, nichts wird nachgetragen oder umgeschrieben.
 
-```sql
-alter table public.inbox add column if not exists source text
-  check (source is null or source in ('siri','applepay','dot'));
-```
+## Patch für `push` (Entwurf)
+- Beim Einfügen im Zweig `op === "siri"`: `insert({ user_id: su, txt, source: /^apple ?pay/i.test(txt) ? "applepay" : "siri" })`.
+- Im Zweig `op === "inbox"`: `select("id,txt,created_at,status,done_at,source")` und in der Nicht-`all`-Variante ebenso.
+- `inbox_add` bleibt unverändert (Trigger setzt NULL).
 
-## Client
-- Ohne das Feld (heute): nur Apple Pay (Wallet-Format) und Einkaufszettel/Wechselgeld bekommen einen Quellen-Chip. Siri/Dot-Einträge bekommen keinen, Text bleibt unverändert.
-- Mit dem Feld: `source` müsste durch die textbasierte Abholung (`payLine`/`clipRun`) bis in `clipCommit` durchgereicht werden, dort `rec.src = source`. Das ist noch nicht gebaut und braucht einen eigenen Schritt samt Test.
+## Reihenfolge (kompatibel)
+1. **Client v837 ausliefern.** Funktioniert ohne Feld (kein Chip für Siri/Dot, Apple Pay wie bisher).
+2. **SQL einspielen** (`inbox-source.sql`): nur additive Spalte und Trigger. Alte `push`-Version v9 läuft weiter.
+3. **`push` neu deployen** mit dem Patch oben. Ab jetzt tragen neue Siri/Apple-Pay-Zeilen eine Herkunft.
+4. **Dot-Weg** stellt auf `source='dot'` um.
+5. Negativtests aus dem SQL-Kommentar gegen eine Test-Instanz, dann erst produktiv.
 
-## Negativtests (vor Einführung)
-- `inbox_add` mit eigenem `source` wird abgelehnt oder ignoriert.
-- Text „Buchung: … dot …“ ohne `source` ergibt keinen Dot-Chip.
-- Wiederholter Abruf derselben Zeile bucht nicht doppelt und ändert `src` nicht.
+## Rollback
+Umgekehrt: Dot-Weg ohne `source`, `push` auf v9 zurück, dann Trigger, Funktion und Spalte löschen (Rollback-SQL in der Datei). Der Client bleibt kompatibel. Bereits gebuchte Buchungen behalten ihr lokales `src`, es sind keine Daten betroffen.
+
+## Restrisiken
+- Wer den Service-Schlüssel hat, kann jede Herkunft setzen. Schlüssel nie in Clients oder Assistenten.
+- Zeilen, die die App selbst neu einreiht (Smart-Zeilen über `inbox_add`), verlieren ihre Herkunft (werden unbekannt).
+- Echter Test mit iPhone und Supabase steht aus.
