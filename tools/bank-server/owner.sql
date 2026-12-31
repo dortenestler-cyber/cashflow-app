@@ -22,9 +22,10 @@ create policy scoped on bank_consent for all to bank_worker
  with check (owner_id=nullif(current_setting('bank.owner',true),'')::uuid);
 
 create table cleanup(owner_id uuid not null, handle uuid primary key);
-create table quota(owner_id uuid not null, bank text not null, account uuid not null,
+-- Keyed by owner and bank, not by provider account id: the id may change with every new session.
+create table quota(owner_id uuid not null, bank text not null,
  hits bigint[] not null default '{}', retry bigint not null default 0,
- primary key(owner_id,bank,account));
+ primary key(owner_id,bank));
 do $$declare t text;begin
  foreach t in array array['cleanup','quota'] loop
  execute format('alter table %I enable row level security',t);

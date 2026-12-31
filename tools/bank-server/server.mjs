@@ -1,6 +1,6 @@
 // Non-deployed, in-process server. No listener, external network or service-role key.
 import {SignJWT,jwtVerify} from 'jose'
-import {randomUUID} from 'node:crypto'
+import {randomUUID,createHmac} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {PGlite} from '@electric-sql/pglite'
 import {profiles} from './adapters.mjs'
@@ -62,6 +62,9 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
  requireOk(Object.hasOwn(profiles,profile))
  const adapter=profiles[profile]
  const now=()=>Math.floor(clock()/1000)
+ // Provider only ever sees a keyed pseudonym, never the app's user id. Secret from the server secret store.
+ requireOk(Buffer.isBuffer(keys.pseudonym)&&keys.pseudonym.length>=32)
+ const pseudonym=sub=>createHmac('sha256',keys.pseudonym).update('psu-v1:'+sub).digest('hex')
  async function execute(user,body,live,signal){
  const json=async response=>JSON.parse(await bounded(response,512*1024,signal))
  async function call(method,path,body){
@@ -123,7 +126,7 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
      })
      const data=await json(await call('POST','/auth',{access:{balances:false,transactions:true,
        valid_until:new Date(until*1000).toISOString()},aspsp:{country:'DE',name:adapter.name},
-       psu_type:'personal',psu_id:user.sub,state,redirect_url:callback}))
+       psu_type:'personal',psu_id:pseudonym(user.sub),state,redirect_url:callback}))
      requireOk(data.url===provider+'/consent/'+state&&live()&&uuid(data.authorization_id)&&/^[a-f0-9]{64}$/.test(data.psu_id_hash))
      const saved=await scoped(q=>q('update bank_consent set authorization_id=$1,psu_hash=$2 where state=$3 and not blocked returning sid',
        [data.authorization_id,data.psu_id_hash,state]))
@@ -137,7 +140,7 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
      requireOk(grant)
      // Isolated mock attestation only. No such assertion assumed on the live API.
      const proof=await attest(body.code)
-     requireOk(proof?.state===body.state&&proof.owner===user.sub&&proof.authorization_id===grant.authorization_id&&
+     requireOk(proof?.state===body.state&&proof.owner===pseudonym(user.sub)&&proof.authorization_id===grant.authorization_id&&
        proof.psu_id_hash===grant.psu_hash&&uuid(proof.account)&&uuid(proof.session))
      requireOk((await scoped(q=>q('update bank_consent set reserved=$1 where state=$2 and blocked returning sid',[proof.session,body.state]))).length===1)
      const data=await json(await call('POST','/sessions',{code:body.code}))
@@ -166,20 +169,20 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
    let pages=0
    const rows=await bank.read(async(path,query)=>{
      requireOk(++pages<=4&&await valid()&&(query.continuation_key?.length??0)<=512)
-     const params=[user.sub,adapter.name,row.account_id]
+     const params=[user.sub,adapter.name]
      await scoped(async q=>{
-       await q('insert into quota(owner_id,bank,account) values($1,$2,$3) on conflict do nothing',params)
-       const [limit]=await q('select hits,retry from quota where bank=$1 and account=$2 for update',params.slice(1))
+       await q('insert into quota(owner_id,bank) values($1,$2) on conflict do nothing',params)
+       const [limit]=await q('select hits,retry from quota where owner_id=$1 and bank=$2 for update',params)
        const hits=limit.hits.filter(t=>t>now()-86400)
        requireOk(hits.length<4&&limit.retry<=now())
-       await q('update quota set hits=$3 where bank=$1 and account=$2',[...params.slice(1),[...hits,now()]])
+       await q('update quota set hits=$3 where owner_id=$1 and bank=$2',[...params,[...hits,now()]])
      })
      const res=await call('GET',path,query)
      if(res.status===429){
        const delay=res.headers.get('retry-after')
        const seconds=delay&&/^\d{1,9}$/.test(delay)?Number(delay):Math.ceil(Date.parse(delay)/1000)-now()
-       await scoped(q=>q('update quota set retry=greatest(retry,$3) where bank=$1 and account=$2',
-         [...params.slice(1),now()+Math.max(60,seconds||86400)]))
+       await scoped(q=>q('update quota set retry=greatest(retry,$3) where owner_id=$1 and bank=$2',
+         [...params,now()+Math.max(60,seconds||86400)]))
        throw Error('denied')
      }
      const message=await json(res)
