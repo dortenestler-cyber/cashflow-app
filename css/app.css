@@ -202,6 +202,7 @@ body.mm .mval{display:flex;flex-direction:column;align-items:flex-end;font-size:
 body.mm .tip{border-left:4px solid var(--warn)}body.mm .tip.bad{border-left-color:var(--bad)}
 
 .tags{font-size:11px;color:var(--blue)}
+.srcchip{display:inline-block;padding:1px 7px;border-radius:9px;background:rgba(168,200,170,.16);color:var(--muted);font-weight:600}
 .srow{padding:10px 14px;display:flex;flex-direction:column;gap:6px}.srow+.srow{border-top:.5px solid var(--sep)}
 .srow-h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
 .cmp{display:grid;grid-template-columns:1.1fr repeat(3,1fr);gap:8px 10px;padding:12px 14px;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
@@ -1787,3 +1788,32 @@ html body.mm .pm-back{display:block;margin:0 0 6px;padding-block:6px}
 .bza{padding:2px 12px 12px}.bzab{background:var(--fill);border-radius:12px;padding:8px 10px;font-size:13px}.bzab>div,.bzm{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}.bzm{padding:6px 0}
 .bzo .bzt{flex:none;border:0;border-radius:10px;padding:2px 8px;font:inherit;font-size:12px;background:var(--fill);color:var(--muted)}.bzo .bzt.on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}.bzo em{font-style:normal;font-size:12px;color:var(--muted)}
 .lrf-c{padding-top:2px;padding-bottom:2px;opacity:.85}.lrf-c .lrf-t{padding-left:30px}
+
+.shopShare.mmcard{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;overflow-wrap:anywhere}
+.shopShare .btn{width:100%;min-width:0;white-space:normal;height:auto;line-height:1.35;padding:12px}
+.shopShare [hidden]{display:none}
+
+/* v835 (Test): Einheitliches Design – goldene, fein gezeichnete Icons, kompakte abgerundete Kacheln mit dezentem Rahmen, salbeifarbene Zweitinfos.
+   Nur Farben, Linienstärke, Rahmen und Abstände; Heute-Kachel (Monstera-Blatt) und alle Diagramme bleiben unberührt. Muss ganz am Ende stehen. */
+html:root:root:root:root body.mm.mm{--gold:#9A6F12;--sage:#5E7A68;--tbd:1px solid rgba(47,106,74,.16);--tgap:12px;--trad:20px}
+@media (prefers-color-scheme:dark){html:root:root:root:not([data-theme="light"]) body.mm.mm{--gold:#E6C48C;--sage:#9FB8A6;--tbd:1px solid rgba(159,184,166,.20)}}
+html:root:root:root[data-theme="dark"] body.mm.mm{--gold:#E6C48C;--sage:#9FB8A6;--tbd:1px solid rgba(159,184,166,.20)}
+/* Icons: Gold, feine Linie */
+html body.mm .i{stroke:var(--gold);stroke-width:1.5}
+html body.mm .tabbar .i,html body.mm .tabbar svg:not(.i){stroke-width:1.5}
+html body.mm .tabbar button:not(.on):not(.tb-new):not(.tb-plus){color:var(--sage)!important}
+html body.mm .tabbar button:not(.tb-new):not(.tb-plus) svg{stroke:var(--sage)}
+html body.mm .tabbar button.on svg{stroke:var(--gold)}
+html body.mm .tabbar button.on{color:var(--gold)!important}
+html body.mm .search .i,html body.mm .shedit .i{stroke:var(--sage)}
+html body.mm :is(.btn:not(.soft),.tb-new) .i{stroke:var(--onac)!important}
+/* Kacheln: kompakt, abgerundet, dezenter Rahmen, einheitlicher Abstand */
+html body.mm .days .mmcard,html body.mm .group,html body.mm .mmcard,html body.mm .chartbox,html body.mm .mhome .group,html body.mm .pnline{border-radius:var(--trad)!important;border:var(--tbd)!important;box-shadow:none!important}
+html body.mm .days .mmcard{margin-bottom:var(--tgap)}
+html body.mm .pnline{padding:10px 14px!important;margin-bottom:var(--tgap)!important}
+html body.mm .hb-chip{border:var(--tbd)!important}
+html body.mm .hb-panel{border:var(--tbd)!important}
+/* Zweitinfos in Salbei, Beträge klar */
+html body.mm :is(.mmrow small,.mmcat small,.note,.dayh .v,.hb-kz span,.sub,.hc-s){color:var(--sage)!important}
+html body.mm .swr .v,html body.mm .swr b,html body.mm .mmrow .v{font-weight:700;font-variant-numeric:tabular-nums}
+html body.mm .srcchip{color:var(--sage)!important;background:transparent!important;border:var(--tbd);font-weight:600}

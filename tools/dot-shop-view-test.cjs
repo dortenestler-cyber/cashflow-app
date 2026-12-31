@@ -13,21 +13,21 @@ const path = require('node:path');
       S.onb=true;
       $('sheetRoot').replaceChildren();
       $('modalRoot').replaceChildren();
-      tab='more';setView='shop';render();
+      tab='more';setView='shopShare';render();
       const show=()=>{$('sheetRoot').innerHTML='<div id="dtTok">Platzhalter</div>'};
       const closed=()=>!$('sheetRoot').childElementCount;
       const results=[];
       show();shopModeOn();results.push(closed());shopModeOff();
-      setView='shop';render();
+      setView='shopShare';render();
       show();setView=null;render();results.push(closed());
-      setView='shop';render();
+      setView='shopShare';render();
       show();window.dispatchEvent(new Event('pagehide'));results.push(closed());
       show();S.pin='placeholder';lock();results.push(closed());
       $('lockRoot').replaceChildren();S.pin='';
       // Delay a harmless render across leaving and returning to the same view.
       const view=dotShopViewId;
       const delayed=Promise.resolve().then(()=>dotShopShowToken('Platzhalter',view));
-      setView=null;render();setView='shop';render();
+      setView=null;render();setView='shopShare';render();
       await delayed;results.push(view!==dotShopViewId&&closed());
       const items=[{id:'pear',done:false}];
       dotShopApply(items,[true,false,true].map((done,i)=>({
