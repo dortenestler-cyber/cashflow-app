@@ -1013,5 +1013,17 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     openSheet(s);if($('etags')&&/siri/i.test($('etags').value))o.push('Quelle steht im Tags-Feld');$('etags').value='#urlaub';$('ok').click();const s2=S.exp.find(e=>e.id==s.id);if(!s2||s2.src!='siri'||!(s2.tg||[]).includes('siri')||!(s2.tg||[]).includes('urlaub'))o.push('Bearbeiten verliert Quelle/Tag');
     $('modalRoot').innerHTML='';tab='list';render();const h=document.body.innerHTML;if(!h.includes('data-src="siri"'))o.push('Chip fehlt in Liste');
     }catch(x){o.push('Fehler '+x.message)}finally{$('modalRoot').innerHTML='';S.exp=JSON.parse(OE)}return o.join('; ')})()`);
+  /* v835: Quelle bei Sync, Retry und Dedupe – simulierte Ablage (nur JSON im Speicher, synthetische Daten, keine echte Server-Ablage) */
+  await REG('Quellen-Hashtags: Retry/Dedupe der Kartenzahlung und Sync-Zusammenführung erhalten src (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),b=BUDG[0],c=cats(b)[0][0],q=x=>JSON.parse(JSON.stringify(x));try{S.exp=[];S.clipSeen=[];S.paySeen=[];
+    const r={type:'out',b,c,a:7,n:'Testladen',dt:today(),tag:'applepay',key:'k-synth-1'};
+    clipCommit([r],true);clipCommit([q(r)],true);const ap=S.exp.filter(e=>e.n=='Testladen');if(ap.length!=1)o.push('Retry bucht doppelt: '+ap.length);else if(ap[0].src!='applepay'||(ap[0].n||'').includes('#'))o.push('Apple Pay: src fehlt oder Text verändert');
+    if(!payHandled('k-synth-1'))o.push('Schlüssel nicht als bearbeitet vermerkt');
+    const mk=(id,src,n)=>({id,type:'out',b,c,a:3,n,t:Date.now()-5e3,tg:src?[src]:[],src});
+    const loc=q(S);loc.exp=[mk('sx1','siri','A')];loc._m=2000;const rem=q(S);rem.exp=[Object.assign(mk('sx1','siri','A'),{tg:['siri','urlaub']}),mk('sx2','applepay','B'),mk('sx3',null,'C')];rem.exp[2].tg=[];delete rem.exp[2].src;rem._m=1000;
+    const m1=syMerge(q(loc),q(rem),null),g=id=>m1.exp.find(e=>e.id==id);
+    if(!g('sx1')||g('sx1').src!='siri')o.push('Sync: lokale Quelle verloren');if(!g('sx2')||g('sx2').src!='applepay')o.push('Sync: entfernte Quelle verloren');if(!g('sx3')||g('sx3').src)o.push('Sync: manuelle Buchung bekam Quelle');
+    const m2=syMerge(q(m1),q(rem),null);if(JSON.stringify(m2.exp.map(e=>[e.id,e.src||'']).sort())!=JSON.stringify(m1.exp.map(e=>[e.id,e.src||'']).sort())||m2.exp.length!=m1.exp.length)o.push('Sync-Retry nicht idempotent');
+    const rt=JSON.parse(JSON.stringify(m1));if(rt.exp.some(e=>e.src&&!SRCL[e.src]))o.push('unbekannte Quelle nach Rundlauf');
+    }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
