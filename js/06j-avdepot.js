@@ -56,6 +56,8 @@ function avdAsk(title,fields,ok){const f=fields.map(x=>x.t=='month'?`<div class=
 /* Ist erfassen/bearbeiten: Datum nie nach heute (false = abgelehnt, nichts geändert) */
 function avdPaidAdd(d,a,src){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen. Zukünftiges bitte als Sonderzahlung (Plan) eintragen.');return false}const p={id:uid(),d,a};AVD().paid.push(p);if(src)avdBook(p,src);return true}
 function avdPaidEdit(p,d,a,e){if(!d||!(a>0))return false;if(d>today()){tell('Ist-Einzahlungen können nicht in der Zukunft liegen.');return false}p.d=d;p.a=a;if(p.eid&&e)avdBook(p,e.b);return true}
+/* Einstieg auf der Vermögen-Seite: immer sichtbar, nie mit Beträgen (auch ohne Marktwert/Einzahlung) */
+function avdEntryHtml(){return `<button class="mmcard pencard avdentry" data-setgo="avd" style="width:100%;text-align:left"><div class="pen-h"><span class="ico" style="background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)">${I('umbrella',18)}</span><div class="t"><b>Altersvorsorge-Depot</b><div class="s">Sparplan, staatliche Förderung, Plan und Ist</div></div><span class="chev">›</span></div></button>`}
 function bindAvd(){if(setView!='avd')return;const A=AVD(),num=v=>{const n=qNum(v);return isFinite(n)&&n>=0?n:0},upd=()=>{save();render()};
   const map={avdRate:v=>A.rate=num(v),avdKids:v=>A.kids=Math.round(num(v)),avdVal:v=>{const n=String(v||'').trim()===''?NaN:qNum(v);A.val=isFinite(n)&&n>=0?{a:n,d:today()}:null}};
   const st=$('avdStart');if(st)st.querySelectorAll('select').forEach(el=>el.onchange=()=>{const v=avdMonVal('avdStart');if(v){A.start=v;upd()}});
