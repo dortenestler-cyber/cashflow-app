@@ -19,7 +19,7 @@ register(alice);register(bob)
 const mint=(u,key=app,exp=180)=>new SignJWT({...u,role:'authenticated'}).setProtectedHeader({alg:'ES256'})
  .setIssuedAt(now()).setIssuer(issuer).setAudience('authenticated').setExpirationTime(now()+exp).sign(key.privateKey)
 const codes=new Map(),proofs=new Map(),handles=new Set(),accounts=new Map()
-let lost=false,rate=false,stall=false,cancelled=false,wrong={}
+let lost=false,rate=false,stall=false,rotate=false,mode='',cancelled=false,wrong={}
 const attest=code=>codes.get(code)
 const sample={transaction_amount:{amount:'2.75',currency:'EUR'},booking_date:'2026-12-30'}
 let scope,failDelete=false,wide=false,sparse=false,redirect=false,hold,requests=0,reads=0
@@ -39,7 +39,7 @@ async function transport(req){
      assert.equal(b.aspsp.name,sparse?'Mock Sparse':'Mock Bank')
      assert.equal(b.psu_type,'personal')
      scope=b.access
-     if(!accounts.has(b.psu_id))accounts.set(b.psu_id,randomUUID())
+     if(rotate||!accounts.has(b.psu_id))accounts.set(b.psu_id,randomUUID())
      const proof={state:b.state,owner:b.psu_id,account:accounts.get(b.psu_id),session:randomUUID(),
        authorization_id:randomUUID(),psu_id_hash:b.psu_id.replaceAll('-','').repeat(2),request:b}
      proofs.set(b.state,proof)
@@ -56,6 +56,9 @@ async function transport(req){
    case 'GET /accounts/'+accounts.get(alice.sub)+'/transactions':{
      reads++
      if(rate)return new Response(null,{status:429,headers:{'Retry-After':'120'}})
+     if(mode==='cont')return Response.json({transactions:[],continuation_key:'x'.repeat(513)})
+     if(mode==='many')return Response.json({transactions:Array(501).fill(sample)})
+     if(mode==='huge')return Response.json({transactions:[],pad:'x'.repeat(600*1024)})
      if(stall)return new Response(new ReadableStream({cancel(){cancelled=true}}))
      if(hold)await hold
      if(sparse)return Response.json({transactions:[sample,sample]})
@@ -168,6 +171,10 @@ try{
  t+=121000
  await deny(read);check(reads===4,'rolling quota survives reauth')
  await send(revoke)
+ // Real providers may issue a new account id per session. Quota must not reset with it.
+ rotate=true;await connect();rotate=false
+ await deny(read);check(reads===4,'quota survives new provider account id')
+ await send(revoke)
  for(const mismatch of [{aspsp:{name:'Mock Bank',country:'FR'}},{aspsp:{name:'Other',country:'DE'}},{psu_type:'business'},{accounts:[{uid:randomUUID()}]}]){
    wrong=mismatch;failDelete=true;await deny(await start());failDelete=false;wrong={}
    check((await send(revoke)).ok&&!handles.size,'retry cleanup after rejected finish')
@@ -179,6 +186,9 @@ try{
  await deny(read);clearTimeout(timer)
  check(cancelled,'body cancelled on global deadline')
  stall=false;server=createServer(config)
+ for(const m of ['cont','many','huge']){mode=m;await deny(read)}
+ mode=''
+ check(reads>=4,'provider response bounds enforced')
  await send(revoke)
  await deny(read)
  wide=true;await deny(await start());wide=false

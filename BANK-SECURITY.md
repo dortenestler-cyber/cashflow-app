@@ -20,7 +20,7 @@ Die Serverkonfiguration wählt ausschließlich Testprofile. Der detaillierte Tes
 
 ## Reproduktion und verbleibende Risiken
 
-- Node 24, npm ci --prefix tools, Chromium installieren, npm test --prefix tools. Einzeln mit node tools/bank-server/test.mjs, node tools/bank-test.cjs und node tools/audit-cache.cjs. 80 Serverprüfungen, 71 Abgleich-, Regelmodell- und mobile Prüfungen, sechs Cacheprüfungen.
+- Node 24, npm ci --prefix tools, Chromium installieren, npm test --prefix tools. Einzeln mit node tools/bank-server/test.mjs, node tools/bank-test.cjs und node tools/audit-cache.cjs. 87 Serverprüfungen, 71 Abgleich-, Regelmodell- und mobile Prüfungen, sechs Cacheprüfungen.
 - Negativtests verwenden ausschließlich isolierte Testidentitäten. Ein Händlername mit inertem HTML bleibt Text. Ein lokaler Callback ist offline nicht im Cache oder als App-Shell verfügbar. Die eigene Origin für einen späteren Callback darf keinen Service Worker haben.
 - Die Skriptprüfung sucht in den eingebundenen JS-Dateien nach ausgewählten privaten Schlüsselformaten und Tokenmustern. Keine vollständige Secret- oder Historienprüfung. npm audit meldete zum Prüfzeitpunkt keine bekannten Schwachstellen. Keine Garantie gegen kompromittierte Auslieferung. Werkzeuge im Repository können bei Pages öffentlich lesbar sein und enthalten deshalb keine echten Geheimnisse. Vor Live-Betrieb separate Auslieferungs-Allowlist und unabhängige Artefaktprüfung.
 - **Verpflichtendes Gate:** Unabhängiger Review von Auth, RLS, Callback, Replay, Schlüsselrotation, XSS/CSP, Lieferkette und Recovery samt dokumentierter Behebung aller kritischen Befunde. Erst danach separate Freigabe für einen echten Anschluss. Weitere Prioritäten und Quellen in [REVOLUT-TEST.md](REVOLUT-TEST.md) und [Enable Banking Quick Start](https://enablebanking.com/docs/api/quick-start/).
@@ -42,3 +42,21 @@ Die vorhandene lokale Speicherung von S und SY.k kann bei Zugriff auf das Browse
 2. Versioniertes verschlüsseltes Format mit etablierten Bibliotheken, getrenntem Entsperrgeheimnis und geprüftem Recovery-Verfahren entwerfen. Kein dauerhafter frei zugänglicher Schlüssel neben dem Datenbestand. XSS während entsperrter Nutzung separat durch CSP, sichere DOM-Ausgabe und Lieferkettenkontrollen begrenzen.
 3. Migration nur entsperrt und nach Bestätigung. Zunächst neue Kopie schreiben, erneut öffnen, Vollständigkeit überprüfen, danach atomar umschalten. Abbruch, Speicherknappheit, gesperrtes Gerät und alte Clients simulieren. Alte Klartextkopien erst nach erfolgreicher Wiederherstellungsprobe entfernen. Keine Zusage physisch sicherer Löschung durch den Browser.
 4. Eigener Review und gestufter Rollout mit Rückfallplan ohne erneute Klartextablage.
+
+## Unabhängiger Review 31.12.2026 · priorisierte Risiken und Negativtests
+
+Geprüft auf Stand 2ac7721, nur lesend, ohne Live-Verbindung, ohne echte Schlüssel oder Konten. Grundlauf vor dem Review: 80 Server-, 71 Abgleichs- und alle Cacheprüfungen grün. Das Playwright-Paket wartet auf eine eigene Chromium-Version. Lokal mit `CHROME=<Pfad zur Chromium-Datei>` starten.
+
+| Prio | Befund | Stand |
+|---|---|---|
+| P0 | **Code-zu-Einwilligung live nicht belegt.** Die Bindung von Code, state, Besitzer und Kontoinhaber stützt sich auf das nur simulierte `attest`. Fehlt dem echten Anbieter ein gleichwertiger Nachweis, kann ein fremder Code über eine andere Sitzung eingelöst werden (Login-CSRF auf dem Callback). | Offen, Gate vor jedem Live-Anschluss. Ein negativer Sandbox-Test mit fremdem Code ist Pflicht. |
+| P1 | **Abrufkontingent hing an der Konto-ID des Anbieters.** Wechselt sie mit jeder Sitzung, setzt Widerruf plus neue Einwilligung das 4-Abrufe-Limit zurück. | **Behoben.** Schlüssel jetzt Besitzer und Bank. Test „quota survives new provider account id" scheitert am alten Code. |
+| P1 | **`psu_id` ist die Nutzerkennung der App** und geht im Klartext an den Anbieter. | Offen. Vor Live ein serverseitig gesalzenes Pseudonym verwenden, Salt nur im Secret-Speicher. |
+| P1 | **CSRF-Wiederaufnahme** nach verlorener Antwort ist nur als Testfunktion `recoverAfterLogin` modelliert. Ohne echten Login-Endpunkt hängt das Gerät fest und fordert eine neue Anmeldung. | Offen. Verhalten (neue Anmeldung statt stiller Wiederholung) ist sicher, aber nicht komfortabel. |
+| P1 | **Widerruf nach Gerätewechsel**: nur über status/generation vom zweiten Gerät. Geht das einzige Gerät verloren, bleibt die Einwilligung bis `valid_until`. | Offen. Widerruf im Anbieter-Portal als Notfallweg dokumentieren, Laufzeit kurz halten (heute höchstens 15 Minuten bis zur Sitzungsprüfung, `valid_until` 900 s). |
+| P2 | Sitzungsregister, CSRF und Datenbank liegen im Prozess. Parallele Instanzen oder Neustart teilen sie nicht. | Offen, nur im Modell vertretbar. |
+| P2 | Stabile Umsatzreferenz: `entry_reference` ist nur im Kontokontext eindeutig und kann sich ändern. Entscheidungen müssen an Konto, Referenz, Version und lokale Buchungs-ID gebunden werden, und Referenzen ohne Wert bleiben ohne Auto-Zuordnung. | Im Abgleich umgesetzt, Persistenz fehlt bewusst. |
+| P2 | Trade Republic liefert nur Betrag, Währung, Buchungsdatum. Gleiche Zeilen und Zeilen ohne Händler werden nie automatisch zugeordnet („Manuell prüfen“). | Umgesetzt und getestet. |
+| P2 | PR 295 ist gegenüber main (Build 834) nicht mergebar (Konflikte in Version, sw.js, 04, 07, 08). Die endgültige Buildnummer vergibt der Merge. | Beim Merge lösen, nicht vorab. |
+
+**Neue Negativtests (tools/bank-server/test.mjs):** Konto-ID wechselt zwischen Sitzungen, Kontingent bleibt; Fortsetzungsschlüssel über 512 Zeichen, mehr als 500 Zeilen je Seite und Antwort über 512 KiB werden abgewiesen. Bereits vorhanden und gezielt geprüft: fremder state/Code, abgelaufener state, doppelter Abschluss, fremdes Konto, fremde Sitzung, veralteter Widerruf, altes CSRF, Antwortverlust, Provider-429, globaler Timeout, Schlüsselrotation, Replay nach Sitzungsende, Cache ohne Callback.

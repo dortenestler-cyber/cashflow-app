@@ -166,20 +166,20 @@ export function createServer({store,keys,transport,sessions,clock,attest,deadlin
    let pages=0
    const rows=await bank.read(async(path,query)=>{
      requireOk(++pages<=4&&await valid()&&(query.continuation_key?.length??0)<=512)
-     const params=[user.sub,adapter.name,row.account_id]
+     const params=[user.sub,adapter.name]
      await scoped(async q=>{
-       await q('insert into quota(owner_id,bank,account) values($1,$2,$3) on conflict do nothing',params)
-       const [limit]=await q('select hits,retry from quota where bank=$1 and account=$2 for update',params.slice(1))
+       await q('insert into quota(owner_id,bank) values($1,$2) on conflict do nothing',params)
+       const [limit]=await q('select hits,retry from quota where owner_id=$1 and bank=$2 for update',params)
        const hits=limit.hits.filter(t=>t>now()-86400)
        requireOk(hits.length<4&&limit.retry<=now())
-       await q('update quota set hits=$3 where bank=$1 and account=$2',[...params.slice(1),[...hits,now()]])
+       await q('update quota set hits=$3 where owner_id=$1 and bank=$2',[...params,[...hits,now()]])
      })
      const res=await call('GET',path,query)
      if(res.status===429){
        const delay=res.headers.get('retry-after')
        const seconds=delay&&/^\d{1,9}$/.test(delay)?Number(delay):Math.ceil(Date.parse(delay)/1000)-now()
-       await scoped(q=>q('update quota set retry=greatest(retry,$3) where bank=$1 and account=$2',
-         [...params.slice(1),now()+Math.max(60,seconds||86400)]))
+       await scoped(q=>q('update quota set retry=greatest(retry,$3) where owner_id=$1 and bank=$2',
+         [...params,now()+Math.max(60,seconds||86400)]))
        throw Error('denied')
      }
      const message=await json(res)
