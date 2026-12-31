@@ -1,0 +1,85 @@
+# Bestandsrisiko localStorage (`dodo4`, `cf_sync` / `SY.k`)
+
+Stand: 31.12.2026 · Build 834 · Nur Analyse und Konzept, **kein Eingriff in den App-Code**. Alle Fixtures synthetisch.
+
+## 1. Ist-Zustand
+
+| Schlüssel | Inhalt | Schreibstellen (Auswahl) |
+|---|---|---|
+| `dodo4` (`S`) | Gesamter Nutzerzustand als ein JSON-String (Buchungen, Konten, Budgets, PIN-Hash, Einstellungen, Belegfotos) | `saveNow` (02:118), Migrationen (02:38–40), Sync (09:372, 449, 454, 474), Import/Restore (08:63–65, 187), Abmelden mit Löschen (09:481) |
+| `cf_sync` (`SY`) | Sync-Zugang: URL, Anon-Key, Access/Refresh-Token, `SY.k` (AES-GCM-Rohschlüssel, base64), `SY.rk` (Recovery-Rohschlüssel), Salt, `rev`, `base` | `sySave` (09:376) |
+| IndexedDB `cf-bak` / Store `s` | `pre` (Stand vor letzter Schema-Migration), `base` (Stand bei Erststart ab v255) | `preBakPut`, `baseBakEnsure` (02:33–38) |
+| Weitere `cf_*`, `cfChats`, `cfPaySv` … | Nebenzustand (Geräte-ID, Nutzungszähler, Siri/Pay-Warteschlange) | verstreut |
+
+Es gibt genau eine Kopie des Hauptzustands auf dem Gerät. Zusätzlich existieren: manuelle Datei-Sicherung (Klartext-JSON), optionale Cloud-Sicherung (`bakNow`, mit Wiederherstellungscode) und der E2E-Sync.
+
+## 2. Risiken, priorisiert
+
+**R1 – Hoch: Beschädigter Hauptwert wird stillschweigend durch Beispieldaten ersetzt.**
+`S=JSON.parse(RAW0)` steht in einem `try` ohne Handler (02:31). Schlägt das Parsen fehl (abgeschnittener Wert, Speicher voll beim Schreiben, Browser-Fehler), bleibt `S` undefiniert, und 02:78 setzt `S=DEF()` mit `sample()`. Der erste `save()` überschreibt dann den kaputten, aber eventuell noch rettbaren Rohwert. `baseBakEnsure` und `preBakPut` laufen nur bei `S&&RAW0`, sichern ihn also nicht.
+
+**R2 – Hoch: Wiederherstellen und Import ersetzen den Stand ohne Vorab-Sicherung und ohne Prüfung.**
+Datei-Import und Textfeld (08:187, 189) setzen `S=d` nach der einzigen Prüfung `d.exp&&d.budgets`. Kein Schema-Check, keine Größen-/Typprüfung, keine Sicherung des laufenden Stands, kein Rückgängig. Eine ältere oder fremde Datei überschreibt aktuelle Daten, und der Sync kann den falschen Stand danach auf den Server tragen (`syDirty`).
+
+**R3 – Hoch: Nur ein „pre“-Slot, kein Rollback bei Fehlmigration.**
+`preBakPut` überschreibt bei jeder Schema-Anhebung den vorigen Slot. Schlägt Migration N fehl und läuft N+1 darüber, ist der brauchbare Stand weg. Die Migrationen 02:38–40 laufen direkt auf `S` und schreiben sofort; `S.schema=SCHEMA` wird vor der eigentlichen Prüfung des Ergebnisses gesetzt. Die Sicherung selbst ist asynchron und wird nicht abgewartet, bevor überschrieben wird.
+
+**R4 – Mittel: `dodo4` und `cf_sync` werden getrennt und nicht atomar geschrieben.**
+Beim Wiederherstellen aus der Cloud (09:372–373) und beim Anmelden (09:472) werden zuerst `S`, dann `SY` gespeichert. Ein Abbruch dazwischen lässt neuen Stand mit altem `rev`/`base`/`k` zurück. Folge: falscher Konfliktabgleich oder `SY.lost` mit Sync-Passwort-Abfrage. Der Konfliktschutz (`rev`) mindert, verhindert aber nicht, dass ein Gerät mit veraltetem Stand Felder per `syMerge` mischt.
+
+**R5 – Mittel: Verlust des Geräte-Speichers ohne aktuelle Außenkopie.**
+iOS kann Website-Daten räumen (Speicherdruck, App neu hinzufügen, Websitedaten löschen). `navigator.storage.persist()` wird nirgends angefordert. Ohne Sync oder frische Datei-Sicherung ist alles weg; IndexedDB-Sicherung liegt im selben Speicherbereich und geht mit. Warnung „Speicher voll“ gibt es nur beim Schreiben (02:118), Belegfotos liegen im selben Wert und treiben ihn Richtung Quota.
+
+**R6 – Mittel: `SY.k`/`SY.rk` liegen als Rohschlüssel im Klartext in localStorage.**
+Gewollt (Komfort, keine Passwort-Eingabe bei jedem Start), aber jeder Skriptzugriff auf die Origin liest Daten und Schlüssel zusammen. Schutz hängt an der CSP (v783) und am Verzicht auf Fremdskripte. Eine konkret ausnutzbare Lücke wurde bei dieser Durchsicht nicht gefunden. Datei-Sicherungen enthalten alles unverschlüsselt (inkl. PIN-Hash und Sync-fremde Einstellungen, ohne `SY`).
+
+**R7 – Niedrig: Teilfehler beim Schreiben.**
+`setItem`-Fehler werden in mehreren Pfaden still verschluckt (`catch(e){}`, z. B. 02:38, 09:372, 09:454). Der Speicher-voll-Hinweis existiert nur in `saveNow`. Ein Sync-Schritt kann so „erfolgreich“ weiterlaufen, obwohl lokal nichts persistiert wurde.
+
+## 3. Konzept (nicht umgesetzt)
+
+Reihenfolge nach Nutzen und Risiko; jede Stufe einzeln, mit Testset, hinter Änderungsfenster und Freigabe.
+
+**Stufe 0 – Nur lesende Absicherung (kein Datenumbau)**
+1. Rohwert vor allem anderen sichern: Beim Start `RAW0` unabhängig vom Parse-Ergebnis in IndexedDB-Slot `raw-last` ablegen, falls abweichend vom letzten Slot. Bei Parse-Fehler **nicht** `DEF()` speichern: Schreibsperre (`SVOFF=true`), Hinweisseite „Daten nicht lesbar“ mit Optionen *Aus Sicherung/Cloud holen*, *Rohdaten als Datei teilen*, *Neu beginnen* (erst nach Bestätigung). (R1)
+2. `navigator.storage.persist()` anfragen und Ergebnis in Einstellungen › Daten anzeigen; Hinweis, wenn Datei-Sicherung älter als 30 Tage (`S.lastBak` existiert). (R5)
+
+**Stufe 1 – Verschlüsseltes Backup und Recovery**
+- Format `cashflow-2`: `{format, schema, app, created, kdf:{alg:'PBKDF2-SHA256', iter:250000, salt}, iv, ct}`; Inhalt = AES-GCM(`S` ohne `SY`, Kopfdaten als AAD). Passwort-abgeleitet wie der bestehende Sync (gleiche Hilfsfunktionen `syDerive`), **kein** Schlüssel aus `SY.k` im Backup. `SY` wird nie exportiert; nach Restore muss der Sync neu verbunden werden.
+- Restore-Pfad in drei Schritten: entschlüsseln → in Zwischenvariable validieren (Schema, Pflichtfelder, Typen, Größe, alle `exp[].id` eindeutig) → Vorschau (Zahl Buchungen, Datumsbereich, Schema) → Bestätigung. Vor dem Ersetzen automatisch Slot `before-restore` anlegen, Rückgängig 7 Tage. (R2)
+- Altes Klartext-Format weiter lesbar, beim Import mit Warnhinweis und denselben Prüfungen.
+
+**Stufe 2 – Atomare, rückrollbare Migration**
+- Neuer Speicher-Rahmen `cf_state` als Journal: `{gen, schema, data}` mit zwei Slots (`dodo4` = aktiv, `dodo4_next` = Kandidat) plus Zeiger `cf_ptr` (`gen`). Schreiben: Kandidat vollständig schreiben → zurücklesen und `JSON.parse` + Prüfsumme (SHA-256 über Rohstring) vergleichen → erst dann Zeiger umschalten (ein einzelnes `setItem`, atomar je Schlüssel). Beim Start gilt der Slot, auf den der Zeiger zeigt und dessen Prüfsumme stimmt, sonst der andere. (R3, R7)
+- Migration läuft auf `structuredClone(S)`, Ergebnis wird mit `invChecks`/`plausi`-Invarianten geprüft (Summen Bestand/Buchungen unverändert, keine verlorenen IDs). Nur bei Erfolg Kandidat committen. Bei Fehler: Altstand bleibt aktiv, Meldung, Fehler in `ERRLOG`.
+- `pre`-Sicherung als Ring von mindestens 3 Slots (je Schema-Sprung einer), vor dem Schreiben **abgewartet** (`await`).
+- `S` und `SY` in einem gemeinsamen Commit schreiben (ein JSON `cf_state2 = {S, SY.meta}`), `SY.k`/`SY.rk` optional in IndexedDB statt localStorage. Übergangsweise: Reihenfolge SY zuerst, dann S, und `rev` erst nach erfolgreichem S erhöhen. (R4)
+- Rollback-Knopf: „Letzte Version wiederherstellen“ schaltet den Zeiger zurück.
+
+**Stufe 3 – Schlüsselablage härten (optional, später)**
+- Schlüssel als nicht exportierbare `CryptoKey` in IndexedDB statt Rohbytes in localStorage; Nachteil: `SY.k` wird heute exportiert/neu importiert, Umbau berührt Sync und Wiederherstellungscode, daher erst nach Stufe 1–2. (R6)
+
+## 4. Negativtests (nur synthetische Fixtures)
+
+Fixtures liegen unter `tools/fixtures/` (noch anzulegen, Namen „Muster-Konto“, Beträge ausgedacht). Jeder Test läuft in `tools/plausi.js`-Stil (Block „Bestand“) oder per Playwright mit vorbefülltem localStorage.
+
+1. `dodo4` = abgeschnittener JSON-String → App startet **nicht** mit Beispieldaten, Rohwert bleibt unverändert im Speicher und in `raw-last`. (R1)
+2. `dodo4` = `"null"`, `"[]"`, `"{}"`, 6 MB Leerzeichen → gleiche Erwartung, kein Überschreiben.
+3. Import mit `{exp:[],budgets:{}}` auf gefülltem Stand → Vorschau zeigt „0 Buchungen“, Restore nur nach Bestätigung, `before-restore` vorhanden, Rückgängig stellt Stand her. (R2)
+4. Import einer Datei mit höherem Schema als die App → Ablehnung mit Hinweis, kein Schreiben.
+5. Import mit doppelten `exp[].id` und negativen/NaN-Beträgen → abgelehnt oder bereinigt mit Protokoll.
+6. Migration wirft Ausnahme in der Mitte (Fault-Injection nach 50 %) → Altstand aktiv, `schema` unverändert, Sicherung vorhanden. (R3)
+7. Zwei Migrationen hintereinander, die zweite scheitert → Ring enthält den Stand vor der ersten. (R3)
+8. `localStorage.setItem` wirft `QuotaExceededError` beim Kandidaten → Zeiger bleibt, sichtbarer Hinweis, kein stilles Weitermachen. (R7)
+9. Abbruch zwischen Schreiben von `S` und `SY` (Reload an Fault-Punkt) → beim Start konsistenter Paarstand oder klare „Sync neu verbinden“-Meldung, nie falscher `rev`. (R4)
+10. Falsches Backup-Passwort / manipulierter `ct` / geänderter Header (AAD) → Entschlüsselung schlägt fehl, Stand unberührt.
+11. Backup-Datei enthält weder `SY.k`, `SY.rk`, Access- noch Refresh-Token (Textsuche im Klartext und im entschlüsselten Inhalt). (R6)
+12. Backup → Wiederherstellen → Summen, Konten, Rücklagen, Vermögen identisch zum Ausgangsstand (Round-trip über `invChecks`).
+13. Persist verweigert → Hinweis erscheint, App läuft normal.
+
+## 5. Offene Fragen an Dodo
+
+- Soll das Backup-Passwort mit dem Sync-Passwort identisch sein dürfen oder immer getrennt?
+- Darf Stufe 0 (Rohwert-Sicherung, Schreibsperre bei Parse-Fehler) als Bugfix gelten und sofort kommen, weil sie nur Datenverlust verhindert? Alles ab Stufe 1 wäre eine echte Änderung (Änderungsfenster, „eins rein, eins raus“).
+
+Feste Entscheidungen geprüft: keine berührt (kein Eingriff in Daten, Einstellungen oder Berechnungen).
