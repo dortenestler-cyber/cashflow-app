@@ -122,7 +122,7 @@ function auSync(){if(!auInit){auInit=1;if(!cxO){const d=cxMonth();cxO=d;auO=d}}c
 function ausModel(withChg){const pa=pufAcc();if(!pa)return null;const svC=S.planChg,svE=S.exp,VA=[...new Set(vaultAccs().concat(depAccs()))];
   if(!withChg){S.planChg=[];S.exp=S.exp.filter(e=>!e.plc)}
   try{const lim=o=>ymd(period(o).e.getTime()-864e5),rateAt=(n,o)=>{if(depAccs().includes(n))return S.fcRate==null?7:S.fcRate;let r=0;(acc(n).rates||[]).filter(x=>x.from<=lim(o)&&(withChg||x.from<=today())).sort((a,b)=>a.from<b.from?-1:1).forEach(x=>{r=x.p});return r},
-    v={};VA.forEach(n=>{const D=depot().filter(x=>posAcc(x)==n);v[n]=D.length?D.reduce((s,x)=>s+posVal(x),0):calc(n).rest});
+    v={};VA.forEach(n=>{const D=depot().filter(x=>posAcc(x)==n);v[n]=D.length?D.reduce((s,x)=>s+posVal(x),0):n==avdAccN()?avdVal():calc(n).rest});
     let E=pufBal();const L=[];
     for(let o=0;o<=12;o++){const P=period(o),f=fcRec(pa.n,o,o==0),m={fix:0,plan:0,bud:0,spar:0},dt={fix:[],plan:[],bud:[],spar:[]};f.items.forEach(it=>{const g=it.k=='plan'?'plan':it.k=='bud'?'bud':it.k=='spar'?'spar':'fix';m[g]+=it.a;dt[g].push(it)});
       const into={};f.items.forEach(it=>{if(it.to&&VA.includes(it.to))into[it.to]=(into[it.to]||0)+it.a});

@@ -21,7 +21,7 @@ Spalte „Test“: `S` = statischer Test in `tools/plausi.js` (Block „Feste En
 | 12 | Änderungen oft sofort nach Freigabe (Mockup vorher bei größeren UI-Änderungen), ohne Änderungsfenster abzuwarten. | 01.12.2026 | – |
 | 13 | Eins rein, eins raus: jede neue Funktion ersetzt oder streicht eine bestehende. | 20.11.2026 | – |
 | 14 | Geplantes nur über `planned()`, Klassifizierung nur über `cls(e)`/`isCorrE`; keine eigenen `!x.corr`-Filter. | 09.12.2026 | S |
-| 15 | Vermögen/Depot beim Öffnen verborgen. Bewusstes Einblenden beliebig oft, Bestätigung und optionales Auto-Ausblenden bleiben. | 31.12.2026 | R |
+| 15 | Vermögen/Depot beim Öffnen verborgen. Bewusstes Einblenden beliebig oft, Bestätigung (ohne Wartezeit, auf Wunsch des Nutzers am 31.12.2026 gestrichen) und optionales Auto-Ausblenden bleiben. | 31.12.2026 | R |
 | 16 | KI schlägt nur vor und führt nie selbst aus; nur Aggregate werden gesendet, keine Einzelbuchungen. Schlüssel nur als Supabase-Secret. | 2026 | – |
 | 17 | Keine personenbezogenen Daten ins Repo; Claude-Konten nur als „Konto A“/„Konto B“, nie mit E-Mail. | 24.11.2026 | – |
 | 18 | Penny nie kindisch: Accessoires, Reaktionen und Animationen reduzieren. | 2026 | – |

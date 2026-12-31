@@ -657,7 +657,7 @@ function fcAccModel({N,M,E0,x0,avg3,pa}){const lab=['jetzt',...Array.from({lengt
   // Vermögen
   const vr=[],depA=Array(N+1).fill(0),grA=Array(N+1).fill(0);
   const vaN=(S.accts.find(x=>x.n==S.vermZiel)||S.accts.find(x=>x.n=='Vermögensaufbau')||{}).n,ovIn=o=>M[o-1]?M[o-1].x||0:0;
-  VA.forEach((n,k)=>{const D=depot().filter(x=>posAcc(x)==n),isDep=D.length>0,r=isDep?rate:(rateNow(n)||0);let v=isDep?D.reduce((s,x)=>s+posVal(x),0):calc(n).rest;const vals=[v];
+  VA.forEach((n,k)=>{const D=depot().filter(x=>posAcc(x)==n),av=!D.length&&n==avdAccN(),isDep=D.length>0||av,r=isDep?rate:(rateNow(n)||0);let v=av?avdVal():isDep?D.reduce((s,x)=>s+posVal(x),0):calc(n).rest;const vals=[v];
     for(let o=1;o<=N;o++){const inn=fcRec(n,o).inn+(n==vaN?ovIn(o):0),gr=v*(g(r)-1);v+=gr+inn;grA[o]+=gr;depA[o]+=inn;vals.push(v)}
     if(vals.some(x=>Math.abs(x)>0.5))vr.push({n,kind:'vault',col:col(n,k+3),vals,sub:isDep?`Depot · Annahme ${String(r).replace('.',',')} % p. a.`:r?`Zinsen ${String(r).replace('.',',')} % p. a.`:'ohne Zinsen',r,mon:fcRec(n,1).inn})});
   const loose=depot().filter(x=>!VA.includes(posAcc(x)));if(loose.length){let v=loose.reduce((s,x)=>s+posVal(x),0);const vals=[v],mon=loose.reduce((s,x)=>s+(x.plan&&!x.paused&&!x.rid?(x.rate||0):0),0);for(let o=1;o<=N;o++){const gr=v*(g(rate)-1);v+=gr+mon;grA[o]+=gr;depA[o]+=mon;vals.push(v)}vr.push({n:'Depot',kind:'vault',col:PCOL[6],vals,sub:`ohne Sparkonto · Annahme ${rate} % p. a.`,r:rate,mon})}
