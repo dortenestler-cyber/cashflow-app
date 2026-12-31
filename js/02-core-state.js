@@ -209,10 +209,10 @@ let NOWT=Date.now();const isPlan=e=>e.t>Date.now();
 const isCorrE=e=>{if(e.corr||e.c=='Korrektur')return true;const n=e.n;return !!n&&n.length>12&&n.length<24&&n.trim().toLowerCase()=='kontoabgleich'};/* v608: Kontoabgleich/Korrektur nie als Ausgabe */
 /* v621 (Etappe 4): Felder (FELDER; Versionszähler der Migrationen ist SCHEMA oben) – eine Stelle, die sagt, welche Felder eine Buchung (exp) und eine Wiederkehrende (rec) haben dürfen.
    Neues Feld: hier eintragen (Typ s=Text, n=Zahl, b=Wahr/Falsch, o=Objekt, a=Liste; ?=optional) und bei Bedarf Migration in ensureFlags(). invChecks() prüft damit die Daten beim Start und im Selbsttest. */
-/* v835: Herkunft einer Buchung (Siri, Apple Pay, Dot …) ist ein strukturiertes Feld `src` (Chip), kein Text. Altbestand: tg-Einträge und #-Marker im Namen werden nur beim Anzeigen erkannt, nichts wird umgeschrieben. */
-const SRCL={siri:'Siri',applepay:'Apple Pay',dot:'Dot',einkaufszettel:'Einkaufszettel',wechselgeld:'Wechselgeld'},SRCMARK=/(^|\s)#(dot|applepay|siri)\b/gi;
-const srcOf=e=>{if(!e)return[];const o=new Set();if(e.src&&SRCL[e.src])o.add(e.src);(e.tg||[]).forEach(t=>{if(SRCL[t])o.add(t)});String(e.n||'').replace(SRCMARK,(m,a,k)=>{o.add(k.toLowerCase());return m});return[...o]};
-const userTags=e=>((e&&e.tg)||[]).filter(t=>!SRCL[t]),nShow=e=>String((e&&e.n)||'').replace(SRCMARK,'$1').replace(/\s{2,}/g,' ').trim();
+/* v835/v836: Herkunft einer Buchung ist ein strukturiertes Feld `src` (Chip), kein Text. Eindeutig sind nur: `src` selbst (nur von kontrollierten Pfaden gesetzt) und die tg-Marker applepay (Wallet-Format), einkaufszettel, wechselgeld. tg „siri“ und Text im Namen („#dot“, „dot“ …) sind NICHT eindeutig (Siri, Kurzbefehle und Dot teilen dieselbe Inbox ohne Herkunftsfeld): kein Chip, Text bleibt unverändert. „dot“ kommt erst als src, wenn ein serverseitiges source-Feld existiert (Testentwurf: supabase/drafts/inbox-source.md). */
+const SRCL={siri:'Siri',applepay:'Apple Pay',dot:'Dot',einkaufszettel:'Einkaufszettel',wechselgeld:'Wechselgeld'},SRCTG=['applepay','einkaufszettel','wechselgeld'];
+const srcOf=e=>{if(!e)return[];const o=new Set();if(e.src&&SRCL[e.src])o.add(e.src);(e.tg||[]).forEach(t=>{if(SRCTG.includes(t))o.add(t)});return[...o]};
+const userTags=e=>((e&&e.tg)||[]).filter(t=>!SRCL[t]),nShow=e=>String((e&&e.n)||'');
 const FELDER={exp:{id:'s',type:'s',b:'s',to:'s?',a:'n',t:'n',c:'s?',n:'s?',corr:'b?',rid:'s?',pk:'s?',rf:'o?',rfOf:'s?',proj:'s?',bz:'s?',sh:'o?',alloc:'b?',adj:'o?',plc:'b?',pmv:'s?',mv:'b?',rlp:'s?',rlc:'s?',kwh:'n?',km:'n?',img:'s?',doc:'s?',ctr:'o?',art:'s?',zp:'o?',dn:'s?',src:'s?'},
  rec:{id:'s',type:'s',b:'s',to:'s?',a:'n',day:'n',every:'n?',start:'s?',end:'s?',endC:'n?',paused:'b?',skip:'a?',n:'s?',c:'s?',hist:'a?',anc:'s?',rf:'o?'}};
 const TYPES=['in','out','tr'];
