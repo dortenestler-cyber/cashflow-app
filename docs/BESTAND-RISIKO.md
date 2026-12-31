@@ -1,6 +1,8 @@
 # Bestandsrisiko localStorage (`dodo4`, `cf_sync` / `SY.k`)
 
-Stand: 31.12.2026 · Build 834 · Nur Analyse und Konzept, **kein Eingriff in den App-Code**. Alle Fixtures synthetisch.
+Stand: 31.12.2026. Analyse mit Build 834. **Umgesetzt in Build 836 (Release 1.97): Stufe 0 und Stufe 1** (Freigabe Dodo, Backup-Passwort = Sync-Passwort). Stufe 2 (Journal-Migration, Ring) und Stufe 3 bleiben offen. Fixtures synthetisch.
+
+Umsetzung: `js/09b-bestand.js` (Rettungsansicht, Slots `last`/`raw-bad`/`before-restore`, `bakCheck`, `bakApply`, `bakEnc`/`bakDec`), Schreibsperre in `js/02-core-state.js`, Tests in `tools/plausi.js` (Block „Bestand“). Noch nicht umgesetzt: Anzeige des `persist()`-Ergebnisses in den Einstellungen, Negativtests 6–9 und 13 (Stufe 2).
 
 ## 1. Ist-Zustand
 
