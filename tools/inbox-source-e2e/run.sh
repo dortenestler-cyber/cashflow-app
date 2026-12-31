@@ -12,6 +12,7 @@ RUN "$PGBIN/initdb -D $W/pg -A trust >/dev/null && $PGBIN/pg_ctl -D $W/pg -o '-p
 trap 'RUN "$PGBIN/pg_ctl -D $W/pg -m fast stop >/dev/null" || true; kill $PR 2>/dev/null || true' EXIT
 P="psql -X -q -v ON_ERROR_STOP=1 -h $W -p $PORT -U postgres"
 $P -f "$D/setup.sql"
+[ "$E2E_POLICIES" = 1 ] && $P -f "$D/setup-policies.sql"
 cat > $W/pgrst.conf <<CONF
 db-uri = "postgres://authenticator@/postgres?host=$W&port=$PORT"
 db-schemas = "public"
@@ -21,4 +22,4 @@ server-port = $API
 CONF
 $POSTGREST $W/pgrst.conf >$W/pgrst.log 2>&1 & PR=$!
 for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; curl -s -o /dev/null http://127.0.0.1:$API/ && break; done
-E2E_SECRET=$SECRET E2E_API=http://127.0.0.1:$API E2E_PSQL="$P" E2E_SQL_DIR="${E2E_SQL_DIR:-$D/../../supabase/drafts}" "$DENO" run --no-config --node-modules-dir=none -A "$D/test.ts"
+E2E_POLICIES=${E2E_POLICIES:-0} E2E_SECRET=$SECRET E2E_API=http://127.0.0.1:$API E2E_PSQL="$P" E2E_SQL_DIR="${E2E_SQL_DIR:-$D/../../supabase/drafts}" "$DENO" run --no-config --node-modules-dir=none -A "$D/test.ts"

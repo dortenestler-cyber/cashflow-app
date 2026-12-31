@@ -5,13 +5,12 @@ grant anon, authenticated, service_role to authenticator;
 create schema if not exists auth;
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims',true)::json->>'sub','')::uuid $$;
 grant usage on schema public, auth to anon, authenticated, service_role;
--- Zustand VOR der Migration (Altbestand): Inbox ohne Herkunftsfeld
-create table public.inbox(id bigserial primary key,user_id uuid not null,txt text not null,status text not null default 'offen',created_at timestamptz not null default now(),done_at timestamptz);
+-- Zustand VOR der Migration (Altbestand): Inbox wie im echten Schema laut Metadaten-Prüfung (id bigint NOT NULL, user_id uuid NOT NULL,
+-- txt text NOT NULL, created_at timestamptz nullable, status text NOT NULL, done_at timestamptz nullable), ohne Herkunftsfeld.
+-- RLS aktiv, KEINE Policies (fail-closed), Tabellen-Grants für anon, authenticated und service_role.
+create table public.inbox(id bigserial primary key,user_id uuid not null,txt text not null,created_at timestamptz default now(),status text not null default 'offen',done_at timestamptz);
 alter table public.inbox enable row level security;
-create policy own_select on public.inbox for select to authenticated using (user_id=auth.uid());
-create policy own_insert on public.inbox for insert to authenticated with check (user_id=auth.uid());
-create policy own_update on public.inbox for update to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
-grant select,insert,update on public.inbox to authenticated; grant all on public.inbox to service_role; grant usage on sequence public.inbox_id_seq to authenticated, service_role;
+grant all on public.inbox to anon, authenticated, service_role; grant usage on sequence public.inbox_id_seq to anon, authenticated, service_role;
 -- Tabellen der push-Funktion (vereinfacht, synthetisch)
 create table public.push_cfg(id int primary key, vapid_public text, vapid_private text, secret text, last_cron timestamptz);
 insert into public.push_cfg values (1, null, null, 'cron-secret-test', null);

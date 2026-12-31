@@ -26,10 +26,10 @@ Die vollständige Funktion steht in `supabase/drafts/push-index.ts` (deployter S
 - Der Siri-Kurzbefehl-Schlüssel (nur ein Hash in `siri_keys`) ist an das Konto gebunden, nicht an die Herkunft. Wer ihn hat, kann `siri` oder `applepay` schreiben, aber nie `dot`. `applepay` unterscheidet sich von `siri` nur durch das Textformat; beides ist derselbe Vertrauensgrad.
 
 ## Lokaler End-to-End-Test (ohne Supabase, nur synthetisch)
-`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (42 Prüfungen, davon 16 mit der vollständigen `push-index.ts` über einen Auth-Stub: Siri-Schlüssel gültig/falsch/zu kurz, Herkunft vom Weg, Body-`source` wirkungslos, Apple-Pay-Zweig mit Datenbankschreiben, `inbox` mit/ohne/ungültiger Anmeldung, Konto-Trennung, Wiedereinreihung und Retry über die Funktion, Statuswechsel ändert Herkunft nicht):
+`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (45 Prüfungen mit der echten, fail-closed RLS-Konfiguration; zweiter Lauf `E2E_POLICIES=1` mit 44 Prüfungen zeigt, dass der Trigger auch greift, falls später Client-Policies ergänzt werden; davon 16 mit der vollständigen `push-index.ts` über einen Auth-Stub: Siri-Schlüssel gültig/falsch/zu kurz, Herkunft vom Weg, Body-`source` wirkungslos, Apple-Pay-Zweig mit Datenbankschreiben, `inbox` mit/ohne/ungültiger Anmeldung, Konto-Trennung, Wiedereinreihung und Retry über die Funktion, Statuswechsel ändert Herkunft nicht):
 - Migration, Rollback (keine Zeilenverluste, Spalte weg), erneute Migration; Altbestand bleibt NULL.
 - Herkunft je Weg (`siri`, `applepay`, `dot`), Text „dot“ über Siri bleibt `siri`.
-- Client-Rollen können `source` weder setzen noch ändern noch löschen; `anon` kann nicht schreiben; ungültiger Wert wird abgelehnt; Konto B sieht und beschreibt Konto A nicht.
+- Reale Konfiguration (RLS aktiv, keine Policies, Grants für alle drei Rollen): `authenticated` und `anon` können weder lesen noch schreiben, ändern oder löschen; nur die `push`-Handler mit Konto-Bindung funktionieren. Client-Rollen können `source` weder setzen noch ändern noch löschen; `anon` kann nicht schreiben; ungültiger Wert wird abgelehnt; Konto B sieht und beschreibt Konto A nicht.
 - Wiedereinreihung behält die Herkunft, Wiederholung legt kein Duplikat an, Fremd-ID und Client-`source` ergeben NULL.
 - Gegenprobe: ohne Trigger schlagen drei Prüfungen fehl.
 Nicht Teil des Tests: der echte Web-Push-Versand (web-push erlaubt nur https-Endpunkte; geprüft wird, dass der Benachrichtigungspfad läuft und in die Datenbank schreibt), die echte Supabase-Auth (ein Stub prüft die JWT-Signatur), das echte Supabase-Schema mit echten RLS-Regeln, iPhone.
@@ -48,5 +48,5 @@ Jeder Schritt ist für sich kompatibel; zwischen den Schritten bleibt die App be
 - Wer den Service-Schlüssel hat, kann jede Herkunft setzen. Schlüssel nie in Clients, Repo oder Assistenten.
 - Zeilen, die die App ohne `from` neu einreiht, verlieren die Herkunft (werden unbekannt).
 - `applepay` und `siri` unterscheiden sich nur durch das Textformat (gleicher Vertrauensgrad, derselbe Kurzbefehl-Schlüssel).
-- Das echte RLS-Regelwerk der Tabelle `inbox` ist hier nicht bekannt und wurde im Test nachgebildet.
+- Das echte RLS-Regelwerk wurde anhand der von Dodo gemeldeten Metadaten nachgebildet (keine Policies, Grants für alle Rollen), nicht gegen die echte Datenbank geprüft. Echtes RLS-Staging, echtes Supabase-Auth und echter Push sind Freigabekriterien.
 - Test läuft bisher nicht in der CI (braucht Postgres, PostgREST, Deno).

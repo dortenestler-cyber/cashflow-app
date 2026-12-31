@@ -48,17 +48,28 @@ const by = (t: string) => rows.find((x: any) => x.txt.includes(t));
 ok(by("Testladen")?.source == "siri" && by("Kiosk")?.source == "applepay" && by("dot Testladen")?.source == "siri" && by("Café")?.source == "dot", "Herkunft je Weg: " + JSON.stringify(rows.map((x: any) => [x.txt.slice(0, 20), x.source])));
 ok(rows.filter((x: any) => /alt (eins|zwei)/.test(x.txt)).every((x: any) => x.source === null), "Altbestand hat Herkunft bekommen");
 
-// 3) Negativfälle: Client kann Herkunft nicht setzen
-let e = await ca.from("inbox").insert({ user_id: A, txt: "Buchung: 1 Euro Fälschung", source: "dot" }).select("id,source");
-ok(!e.error && e.data?.[0]?.source === null, "authenticated-Insert mit source=dot wurde nicht auf NULL gesetzt: " + JSON.stringify(e));
+// 3) Negativfälle: Client kann Herkunft nicht setzen. Echte Konfiguration: RLS aktiv, keine Policies (fail-closed) -> Client-Zugriff ganz gesperrt.
+const POL = Deno.env.get("E2E_POLICIES") == "1";
 const mine = rows.find((x: any) => x.source === "siri");
-await ca.from("inbox").update({ source: "dot" }).eq("id", mine.id); ok((await srcOf(mine.id)) == "siri", "authenticated-Update ändert Herkunft");
-const up2 = await ca.from("inbox").update({ source: null }).eq("id", mine.id); ok((await srcOf(mine.id)) == "siri", "authenticated löscht Herkunft");
+let e = await ca.from("inbox").insert({ user_id: A, txt: "Buchung: 1 Euro Fälschung", source: "dot" }).select("id,source");
+if (!POL) {
+  ok(!!e.error, "authenticated darf direkt in inbox schreiben (RLS ohne Policies erwartet Sperre)");
+  ok(((await ca.from("inbox").select("id").eq("user_id", A)).data || []).length == 0, "authenticated liest inbox direkt");
+  await ca.from("inbox").update({ source: "dot", status: "gebucht" }).eq("id", mine.id); ok((await srcOf(mine.id)) == "siri" && (await psql(`select status from inbox where id=${mine.id}`)).out.trim() == "offen", "authenticated ändert Zeile direkt");
+  const del = await ca.from("inbox").delete().eq("id", mine.id); ok((await srcOf(mine.id)) == "siri", "authenticated löscht Zeile direkt: " + JSON.stringify(del.error));
+} else {
+  ok(!e.error && e.data?.[0]?.source === null, "authenticated-Insert mit source=dot wurde nicht auf NULL gesetzt: " + JSON.stringify(e));
+  await ca.from("inbox").update({ source: "dot" }).eq("id", mine.id); ok((await srcOf(mine.id)) == "siri", "authenticated-Update ändert Herkunft");
+  await ca.from("inbox").update({ source: null }).eq("id", mine.id); ok((await srcOf(mine.id)) == "siri", "authenticated löscht Herkunft");
+}
 const an = await anon.from("inbox").insert({ user_id: A, txt: "x", source: "dot" }); ok(!!an.error, "anon darf schreiben");
+ok(((await anon.from("inbox").select("id")).data || []).length == 0, "anon liest inbox");
 const fx = await svc.from("inbox").insert({ user_id: A, txt: "x", source: "admin" }); ok(!!fx.error, "ungültiger Wert 'admin' wird akzeptiert");
 const cross = await cb.from("inbox").select("id").eq("user_id", A); ok((cross.data || []).length == 0, "Konto B sieht Zeilen von Konto A");
 const xi = await cb.from("inbox").insert({ user_id: A, txt: "fremd" }); ok(!!xi.error, "Konto B schreibt in Konto A");
 ok(!(await inboxRead(svc, B, true)).data!.some((x: any) => /Testladen|Kiosk/.test(x.txt)), "inboxRead leckt Zeilen anderer Konten");
+// Rollback und erneute Migration auch im geschlossenen Zustand ohne Datenverlust (siehe oben), hier nur: Spalte und Trigger sind für Client-Rollen nicht ausführbar
+const fnx = await ca.rpc("inbox_source_guard"); ok(!!fnx.error, "Trigger-Funktion über die API aufrufbar");
 
 // 4) Wiedereinreihung (inbox_add): Herkunft bleibt, Fremd-ID und Client-Feld source wirken nicht, Wiederholung dedupet
 const orig = by("Café");
