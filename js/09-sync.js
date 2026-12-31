@@ -387,7 +387,7 @@ async function syDerive(pass,salt){const km=await crypto.subtle.importKey('raw',
 async function syLoadKey(){if(syKey)return syKey;if(SY.k){syKey=await crypto.subtle.importKey('raw',ub64(SY.k),'AES-GCM',true,['encrypt','decrypt']);return syKey}return null}
 async function syEnc(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},syKey,new TextEncoder().encode(JSON.stringify(obj)));return{data:b64big(ct),iv:b64(iv)}}
 async function syDec(row){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(row.iv)},syKey,ub64(row.data));return JSON.parse(new TextDecoder().decode(pt))}
-const syOn=()=>!!(SY.url&&SY.key&&SY.refresh);
+const syOn=()=>!RAWBAD&&!RAWMISS&&!!(SY.url&&SY.key&&SY.refresh);
 async function syFetch(path,opt={},auth=true){if(!SY.url||!SY.key)throw new Error('Online-Synchronisierung ist noch nicht eingerichtet (Einstellungen › Daten & Sync).');const h=Object.assign({apikey:SY.key,'Content-Type':'application/json'},opt.headers||{});
   if(auth){if(!SY.access||Date.now()>(SY.exp||0)-60000)await syRefresh();h.Authorization='Bearer '+SY.access}
   const r=await fetch(SY.url.replace(/\/$/,'')+path,Object.assign({},opt,{headers:h}));if(r.status==401&&auth&&!opt._retry){await syRefresh();return syFetch(path,Object.assign({},opt,{_retry:1}),auth)}return r}
@@ -478,7 +478,7 @@ async function syLogin(signup){const url=$('syU').value.trim().replace(/\/$/,'')
 const confirmMerge=false;
 function syLogout(wipe){if(SY.access)fetch(SY.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SY.key,Authorization:'Bearer '+SY.access}}).catch(()=>{});
   const keep={url:SY.url,key:SY.key,email:SY.email};SY=keep;syKey=null;sySave();
-  if(wipe){SVOFF=true;try{localStorage.removeItem('dodo4')}catch(e){}location.reload();return}render();toast('Abgemeldet.')}
+  if(wipe){SVOFF=true;try{localStorage.setItem('cf_wipe',String(Date.now()));localStorage.removeItem('dodo4')}catch(e){}location.reload();return}render();toast('Abgemeldet.')}
 function viewSync(){const on=syOn(),need=on&&!SY.k&&!syKey;
   return `${appbar({title:'Online-Sync',back:'setBack',noGear:true,stats:`<div class="hc-big"><span>${on?'Verbunden als':'Status'}</span><b style="font-size:22px">${on?esc(SY.email||''):'Nicht verbunden'}</b></div><div class="hc-line">${on?esc(syMsg||'Bereit'):'iPhone, PC und Browser mit denselben Daten'}</div>`})}
   ${on&&!need?`<div class="group"><div class="cell plain"><div class="t"><div>Automatisch synchronisieren</div><div class="s">Nach jeder Änderung und beim Öffnen</div></div>${I('check',18)}</div></div>
@@ -619,7 +619,7 @@ async function docMigrate(){const L=S.exp.filter(e=>e.img&&!e.doc&&/^data:image/
       const th=(await docImg(e.img,200)).toDataURL('image/jpeg',.6),x=S.exp.find(z=>z.id==e.id);if(x&&!x.doc){x.doc={id,typ:'jpg',name:'Foto',kb:Math.round(b.size/1024)};x.img=th;n++}}catch(_){}}
   if(n){save();docFlush()}}
 /* Aufräumen höchstens einmal am Tag und nur direkt nach erfolgreichem Sync: lokal alles ohne Buchung, online nur Unbenutztes älter als 30 Tage */
-async function docGC(){if(!syOn()||!SY.uid||Date.now()-(SY.at||0)>120000)return;let last=0;try{last=+localStorage.getItem('cf-docgc')||0}catch(e){}if(Date.now()-last<864e5)return;try{localStorage.setItem('cf-docgc',String(Date.now()))}catch(e){}
+async function docGC(){if(!syOn()||!SY.uid||Date.now()-(SY.at||0)>120000)return;try{if(+localStorage.getItem('cf-gcpause')>Date.now())return}catch(e){}/* v841: nach Einspielen/Neu beginnen 8 Tage kein Aufräumen, damit Rückgängig (7 Tage) die Beleg-Dateien noch findet */let last=0;try{last=+localStorage.getItem('cf-docgc')||0}catch(e){}if(Date.now()-last<864e5)return;try{localStorage.setItem('cf-docgc',String(Date.now()))}catch(e){}
   const used=new Set([...S.exp,...(S.loose||[])].filter(e=>e.doc).map(e=>e.doc.id));if(typeof E!='undefined'&&E&&E.doc)used.add(E.doc.id);used.add('archiv-mc');
   try{const q=new Set(await docTx('q','readonly',s=>s.getAllKeys()));for(const k of await docTx('f','readonly',s=>s.getAllKeys()))if(!used.has(k)&&!q.has(k))await docDelL(k)}catch(e){}
   try{const r=await syFetch('/storage/v1/object/list/belege',{method:'POST',body:JSON.stringify({prefix:SY.uid,limit:1000,offset:0})});if(!r.ok)return;

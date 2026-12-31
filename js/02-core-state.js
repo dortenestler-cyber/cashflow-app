@@ -28,7 +28,13 @@ const DEF=()=>({ex:true,v5:true,start:1,budgets:{"Flow":400,"Gönn dir":300,"Sin
   fav:[{b:"Flow",c:"Lebensmittel",n:"Rewe"},{b:"Flow",c:"Drogerie",n:"DM"},{b:"Gönn dir",c:"Café",n:"Kaffee",a:4.2}],
   wish:[{n:"Kopfhörer",p:249,l:"",w:"Alte sind kaputt",g:"gestresst",t:Date.now()-3*864e5,s:"offen"},{n:"Sneaker",p:89,l:"",w:"Sale",g:"gelangweilt",t:Date.now()-3*864e5,s:"offen"}],
   puffer:650,gespart:0,lohn:19.4,pin:"",exp:[],goals:null});
-let S,RAW0=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
+let S,RAW0=null,RAWBAD=null;try{RAW0=localStorage.getItem('dodo4');S=JSON.parse(RAW0)}catch(e){}
+/* v835: Nicht lesbarer Hauptwert (kaputt, abgeschnitten, kein Objekt) wird nie still durch Beispieldaten ersetzt: Rohwert merken, Schreiben auf dodo4 sperren, Rettungsansicht in 09b-bestand.js.
+   v844: Fehlt der Hauptwert ganz (RAWMISS), gilt dieselbe Sperre, bis 09b-bestand.js die Sicherungskopie in IndexedDB geprüft hat (echter Erststart: Sperre fällt sofort). */
+let RAWMISS=false;
+function lsLock(){try{const _si=Storage.prototype.setItem,_ri=Storage.prototype.removeItem;Storage.prototype.setItem=function(k){return k==='dodo4'?undefined:_si.apply(this,arguments)};Storage.prototype.removeItem=function(k){return k==='dodo4'?undefined:_ri.apply(this,arguments)};window.__lsRaw=[_si,_ri]}catch(e){}}
+if(RAW0!=null&&RAW0!==''&&(!S||typeof S!='object'||Array.isArray(S))){RAWBAD=RAW0;S=null;lsLock()}
+else if(RAW0==null){RAWMISS=true;lsLock()}
 const SCHEMA=236;
 function bakDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('cf-bak',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function preBakPut(raw,from){return bakDB().then(db=>new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put({t:Date.now(),from:from||0,to:SCHEMA,data:raw},'pre');tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)})).catch(()=>false)}
@@ -213,7 +219,7 @@ const isCorrE=e=>{if(e.corr||e.c=='Korrektur')return true;const n=e.n;return !!n
 const SRCL={siri:'Siri',applepay:'Apple Pay',dot:'Dot',einkaufszettel:'Einkaufszettel',wechselgeld:'Wechselgeld'},SRCTG=['applepay','einkaufszettel','wechselgeld'];
 const srcOf=e=>{if(!e)return[];const o=new Set();if(e.src&&SRCL[e.src])o.add(e.src);(e.tg||[]).forEach(t=>{if(SRCTG.includes(t))o.add(t)});return[...o]};
 const userTags=e=>((e&&e.tg)||[]).filter(t=>!SRCL[t]),nShow=e=>String((e&&e.n)||'');
-const FELDER={exp:{id:'s',type:'s',b:'s',to:'s?',a:'n',t:'n',c:'s?',n:'s?',corr:'b?',rid:'s?',pk:'s?',rf:'o?',rfOf:'s?',proj:'s?',bz:'s?',sh:'o?',alloc:'b?',adj:'o?',plc:'b?',pmv:'s?',mv:'b?',rlp:'s?',rlc:'s?',kwh:'n?',km:'n?',img:'s?',doc:'s?',ctr:'o?',art:'s?',zp:'o?',dn:'s?',src:'s?'},
+const FELDER={exp:{id:'s',type:'s',b:'s',to:'s?',a:'n',t:'n',c:'s?',n:'s?',corr:'b?',rid:'s?',pk:'s?',rf:'o?',rfOf:'s?',proj:'s?',bz:'s?',sh:'o?',alloc:'b?',adj:'o?',plc:'b?',pmv:'s?',mv:'b?',rlp:'s?',rlc:'s?',kwh:'n?',km:'n?',img:'s?',doc:'s?',ctr:'o?',art:'s?',zp:'o?',dn:'s?',src:'s?',avd:'s?'},
  rec:{id:'s',type:'s',b:'s',to:'s?',a:'n',day:'n',every:'n?',start:'s?',end:'s?',endC:'n?',paused:'b?',skip:'a?',n:'s?',c:'s?',hist:'a?',anc:'s?',rf:'o?'}};
 const TYPES=['in','out','tr'];
 function invChecks(){const R=[],names=new Set((S.accts||[]).map(a=>a.n)),fin=v=>typeof v=='number'&&isFinite(v),add=(regel,list,warn)=>{if(list.length)R.push({regel,msg:list.length+'× · z. B. '+list.slice(0,3).join(', '),warn:!!warn})};
