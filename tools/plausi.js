@@ -957,6 +957,32 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     if(x.done||item(run(m,b,syBase(b))).done)errors.push('Wiederholung');
     return errors.join(', ')
   })()`);
+  await REG('Planen, Sparziel und Budgetfilter mit Centbeträgen','2026-12-15T12:00',`(()=>{
+    S.start=1;S.startLW=S.startSal=false;S.hist='2026-12-01';S.exp=[];S.rec=[];S.planChg=[];
+    const [a,b]=BUDG,t=Date.now()-1000,later=+new Date(2026,11,20,12),errors=[];
+    const eq=(name,v,w)=>{if(JSON.stringify(v)!==JSON.stringify(w))errors.push(name+' '+JSON.stringify(v)+' statt '+JSON.stringify(w))};
+    const cents=x=>Math.round(x*100);
+    const old=budFor(a,period(0)),jan=pkey(period(1));
+    chgSet('b',a,123.45,jan,jan,'Test');
+    eq('Nur Januar',[0,1,2].map(o=>cents(budFor(a,period(o)))),[cents(old),12345,cents(old)]);
+    const g={ziel:200,dep:[{a:50.25},{a:29.74}],rate:40,d:+new Date(2027,2,15,12)};
+    const x=goalPlan(g);
+    eq('120,01 Rest auf drei Monate',[x.mo,x.need,x.ok],[3,41,false]);
+    g.rate=41;eq('Rate deckt Ziel',goalPlan(g).ok,true);
+    g.dep.push({a:120.01});eq('Ziel erreicht',goalPlan(g),null);
+    const add=(type,b,a,t,to)=>S.exp.push({id:uid(),type,b,a,t,to,c:'Test',n:'Test'});
+    add('out',a,10.25,t);add('out',b,5.50,t);add('tr',a,3.15,t,b);
+    add('out',a,8.75,later);add('tr',a,2.20,later,b);add('in',b,4.50,later);
+    add('out',a,50,+new Date(2027,0,1));
+    DV++;
+    for(const [name,bs,w] of [['A',[a],[1025,315,0,0]],['B',[b],[550,0,315,0]],['AB',[a,b],[1575,0,0,315]]]){
+      const r=reportData(bs);eq(name,[r.out,r.trOut,r.trIn,r.trInt].map(cents),w);
+    }
+    const f=fcRec(a,0,true),h=fcRec(b,0,true);
+    eq('Prognose A/B',[f.out,f.inn,h.out,h.inn].map(cents),[1095,0,0,670]);
+    eq('Plan Januar',cents(fcRec(a,1,true).out),5000);
+    return errors.join(', ')
+  })()`);
   await REG('Finanzmonat „Mit Gehaltseingang“: früh, wartend, später, Wartezeit abgelaufen, aus (v809)','2026-12-30T12:00',`(()=>{const o=[],OE=S.exp,O1=S.startLW,O2=S.start,O3=S.startSal,O4=S.salWait,D=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),sal=(m,d)=>({id:'sa'+d,type:'in',b:BUDG[0],c:'Gehalt',n:'Gehalt',a:3000,t:new Date(2026,m,d,9).getTime()}),chk=(l,x,w)=>{if(x!=w)o.push(l+': '+x+' statt '+w)};
     try{S.exp=[];S.startSal=true;S.startLW=true;S.salWait=7;MSC=null;
     chk('ohne Gehalt vor erwartetem Tag',D(period(0).s),'2026-11-30');
