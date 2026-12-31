@@ -28,6 +28,7 @@ async function bakApply(d){const c=bakCheck(d);if(c.err){toast(c.err);return fal
   if(!(await bestAsk('Sicherung einspielen?',rows,'Einspielen')))return false;
   if(!RAWBAD){let raw=null;try{raw=localStorage.getItem('dodo4')}catch(e){}if(raw&&!(await SLOT('before-restore',{t:Date.now(),data:raw}))){toast('Der aktuelle Stand ließ sich nicht sichern. Nichts wurde geändert.');return false}}
   d.goals=d.goals||[];d.bg=d.bg||{};SVOFF=true;
+  try{bestRaw('cf-gcpause',String(Date.now()+8*864e5))}catch(e){}
   try{bestRaw('cf_restore',String(Date.now()))}catch(e){}/* andere offene Tabs hören darauf und schreiben danach nichts mehr */
   try{bestRaw('dodo4',JSON.stringify(d))}catch(e){SVOFF=false;toast('Speicher voll: Sicherung nicht eingespielt. Der alte Stand ist unverändert.');return false}
   location.reload();return true}
@@ -63,7 +64,7 @@ function bestRescue(){if(!RAWBAD)return;const raw=RAWBAD;SLOT('raw-bad',{t:Date.
   q('rcRaw').onclick=()=>bestSave('CashFlow-Rohdaten-'+ymd(Date.now())+'.txt',raw);
   SLOTG('last').then(l=>{if(!l||!l.data)return;try{const o=JSON.parse(l.data);if(!o||typeof o!='object'||Array.isArray(o))return}catch(e){return}q('rcLast').hidden=false;q('rcLast').textContent='Letzten guten Stand holen ('+bakD(l.t)+')';q('rcLast').onclick=()=>{try{bakApply(JSON.parse(l.data))}catch(e){}}});
   q('rcIn').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>bakFileIn(rd.result);rd.readAsText(f)};
-  q('rcNew').onclick=()=>{if(!confirm('Mit leerem Stand neu beginnen? Die Rohdaten bleiben als Sicherung im Gerät, aber die App zeigt sie nicht mehr an.'))return;bestUnlock();el.remove();save()}}
+  q('rcNew').onclick=()=>{if(!confirm('Mit leerem Stand neu beginnen? Die Rohdaten bleiben als Sicherung im Gerät, aber die App zeigt sie nicht mehr an.'))return;bestUnlock();try{localStorage.setItem('cf-gcpause',String(Date.now()+8*864e5))}catch(e){}el.remove();save()}}
 /* Start: Rettungsansicht oder „letzter guter Stand“ merken; dauerhaften Speicher anfragen */
 if(RAWBAD)bestRescue();else if(RAW0)SLOT('last',{t:Date.now(),data:RAW0});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{window.__persist=ok}).catch(()=>{})}catch(e){}

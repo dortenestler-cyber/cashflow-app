@@ -619,7 +619,7 @@ async function docMigrate(){const L=S.exp.filter(e=>e.img&&!e.doc&&/^data:image/
       const th=(await docImg(e.img,200)).toDataURL('image/jpeg',.6),x=S.exp.find(z=>z.id==e.id);if(x&&!x.doc){x.doc={id,typ:'jpg',name:'Foto',kb:Math.round(b.size/1024)};x.img=th;n++}}catch(_){}}
   if(n){save();docFlush()}}
 /* Aufräumen höchstens einmal am Tag und nur direkt nach erfolgreichem Sync: lokal alles ohne Buchung, online nur Unbenutztes älter als 30 Tage */
-async function docGC(){if(!syOn()||!SY.uid||Date.now()-(SY.at||0)>120000)return;let last=0;try{last=+localStorage.getItem('cf-docgc')||0}catch(e){}if(Date.now()-last<864e5)return;try{localStorage.setItem('cf-docgc',String(Date.now()))}catch(e){}
+async function docGC(){if(!syOn()||!SY.uid||Date.now()-(SY.at||0)>120000)return;try{if(+localStorage.getItem('cf-gcpause')>Date.now())return}catch(e){}/* v841: nach Einspielen/Neu beginnen 8 Tage kein Aufräumen, damit Rückgängig (7 Tage) die Beleg-Dateien noch findet */let last=0;try{last=+localStorage.getItem('cf-docgc')||0}catch(e){}if(Date.now()-last<864e5)return;try{localStorage.setItem('cf-docgc',String(Date.now()))}catch(e){}
   const used=new Set([...S.exp,...(S.loose||[])].filter(e=>e.doc).map(e=>e.doc.id));if(typeof E!='undefined'&&E&&E.doc)used.add(E.doc.id);used.add('archiv-mc');
   try{const q=new Set(await docTx('q','readonly',s=>s.getAllKeys()));for(const k of await docTx('f','readonly',s=>s.getAllKeys()))if(!used.has(k)&&!q.has(k))await docDelL(k)}catch(e){}
   try{const r=await syFetch('/storage/v1/object/list/belege',{method:'POST',body:JSON.stringify({prefix:SY.uid,limit:1000,offset:0})});if(!r.ok)return;

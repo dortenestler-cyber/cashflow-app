@@ -77,4 +77,18 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   const kept=await pg.evaluate(async()=>{const raw=localStorage.getItem('dodo4');return !!(await docGetL('zzdoc1'))});if(!kept)return'Beleg-Datei weg';return''});
   await T('Belege auf neuem Gerät',async ctx=>{const pg=await open(ctx);const nav=pg.waitForEvent('load');await pg.evaluate(t=>{window.__r=bakFileIn(t)},plain);await answer(pg);await nav;await pg.waitForFunction(()=>typeof bakApply=='function');
    const r=await pg.evaluate(async()=>({meta:S.exp.some(e=>e.doc&&e.doc.id==='zzdoc1'),file:!!(await docGetL('zzdoc1'))}));return r.meta&&!r.file?'':'erwartet: Metadaten ja, Datei nein, ist: '+JSON.stringify(r)})}
+ /* 10 Beleg-Aufräumen (docGC) nach Einspielen ausgesetzt: ältere Sicherung ohne Buchung mit Beleg, GC läuft, Rückgängig, Datei noch da. Kontrolle: ohne Pause löscht GC die Datei. */
+ await T('Belege: Aufräumen nach Einspielen',async ctx=>{const pg=await open(ctx);
+  await pg.evaluate(async()=>{await docPutL('zzdoc2',new Blob(['PDF-'.repeat(3000)]));window.__old=JSON.stringify(S);S.exp.push({id:'zzb2',type:'out',b:S.accts[0].n,c:'Sonstiges',a:4,n:'Muster-PDF',t:Date.now(),doc:{id:'zzdoc2',typ:'pdf',name:'Rechnung',kb:12}});saveNow()});
+  const old=await pg.evaluate(()=>window.__old);
+  let nav=pg.waitForEvent('load');await pg.evaluate(t=>{window.__r=bakFileIn(t)},old);await answer(pg);await nav;await pg.waitForFunction(()=>typeof bakApply=='function');
+  const gc=()=>pg.evaluate(async()=>{SY={url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',at:Date.now()};window.syFetch=async()=>({ok:false});localStorage.removeItem('cf-docgc');await docGC();return !!(await docGetL('zzdoc2'))});
+  if(await pg.evaluate(()=>S.exp.some(e=>e.id==='zzb2')))return'Buchung trotz älterer Sicherung noch da';
+  if(!(await gc()))return'Beleg-Datei nach Einspielen vom Aufräumen gelöscht';
+  /* Rückgängig */
+  nav=pg.waitForEvent('load');await pg.evaluate(async()=>{const r=await SLOTG('before-restore');window.__u=bakApply(JSON.parse(r.data))});await answer(pg);await nav;await pg.waitForFunction(()=>typeof bakApply=='function');
+  const back=await pg.evaluate(async()=>S.exp.some(e=>e.id==='zzb2')&&!!(await docGetL('zzdoc2')));if(!back)return'nach Rückgängig fehlt Buchung oder Beleg-Datei';
+  /* Kontrolle: ohne Pause und ohne Buchung löscht das Aufräumen */
+  const ctl=await pg.evaluate(async()=>{localStorage.removeItem('cf-gcpause');S.exp=S.exp.filter(e=>e.id!=='zzb2');SY={url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',at:Date.now()};window.syFetch=async()=>({ok:false});localStorage.removeItem('cf-docgc');await docGC();return !!(await docGetL('zzdoc2'))});
+  return ctl?'Kontrolle: Aufräumen löscht ohne Pause nicht (Test ohne Aussagekraft)':''});
  await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));process.exit(fail?1:0)})();
