@@ -54,11 +54,12 @@ function bestUi(){const b=$('bakEncBtn');if(b)b.onclick=bakEncFile;const el=$('r
     $('rstBtn').onclick=()=>{try{const o=JSON.parse(r.data);bakApply(o)}catch(e){toast('Zurückholen ging nicht.')}}})}
 /* Rettungsansicht bei nicht lesbarem Hauptwert */
 /* Rettungsansicht. Fall 1 (RAWBAD): Hauptwert vorhanden, aber nicht lesbar. Fall 2 (RAWMISS): Hauptwert fehlt, aber Sicherungskopie oder Sync-Verknüpfung vorhanden. Nie automatisch überschreiben. */
-function bestRescue(opt){opt=opt||{};const miss=!!opt.miss;if(!RAWBAD&&!miss)return;const raw=RAWBAD;if(raw)SLOT('raw-bad',{t:Date.now(),data:raw});
+function bestRescue(opt){opt=opt||{};const miss=!!opt.miss,unc=!!opt.unclear;if(!RAWBAD&&!miss)return;const raw=RAWBAD;if(raw)SLOT('raw-bad',{t:Date.now(),data:raw});
   const el=document.createElement('div');el.id='rescue';el.style.cssText='position:fixed;inset:0;z-index:100001;background:var(--bg);color:var(--fg);overflow:auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 32px max(20px,env(safe-area-inset-left));font-family:inherit';
   const cp=opt.copy,B='width:100%;margin:6px 0';
-  el.innerHTML=`<div style="max-width:420px;margin:0 auto"><h2 style="margin:8px 0">${miss?'Deine Daten fehlen auf diesem Gerät':'Deine Daten sind nicht lesbar'}</h2><p style="color:var(--muted)">${miss?'Der gespeicherte Stand fehlt, aber es gibt noch Spuren deiner Daten'+(cp?' (Sicherung vom '+bakD(cp.t)+' mit '+cp.o.exp.length+' Buchungen)':'')+(opt.sync?(cp?' und':'')+' eine eingerichtete Online-Sync-Verbindung':'')+'. Es wurde nichts angelegt, geschrieben oder synchronisiert. Bitte wähle, wie es weitergeht.':'Der gespeicherte Stand auf diesem Gerät ist beschädigt. Es wurde nichts überschrieben und nichts an den Sync gesendet. Bitte zuerst die Rohdaten sichern.'}</p>
+  el.innerHTML=`<div style="max-width:420px;margin:0 auto"><h2 style="margin:8px 0">${unc?'Sicherungskopie nicht prüfbar':miss?'Deine Daten fehlen auf diesem Gerät':'Deine Daten sind nicht lesbar'}</h2><p style="color:var(--muted)">${unc?'Der gespeicherte Stand fehlt, und der Speicher für Sicherungskopien ließ sich gerade nicht lesen. Damit nichts überschrieben wird, wartet die App. Bitte erneut prüfen, eine Sicherung aus Datei einspielen oder bewusst neu beginnen.':miss?'Der gespeicherte Stand fehlt, aber es gibt noch Spuren deiner Daten'+(cp?' (Sicherung vom '+bakD(cp.t)+' mit '+cp.o.exp.length+' Buchungen)':'')+(opt.sync?(cp?' und':'')+' eine eingerichtete Online-Sync-Verbindung':'')+'. Es wurde nichts angelegt, geschrieben oder synchronisiert. Bitte wähle, wie es weitergeht.':'Der gespeicherte Stand auf diesem Gerät ist beschädigt. Es wurde nichts überschrieben und nichts an den Sync gesendet. Bitte zuerst die Rohdaten sichern.'}</p>
   ${miss?'':`<button class="btn" id="rcRaw" style="${B}">Rohdaten als Datei sichern</button><button class="btn soft" id="rcLast" style="${B}" hidden>Letzten guten Stand holen</button>`}
+  ${unc?`<button class="btn" id="rcRetry" style="${B}">Erneut prüfen</button>`:''}
   ${miss&&cp?`<button class="btn" id="rcCopy" style="${B}">Sicherung vom ${bakD(cp.t)} wiederherstellen</button>`:''}
   ${miss&&opt.sync?`<button class="btn ${cp?'soft':''}" id="rcSync" style="${B}">Aus Online-Sync holen</button><div id="rcMsg" style="color:var(--muted);font-size:13px;min-height:18px"></div>`:''}
   <label class="btn soft" for="rcIn" style="display:block;text-align:center;box-sizing:border-box;margin:6px 0">Sicherung aus Datei einspielen</label><input id="rcIn" type="file" accept=".json,application/json" hidden>
@@ -66,6 +67,7 @@ function bestRescue(opt){opt=opt||{};const miss=!!opt.miss;if(!RAWBAD&&!miss)ret
   document.body.appendChild(el);const q=i=>el.querySelector('#'+i);
   if(q('rcRaw'))q('rcRaw').onclick=()=>bestSave('CashFlow-Rohdaten-'+ymd(Date.now())+'.txt',raw);
   if(!miss)SLOTG('last').then(l=>{if(!l||!l.data)return;try{const o=JSON.parse(l.data);if(!o||typeof o!='object'||Array.isArray(o))return}catch(e){return}q('rcLast').hidden=false;q('rcLast').textContent='Letzten guten Stand holen ('+bakD(l.t)+')';q('rcLast').onclick=()=>{try{bakApply(JSON.parse(l.data))}catch(e){}}});
+  if(q('rcRetry'))q('rcRetry').onclick=()=>{el.remove();bestMissing()};
   if(q('rcCopy'))q('rcCopy').onclick=()=>bakApply(JSON.parse(JSON.stringify(cp.o)));
   if(q('rcSync'))q('rcSync').onclick=()=>bestFromSync(q('rcMsg'));
   q('rcIn').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>bakFileIn(rd.result);rd.readAsText(f)};
@@ -75,16 +77,22 @@ async function bestFromSync(msg){const say=t=>{if(msg)msg.textContent=t};say('Wi
   try{if(!navigator.onLine)throw new Error('Keine Verbindung. Bitte später erneut versuchen.');
     const key=await syLoadKey();if(!key)throw new Error('Sync-Passwort fehlt auf diesem Gerät. Bitte nach „Neu beginnen“ unter Einstellungen › Online-Sync anmelden.');
     const row=await syGet();if(!row)throw new Error('Auf dem Server liegt kein Stand.');const rem=await syDec(row);if(bakCheck(rem).err)throw new Error('Der Server-Stand ist nicht lesbar.');
-    S=rem;S._m=Date.now();rem.goals=rem.goals||[];rem.bg=rem.bg||{};SVOFF=true;bestRaw('cf-gcpause',String(Date.now()+8*864e5));bestRaw('dodo4',JSON.stringify(S));SY.rev=row.rev;SY.base=syBase(rem);SY.at=Date.now();try{SY.h=syHash()}catch(e){}sySave();location.reload()}
+    S=rem;S._m=Date.now();rem.goals=rem.goals||[];rem.bg=rem.bg||{};SVOFF=true;bestRaw('cf-gcpause',String(Date.now()+8*864e5));bestRaw('cf_restore',String(Date.now()));bestRaw('dodo4',JSON.stringify(S));SY.rev=row.rev;SY.base=syBase(rem);SY.at=Date.now();try{SY.h=syHash()}catch(e){}sySave();location.reload()}
   catch(e){say(e&&e.message||'Das ging nicht.')}}
 /* Start: Rettungsansicht, oder „letzter guter Stand“ merken. Fehlt der Hauptwert, erst die Sicherungskopie und die Sync-Verknüpfung prüfen; echter Erststart bleibt unverändert. */
+/* Slot lesen und Fehler/Zeitüberschreitung von „leer“ unterscheiden: {ok:true,v} oder {ok:false} */
+const SLOTQ=n=>Promise.race([bakDB().then(db=>new Promise((res,rej)=>{const r=db.transaction('s').objectStore('s').get(n);r.onsuccess=()=>res({ok:true,v:r.result||null});r.onerror=()=>rej(r.error)})),new Promise((_,rej)=>setTimeout(()=>rej(new Error('Zeit')),3000))]).catch(()=>({ok:false}));
+const bestState=o=>o&&typeof o=='object'&&!Array.isArray(o)&&(Array.isArray(o.exp)||Array.isArray(o.accts));/* auch ein Stand mit 0 Buchungen, aber Konten, Rücklagen, Zielen zählt */
 async function bestMissing(){try{
   let wipe=0;try{wipe=+localStorage.getItem('cf_wipe')||0}catch(e){}
-  const L=await Promise.race([Promise.all(['last','pre','before-restore','base'].map(SLOTG)),new Promise(r=>setTimeout(()=>r([]),3000))]);
-  const v=L.filter(x=>x&&x.data&&!(wipe&&x.t<=wipe)).map(x=>{try{const o=JSON.parse(x.data);return o&&typeof o=='object'&&!Array.isArray(o)&&Array.isArray(o.exp)&&o.exp.length?{t:x.t,o}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.t-a.t);
+  const noIdb=typeof indexedDB=='undefined'||!indexedDB;
+  const L=noIdb?[]:await Promise.all(['last','pre','before-restore','base'].map(SLOTQ));
+  const unclear=L.some(x=>!x.ok);
+  const v=L.filter(x=>x.ok&&x.v&&x.v.data&&!(wipe&&x.v.t<=wipe)).map(x=>{try{const o=JSON.parse(x.v.data);return bestState(o)?{t:x.v.t,o}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.t-a.t);
   let sync=false;try{const y=JSON.parse(localStorage.getItem('cf_sync')||'null');sync=!!(y&&y.url&&y.key&&y.refresh&&!wipe)}catch(e){}
   try{if(wipe)localStorage.removeItem('cf_wipe')}catch(e){}
-  if(!v.length&&!sync){bestUnlock();save();return}
-  bestRescue({miss:true,copy:v[0]||null,sync})}catch(e){bestUnlock();save()}}
+  if(wipe&&!v.length&&!sync){bestUnlock();save();return}
+  if(!v.length&&!sync&&!unclear){bestUnlock();save();return}/* nachweislich leer: echter Erststart */
+  bestRescue({miss:true,copy:v[0]||null,sync,unclear:unclear&&!v.length})}catch(e){bestRescue({miss:true,unclear:true})}}
 if(RAWBAD)bestRescue();else if(RAWMISS)bestMissing();else if(RAW0)SLOT('last',{t:Date.now(),data:RAW0});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{window.__persist=ok}).catch(()=>{})}catch(e){}
