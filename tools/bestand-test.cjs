@@ -120,15 +120,23 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   await lost(pg);await pg.waitForSelector('#rcCopy');await pg.evaluate(()=>{window.__old=1});await pg.click('#rcCopy');await pg.waitForSelector('#bqO');await pg.click('#bqO');await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');
   const r=await pg.evaluate(()=>({m:S.zzmark,n:S.exp.length}));return r.m==='z0'?'':'Stand mit 0 Buchungen nicht wiederhergestellt '+JSON.stringify(r)});
  await T('Ohne IndexedDB-Schnittstelle: Erststart läuft',async ctx=>{await ctx.addInitScript(()=>{Object.defineProperty(window,'indexedDB',{value:undefined,configurable:true})});const pg=await open(ctx);await wl(pg);const r=await pg.evaluate(()=>{save();saveNow();return{rescue:!!document.getElementById('rescue'),d4:!!localStorage.getItem('dodo4')}});return!r.rescue&&r.d4?'':'Erststart ohne IndexedDB falsch '+JSON.stringify(r)});
- await T('Fehlender Hauptwert mit Sync-Verknüpfung',async ctx=>{await ctx.addInitScript(()=>{if(!localStorage.getItem('cf_sync'))localStorage.setItem('cf_sync',JSON.stringify({url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',k:'AAAA'}))});const pg=await open(ctx);await pg.waitForSelector('#rescue');
+ await T('Fehlender Hauptwert mit Sync-Verknüpfung',async ctx=>{const ups=[];ctx.on('request',r=>{const u=r.url();if(!/localhost/.test(u)&&/\/rest\/v1\/cashflow|\/storage\/v1\/object/.test(u)&&r.method()!=='GET')ups.push(r.method()+' '+u.slice(-30))});
+  await ctx.addInitScript(()=>{if(!localStorage.getItem('cf_sync'))localStorage.setItem('cf_sync',JSON.stringify({url:'https://muster.supabase.co',key:'k',refresh:'r',uid:'u',k:'AAAA'}))});
+  const p2=await open(ctx);await p2.waitForSelector('#rescue');/* zweiter Tab mit Altstand (Beispieldaten im Speicher, gesperrt) */
+  const pg=await open(ctx);await pg.waitForSelector('#rescue');
   const st=await pg.evaluate(async()=>{save();saveNow();await new Promise(r=>setTimeout(r,400));return{d4:localStorage.getItem('dodo4'),sy:syOn(),btn:!!document.getElementById('rcSync'),copy:!!document.getElementById('rcCopy')}});
   if(st.d4!==null||st.sy||!st.btn||st.copy)return'Sperre oder Rettung falsch '+JSON.stringify(st);
   /* Server nicht erreichbar: Meldung, weiter gesperrt, nichts geschrieben */
   await pg.evaluate(()=>{window.syLoadKey=async()=>({});window.syGet=async()=>{throw new Error('Server nicht erreichbar')}});await pg.click('#rcSync');await pg.waitForFunction(()=>/nicht erreichbar/.test(document.getElementById('rcMsg').textContent));
   if(await pg.evaluate(()=>localStorage.getItem('dodo4')!==null))return'Hauptwert trotz Serverfehler geschrieben';
-  /* Server liefert Stand: wird übernommen, ohne etwas hochzuladen */
-  await pg.evaluate(()=>{window.__old=1;window.__up=0;window.syGet=async()=>({rev:7});window.syDec=async()=>({exp:[{id:'r1',a:5,t:1}],budgets:{Flow:1},zzmark:'server'});window.syFetch=async()=>{window.__up++;return{ok:false}}});await pg.click('#rcSync');
-  await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');const r=await pg.evaluate(()=>({m:S.zzmark,resc:!!document.getElementById('rescue'),cr:!!localStorage.getItem('cf_restore'),up:window.__up}));return r.m==='server'&&!r.resc&&r.cr?'':'Server-Stand nicht übernommen '+JSON.stringify(r)});
+  /* Server liefert Stand: wird übernommen. Kein Hochladen: Anfragen werden im Browser mitgezählt, überstehen also das Neuladen. */
+  await pg.evaluate(()=>{window.__old=1;window.syGet=async()=>({rev:7});window.syDec=async()=>({exp:[{id:'r1',a:5,t:1}],budgets:{Flow:1},zzmark:'server'})});await pg.click('#rcSync');
+  await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');await pg.waitForTimeout(3500);await p2.waitForTimeout(1500);
+  const r=await pg.evaluate(()=>({m:S.zzmark,resc:!!document.getElementById('rescue'),cr:!!localStorage.getItem('cf_restore')}));
+  const r2=await p2.evaluate(()=>({m:typeof S=='object'?S.zzmark:null,d4:(JSON.parse(localStorage.getItem('dodo4')||'{}')).zzmark}));
+  if(ups.length)return'Hochladen beobachtet: '+ups.join('; ');
+  if(!(r.m==='server'&&!r.resc&&r.cr))return'Server-Stand nicht übernommen '+JSON.stringify(r);
+  return r2.d4==='server'?'':'zweiter Tab hat den Stand überschrieben oder nicht übernommen '+JSON.stringify(r2)});
  await T('Gewollt gelöscht (cf_wipe): keine Rettung',async ctx=>{const pg=await seed(ctx);await pg.evaluate(()=>{SVOFF=true;localStorage.setItem('cf_wipe',String(Date.now()+5000));localStorage.removeItem('dodo4')});await pg.reload();await wl(pg);
   const r=await pg.evaluate(()=>{save();saveNow();return{rescue:!!document.getElementById('rescue'),d4:!!localStorage.getItem('dodo4'),w:localStorage.getItem('cf_wipe'),src:syLogout.toString().includes('cf_wipe')}});return!r.rescue&&r.d4&&r.w===null&&r.src?'':'Löschen falsch behandelt '+JSON.stringify(r)});
  await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));srv.close();process.exit(fail?1:0)})();
