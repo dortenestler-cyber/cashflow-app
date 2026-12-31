@@ -97,3 +97,24 @@ Feste Entscheidungen geprüft: keine berührt (kein Eingriff in Daten, Einstellu
 - **Risiko Aufräumen (`docGC`, `09-sync.js`):** Bei aktivem Sync löscht es täglich lokale Beleg-Dateien ohne passende Buchung und online ungenutzte Dateien älter als 30 Tage. Nach dem Einspielen einer älteren Sicherung (weniger Buchungen) oder nach „Neu beginnen“ gelten Belege der fehlenden Buchungen als ungenutzt. Rückgängig innerhalb von 7 Tagen stellt die Buchungen wieder her, aber die lokale Datei kann dann schon fehlen. Nicht geändert, nur gemeldet.
 - **Hinweis in der App (neu in #297):** Unter den Sicherungs-Knöpfen steht bei vorhandenen Belegen: „N Belege: Jede Sicherung enthält nur ihre Vorschaubilder, nicht die Beleg-Dateien …“.
 - **Für eine vollständige Sicherung nötig (nicht umgesetzt):** (1) Beleg-Dateien mit in die verschlüsselte Sicherung packen (Archiv aus Zustand plus Dateien, Größe prüfen, iPhone-Speicher), oder Belege nur über den Online-Sync sichern und das so benennen. (2) `docGC` nach Einspielen und nach „Neu beginnen“ aussetzen – **in v841 umgesetzt: 8 Tage Pause** (`cf-gcpause`), getestet inkl. Rückgängig und Kontrolle ohne Pause. Entwurf Vollsicherung: `BESTAND-VOLLSICHERUNG-ENTWURF.md`. (3) Beim Sichern zählen, wie viele Belege lokal wirklich vorliegen, und fehlende melden.
+
+## 7. Instabile Neuladen-Tests: Befund 31.12.2026
+
+Anlass: Browser-Tests mit Neuladen scheiterten gelegentlich, weil nach dem Neuladen der Speicher leer war.
+
+**Ursache: file://-Origin in Headless-Chromium, nicht die App.** Messungen (je Zeile eigener Browserkontext, Schreiben, sofort Neuladen oder Seite schließen, neu öffnen, lesen):
+
+| Szenario | file:// | http://localhost |
+|---|---|---|
+| Reine Seite ohne App-Code, Wert beim Seitenstart lesen (150 Läufe) | 27 und 33 Verluste (18–22 %) | 0 |
+| Reine Seite, Wert nach dem Laden lesen (240 Läufe) | 0 | – |
+| App Build 838 (main), Schreiben + Neuladen (100 bis 120 Läufe) | 3 und 7 Verluste | 100 von 100 in Ordnung |
+| App Branch #297, dasselbe | 4 und 5 Verluste | 100 von 100 in Ordnung |
+| App main, Seite schließen und neu öffnen (80 Läufe) | – | 80 von 80 in Ordnung |
+| App Branch #297, dasselbe | 5 Verluste (6 %) | 80 von 80 in Ordnung |
+
+- Unterschied main gegen Branch unter file:// ist nicht belastbar (3–7 gegen 4–5 %), unter http gibt es auf beiden keinen Verlust. Der Mehr-Tab-Schutz verursacht es nicht.
+- Art des Verlusts: Der Schlüssel fehlt beim Start des neuen Dokuments ganz (weder alter noch neuer Wert, `localStorage` zeigt ihn nicht). Es war nie ein halber oder beschädigter Wert. In der App würde der Start dann Beispieldaten anlegen und beim nächsten Speichern den leeren Stand festschreiben. Genau davor schützt die Rettungsansicht nur, wenn ein Wert da, aber nicht lesbar ist. Ein **fehlender** Wert ist von „erster Start“ nicht zu unterscheiden. Das ist aus dem Code nicht zu lösen, nur durch die IndexedDB-Kopie `last` (Stufe 0), die ein fehlender Hauptwert bei vorhandener Kopie melden könnte. **Offen, nicht umgesetzt:** Beim Start prüfen, ob `last` Daten enthält, während `dodo4` fehlt, und dann fragen statt Beispieldaten anzulegen.
+- Hintergrund/Schließen: kein Unterschied zu Neuladen, siehe Tabelle.
+- WebKit: nicht prüfbar, in dieser Umgebung ist nur Chromium installiert. Echte iPhone-Prüfung vor der Freigabe nötig.
+- Folge für die Tests: `tools/bestand-test.cjs` läuft jetzt über einen lokalen http-Server, ohne Wiederholung (8 Läufe hintereinander, 11 Fälle, alle grün).

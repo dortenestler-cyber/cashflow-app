@@ -2,17 +2,16 @@
 /* v838 Bestandsschutz: Fehlerfälle mit rein synthetischen Daten (docs/BESTAND-RISIKO.md).
    Quota/Absturz zwischen Sicherung und Import, kaputte/zu große Datei, falsches Passwort, manipulierte Metadaten,
    fehlende/inkonsistente Sync-Verknüpfung, Offline/Reload, Mehr-Tab-Konflikt, Bestandswerte nach Rundreise. */
-const path=require('path');let pw;try{pw=require('playwright')}catch(e){console.error('Playwright fehlt');process.exit(1)}
-const URL='file://'+path.resolve(__dirname,'..')+'/index.html',PW='Muster-Passwort-1';
+const path=require('path'),http=require('http'),fs=require('fs');let pw;try{pw=require('playwright')}catch(e){console.error('Playwright fehlt');process.exit(1)}
+const ROOT=path.resolve(__dirname,'..'),MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.json':'application/json'};
+/* Über http://localhost testen, nicht file://: In Headless-Chromium verliert file:// beim Neuladen in rund 5–20 % der Läufe den Speicher (ohne App-Code belegt, docs/BESTAND-RISIKO.md Abschnitt 7). Die echte App läuft über https. */
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';fs.readFile(p,(e,b)=>{if(e){r.statusCode=404;r.end();return}r.setHeader('Content-Type',MT[path.extname(p)]||'application/octet-stream');r.end(b)})}).listen(0);let URL='';
+const PW='Muster-Passwort-1';
 let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '+n+'] '+m)};
-(async()=>{const br=await pw.chromium.launch();
+(async()=>{URL='http://localhost:'+srv.address().port+'/index.html';const br=await pw.chromium.launch();
  const ctxNew=async()=>br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'});
- const open=async ctx=>{const pg=await ctx.newPage();await pg.clock.setFixedTime(new Date('2026-12-31T12:00'));await pg.route(/^https?:/,r=>r.abort());await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof bakApply=='function'&&typeof calc=='function');return pg};
- const T=async(name,fn)=>{if(process.env.ONLY&&!name.includes(process.env.ONLY))return;runs++;const t0=Date.now();console.log("..."+name);
-  /* Reload-Fälle: In Headless-Chromium geht gelegentlich ein Schreibvorgang vor dem Neuladen verloren (nicht reproduzierbar in der App). Einmal wiederholen, ehrlich melden; ein echter Fehler scheitert in beiden Versuchen. */
-  const once=async()=>{const ctx=await ctxNew();try{return await fn(ctx)||''}catch(e){return'Ausnahme '+e.message.split('\n')[0]}finally{await ctx.close()}};
-  let m=await once();if(m){const m2=await once();if(m2)bad(name,m2);else console.log('WARNUNG [Bestand-Test: '+name+'] erst im 2. Versuch grün (Browser-Flake). Erster Versuch: '+String(m).slice(0,160))}
-  console.log('   '+(Date.now()-t0)+' ms')};
+ const open=async ctx=>{const pg=await ctx.newPage();await pg.clock.setFixedTime(new Date('2026-12-31T12:00'));await pg.route(/^https?:\/\/(?!localhost)/,r=>r.abort());await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof bakApply=='function'&&typeof calc=='function');return pg};
+ const T=async(name,fn)=>{if(process.env.ONLY&&!name.includes(process.env.ONLY))return;runs++;const t0=Date.now();console.log("..."+name);const ctx=await ctxNew();try{const m=await fn(ctx);if(m)bad(name,m)}catch(e){bad(name,'Ausnahme '+e.message.split('\n')[0])}console.log('   '+(Date.now()-t0)+' ms');await ctx.close()};
  const VALS=()=>JSON.stringify({n:S.exp.length,pin:S.pin||'',acc:S.accts.map(a=>a.n),rest:BUDG.map(b=>Math.round(calc(b).rest*100)/100),rec:(S.rec||[]).length,sum:Math.round(S.exp.reduce((x,e)=>x+(+e.a||0),0)*100)/100});
  const answer=async(pg,pass)=>{ /* Dialoge bedienen: optional Passwort, dann Einspielen */
   if(pass){await pg.waitForSelector('#pwA');await pg.fill('#pwA',pass);await pg.click('#pwO')}
@@ -23,7 +22,7 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   await pg.evaluate(()=>{window.__old=1});await pg.evaluate(t=>{window.__r=bakFileIn(t)},txt);await answer(pg,PW);await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');
   const v1=await pg.evaluate(VALS);return v0===v1?'':'Werte weichen ab '+v0+' / '+v1});
  /* 2 Rundreise unverschlüsselt (Altformat) offline */
- await T('Rundreise Altformat offline',async ctx=>{const pg=await open(ctx);await ctx.setOffline(true);const v0=await pg.evaluate(VALS);const txt=await pg.evaluate(()=>JSON.stringify(Object.assign({},S,{backup:'cashflow-1'})));
+ await T('Rundreise Altformat (ohne Netz)',async ctx=>{const pg=await open(ctx);const v0=await pg.evaluate(VALS);const txt=await pg.evaluate(()=>JSON.stringify(Object.assign({},S,{backup:'cashflow-1'})));
   await pg.evaluate(()=>{S.exp=S.exp.slice(0,3);saveNow()});await pg.reload();await pg.waitForFunction(()=>typeof bakApply=='function');
   await pg.evaluate(()=>{window.__old=1});await pg.evaluate(t=>{window.__r=bakFileIn(t)},txt);await answer(pg);await pg.waitForFunction(()=>!window.__old&&typeof bakApply=='function'&&typeof S=='object');
   const v1=await pg.evaluate(VALS);return v0===v1?'':'Werte weichen ab'});
@@ -96,4 +95,4 @@ let fail=0,runs=0;const bad=(n,m)=>{fail++;console.log('FEHLER  [Bestand-Test: '
   /* Kontrolle: ohne Pause und ohne Buchung löscht das Aufräumen */
   const ctl=await pg.evaluate(async()=>{localStorage.removeItem('cf-gcpause');S.exp=S.exp.filter(e=>e.id!=='zzb2');SY={url:'https://muster.invalid',key:'k',refresh:'r',uid:'u',at:Date.now()};window.syFetch=async()=>({ok:false});localStorage.removeItem('cf-docgc');await docGC();return !!(await docGetL('zzdoc2'))});
   return ctl?'Kontrolle: Aufräumen löscht ohne Pause nicht (Test ohne Aussagekraft)':''});
- await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));process.exit(fail?1:0)})();
+ await br.close();console.log('Bestand-Test: '+runs+' Fälle · '+(fail?fail+' Fehler':'keine Fehler'));srv.close();process.exit(fail?1:0)})();
