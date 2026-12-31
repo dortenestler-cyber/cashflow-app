@@ -79,6 +79,16 @@ async function run(){
  eq(await p.locator('#bankStart').count(),1)
  eq(await p.evaluate(()=>JSON.stringify(S.exp)),initial)
  eq(await p.evaluate(()=>JSON.stringify(localStorage).includes('Markt am Park')),false)
+ // Render inert markup as plain merchant text in the isolated demo.
+ await p.route('**/09b-bank-test.js*',route=>route.fulfill({
+   contentType:'text/javascript',
+   body:require('fs').readFileSync(path.join(__dirname,'../js/09b-bank-test.js'),'utf8').replace('Markt am Park','<b id="bankFixture">Test</b>')
+ }))
+ await p.reload()
+ await p.evaluate(()=>{S.onb=true;$('sheetRoot').replaceChildren();$('modalRoot').replaceChildren();tab='more';setView='bankTest';render()})
+ await tap('#bankStart')
+ eq(await p.locator('#bankFixture').count(),0)
+ eq((await p.locator('#app').innerText()).includes('<b id="bankFixture">Test</b>'),true)
  eq(errors,[])
  console.log('Bank checks passed',n)
  }finally{await browser.close()}

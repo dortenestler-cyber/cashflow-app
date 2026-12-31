@@ -1,5 +1,6 @@
 # Revolut-Abgleich · Build 833
 
+Zusatz auf demselben Testzweig: [Serverprüfung und Freigaberisiken](BANK-SECURITY.md). Der lokale Request-Handler ist vom Browser getrennt und hat keinen Netzwerktransport.
 **Freigabe nur für synthetische Tests. Keine Bankverbindung.** Einstellungen → Daten & Sync → Revolut-Abgleich → Test mit Beispieldaten starten. Ein sichtbarer Vorschlag ist keine Buchung. Es gibt keine Schaltfläche zum Verbinden, Bezahlen oder Buchen. Beenden, Verlassen, Sperren oder Ausblenden beendet die Vorschau. Die App kann damit keine real fehlenden Umsätze finden.
 
 ## Was tatsächlich läuft
@@ -40,7 +41,7 @@ Eine Auswertung gilt nur für ein Konto und einen Zeitraum. entry_reference ist 
 
 ## Test und Grenzen
 
-npm ci --prefix tools, Chromium installieren und node tools/bank-test.cjs bzw. npm test --prefix tools ausführen. 35 Adapter- und Abgleichprüfungen, 17 Prüfungen des isolierten Regelmodells plus eine Quelltextprüfung, 16 mobile Prüfungen. tools/bank-policy.cjs ist ausschließlich eine ausführbare Spezifikation mit Testidentitäten. Ungültige Authentifizierung wird als zurückgewiesenes Testobjekt simuliert. Keine Prüfung echter Signaturen, Cookies, RLS, Provider-Replays oder produktiver Secrets. Eine statische Suche in der neuen Datei ist kein vollständiger Scan. Der Browser enthält nur erfundene Beispiele. Kein physisches iPhone, keine Bank, kein Hintergrunddienst und keine Produktivmigration getestet.
+npm ci --prefix tools, Chromium installieren und node tools/bank-test.cjs bzw. npm test --prefix tools ausführen. 35 Adapter- und Abgleichprüfungen, 17 Prüfungen des isolierten Regelmodells plus eine Quelltextprüfung, 18 mobile Prüfungen. tools/bank-policy.cjs ist ausschließlich eine ausführbare Spezifikation mit Testidentitäten. Ungültige Authentifizierung wird als zurückgewiesenes Testobjekt simuliert. Keine Prüfung echter Signaturen, Cookies, RLS, Provider-Replays oder produktiver Secrets. Eine statische Suche in der neuen Datei ist kein vollständiger Scan. Der Browser enthält nur erfundene Beispiele. Kein physisches iPhone, keine Bank, kein Hintergrunddienst und keine Produktivmigration getestet.
 
 ## Offizielle Quellen
 

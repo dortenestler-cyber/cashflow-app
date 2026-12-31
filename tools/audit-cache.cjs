@@ -3,6 +3,7 @@ const root=path.resolve(__dirname,'..')
 const files=new Set([...fs.readFileSync(path.join(root,'sw.js'),'utf8').split('\n')[0].matchAll(/'\.([^']+)'/g)].map(m=>m[1].split('?')[0]).concat('/sw.js'))
 const server=http.createServer((req,res)=>{
  let f=req.url.split('?')[0]
+ if(f==='/bank/callback'){res.writeHead(200,{'Cache-Control':'no-store'});res.end('demo');return}
  if(f==='/')f='/index.html'
  if(!files.has(f)){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',({js:'text/javascript',css:'text/css',html:'text/html'})[f.split('.').pop()]||'application/octet-stream')
@@ -22,7 +23,13 @@ server.listen(0,'127.0.0.1',async()=>{
  const keys=await p.evaluate(()=>caches.keys())
  check(keys.includes('cashflow-v'+version)&&!keys.includes('cashflow-v828'),'Cachewechsel')
  await p.evaluate(()=>{S.onb=true;S.rec=[];S.exp=[{id:'dummy',a:3.5,b:BUDG[0],type:'out',t:Date.now(),c:'Test'}];save();saveNow()})
- await c.setOffline(true);await p.reload()
+ const probe='bank/callback?state=fixture'
+ check(await p.evaluate(async path=>(await fetch(path)).ok,probe),'Callback online')
+ await c.setOffline(true)
+ check(await p.evaluate(async path=>{
+   try{await fetch(path);return false}catch{return !(await caches.match(path))}
+ },probe),'Callback weder gespeichert noch durch App-Shell ersetzt')
+ await p.reload()
  check(await p.evaluate(v=>APP_VER.startsWith(v)&&!depShow&&S.exp.length===1&&S.exp[0].a===3.5,version),'Offline-Neustart')
  await c.setOffline(false);await p.reload()
  check(await p.evaluate(()=>S.exp.length===1&&S.exp[0].id==='dummy'),'Wiederverbindung')
