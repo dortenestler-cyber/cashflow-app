@@ -661,7 +661,7 @@ function openVaultNew(){const draw=(err)=>{$('sheetRoot').innerHTML=`<div class=
    refreshA();for(const k in ZM)delete ZM[k];save();$('sheetRoot').innerHTML='';render();tell(n+' liegt jetzt im Vermögen.');if(!isNaN(sr)&&sr>0){const pa=pufAcc();setTimeout(()=>openRec(-1,{type:'tr',b:pa?pa.n:ALL[0],to:n,c:'',a:Math.round(sr*100)/100,n:'Sparrate '+n,every:1}),300)}}};draw()}
 const zProg=n=>{const r=rateNow(n),v=rawBal(n,Date.now());return r&&v>0?v*(Math.pow(1+r/36500,365)-1):0};
 function vaultRows(V,Vv){return `<div class="group" style="margin-top:10px">${V.map(n=>{const a=acc(n),r=rateNow(n);return `<div class="cell"><button class="cell" data-vkb="${esc(n)}" style="padding:0;flex:1;min-width:0;min-height:0"><div class="ico" style="background:color-mix(in srgb,${a.col||'#1F9D6B'} 16%,transparent);color:${a.col||'#1F9D6B'}">${I('lock')}</div><div class="t"><div>${esc(n)}</div><div class="s">${r?String(r).replace('.',',')+' % · Zinsen bisher '+Vv(eur(zinsAt(n,Date.now())))+(zProg(n)>0?' · ca. '+Vv(eur0(zProg(n)))+' in 12 Mon.':''):'ohne Zinsen'}</div></div><div class="v">${Vv(eur(calc(n).rest))}</div></button><button class="link" data-vabg="${esc(n)}" style="margin-left:8px">Abgleichen</button></div>`}).join('')}</div>`}
-const vaultCash=()=>vaultAccs().filter(n=>!depot().some(h=>h.to==n));
+const vaultCash=()=>vaultAccs().filter(n=>!depot().some(h=>h.to==n)&&!(acc(n)&&acc(n).avd));
 function balAt(n,t){const a=acc(n);if(a.baseD&&t<a.baseD)return 0;return rawBal(n,t)+zinsAt(n,t)}
 let vRange='ytd';
 function vaultSeries(){const V=vaultCash(),ZV=V.filter(n=>(acc(n).rates||[]).length||rateNow(n)),y0=rStart(vRange),days=Math.max(1,Math.ceil((Date.now()-y0)/864e5)),out=[];
@@ -700,6 +700,7 @@ function wParts(){const pa=pufAcc(),V=vaultCash().filter(n=>vzOn('a:'+n)),D=depo
    const restAt=t=>-I.reduce((s,x)=>s+x.i.restAt(t),0);
    const v=restAt(Date.now()),tt=I.reduce((s,x)=>s+(+x.d.total||0),0);if(Math.round(-v*100)>0)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt,paid:tt>0?Math.min(1,Math.max(0,1+v/tt)):0})}}
   if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',dep:1,n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>t>=new Date().setHours(0,0,0,0)?D.reduce((x,h)=>x+posVal(h),0):D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
+  if(typeof avdVal=='function'&&avdVal()>0&&vzOn('dep')){const v=avdVal();out.push({k:'avd',n:'Altersvorsorge-Depot',ico:'umbrella',col:'var(--blue)',v,f:t=>t>=new Date().setHours(0,0,0,0)?v:0})}
   return out}
 function wSeries(P,r){const now=Date.now();let t0=WR[r][1]?now-WR[r][1]*864e5:Math.min(now-30*864e5,...S.exp.map(e=>e.t).filter(t=>t>0).slice(0,5000),...depot().flatMap(h=>(h.tx||[]).map(x=>new Date(x.d||0).getTime()).filter(Boolean)));
   t0=Math.max(t0,now-10*365*864e5);/* echte Datenpunkte: Tagesendstand je Tag (bei langen Zeiträumen je Woche), zuletzt heute */
