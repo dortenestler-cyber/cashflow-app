@@ -1,7 +1,7 @@
 /* ---------- Vermögen: ETFs, Aktien, Krypto ---------- */
 let depShow=false,depBusy=false,depMsg='';const DT={etf:['ETF','#4F6BED','chart'],aktie:['Aktie','#22A699','up'],krypto:['Krypto','#D4A23A','bolt'],robo:['Robo','#7B2CBF','target'],sonst:['Sonstiges','#9A93AD','dot']};
 /* Bewusstes Einblenden und Wochenrückblick */
-let wlT=null,wlOpen=false;const WL_SEC=60,WL_PAUSE=5;
+let wlT=null,wlOpen=false;const WL_SEC=60;/* 31.12.2026: Wartezeit gestrichen (Nutzer), Bestätigung bleibt */
 function wlDay(){const w=S.wl=S.wl||{};w.log=w.log||{};if(S.showWealth)S.showWealth=false;return ymd(Date.now())}
 const wlUsed=()=>{const d=wlDay();return S.wl.log[d]||0};
 function wlHist(n){const d=wlDay(),[y,m,dd]=d.split('-').map(Number),o=[];for(let i=n-1;i>=0;i--){const t=new Date(y,m-1,dd-i,12),k=ymd(t.getTime());o.push({k,n:S.wl.log[k]||0,wd:['So','Mo','Di','Mi','Do','Fr','Sa'][t.getDay()]})}return o}
@@ -10,8 +10,8 @@ function wlHide(){clearTimeout(wlT);if(depShow){depShow=false;render()}}
 function wlReveal(){const d=wlDay();S.wl.log[d]=wlUsed()+1;save();depShow=true;if(S.wl.auto){clearTimeout(wlT);wlT=setTimeout(()=>{if(depShow){depShow=false;render()}},WL_SEC*1000)}/* v647: Auto-Ausblenden nur als Option (S.wl.auto, Standard aus) */render();return true}
 function wlAsk(){if(depShow)return wlHide();if(wlOpen)return;wlOpen=true;
   const d=document.createElement('div');d.id='wlPause';d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px';
-  d.innerHTML=`<div style="background:var(--card,#1c1f21);color:var(--fg,#fff);border-radius:18px;padding:22px;max-width:320px;text-align:center"><div style="font-size:17px;font-weight:600">Einen Moment</div><div style="font-size:14px;color:var(--muted,#98989f);margin:8px 0 16px;line-height:1.4">Atme kurz durch. Brauchst du den Stand gerade wirklich?</div><button class="btn" id="wlGo" disabled>Einblenden (${WL_PAUSE})</button> <button class="btn soft" id="wlNo">Lieber nicht</button></div>`;
-  document.body.appendChild(d);let n=WL_PAUSE;const go=d.querySelector('#wlGo'),close=()=>{clearInterval(iv);d.remove();wlOpen=false},iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);go.disabled=false;go.textContent='Einblenden'}else go.textContent='Einblenden ('+n+')'},1000);
+  d.innerHTML=`<div style="background:var(--card,#1c1f21);color:var(--fg,#fff);border-radius:18px;padding:22px;max-width:320px;text-align:center"><div style="font-size:17px;font-weight:600">Einen Moment</div><div style="font-size:14px;color:var(--muted,#98989f);margin:8px 0 16px;line-height:1.4">Atme kurz durch. Brauchst du den Stand gerade wirklich?</div><button class="btn" id="wlGo">Einblenden</button> <button class="btn soft" id="wlNo">Lieber nicht</button></div>`;
+  document.body.appendChild(d);const go=d.querySelector('#wlGo'),close=()=>{d.remove();wlOpen=false};
   go.onclick=()=>{if(go.disabled)return;close();wlReveal()};d.querySelector('#wlNo').onclick=close}
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&depShow&&S.wl&&S.wl.auto){clearTimeout(wlT);depShow=false;try{render()}catch(e){}}});
@@ -700,7 +700,7 @@ function wParts(){const pa=pufAcc(),V=vaultCash().filter(n=>vzOn('a:'+n)),D=depo
    const restAt=t=>-I.reduce((s,x)=>s+x.i.restAt(t),0);
    const v=restAt(Date.now()),tt=I.reduce((s,x)=>s+(+x.d.total||0),0);if(Math.round(-v*100)>0)out.push({k:'debt',n:I.length==1?(I[0].d.n||'Kredit'):'Kredite',ico:'target',col:'var(--bad)',v,f:restAt,paid:tt>0?Math.min(1,Math.max(0,1+v/tt)):0})}}
   if(D.length){const BB=D.map(h=>posBase(h));out.push({k:'dep',dep:1,n:'Depot',ico:'chart',col:'var(--accent)',v:D.reduce((x,h)=>x+posVal(h),0),f:t=>t>=new Date().setHours(0,0,0,0)?D.reduce((x,h)=>x+posVal(h),0):D.reduce((x,h,i)=>x+posAt(h,BB[i],t).q*(priceAt(h,t,'d')||h.price||0),0)})}
-  if(typeof avdVal=='function'&&avdVal()>0&&vzOn('dep')){const v=avdVal();out.push({k:'avd',n:'Altersvorsorge-Depot',ico:'umbrella',col:'var(--blue)',v,f:t=>t>=new Date().setHours(0,0,0,0)?v:0})}
+  if(typeof avdVal=='function'&&avdVal()>0&&vzOn('dep')){const v=avdVal();out.push({k:'avd',n:'Altersvorsorge-Depot',ico:'umbrella',col:'var(--blue)',v,f:avdVal})}
   return out}
 function wSeries(P,r){const now=Date.now();let t0=WR[r][1]?now-WR[r][1]*864e5:Math.min(now-30*864e5,...S.exp.map(e=>e.t).filter(t=>t>0).slice(0,5000),...depot().flatMap(h=>(h.tx||[]).map(x=>new Date(x.d||0).getTime()).filter(Boolean)));
   t0=Math.max(t0,now-10*365*864e5);/* echte Datenpunkte: Tagesendstand je Tag (bei langen Zeiträumen je Woche), zuletzt heute */
