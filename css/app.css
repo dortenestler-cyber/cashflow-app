@@ -1816,3 +1816,4 @@ html body.mm .hb-panel{border:var(--tbd)!important}
 /* Zweitinfos in Salbei, Beträge klar */
 html body.mm :is(.mmrow small,.mmcat small,.note,.dayh .v,.hb-kz span,.sub,.hc-s){color:var(--sage)!important}
 html body.mm .swr .v,html body.mm .swr b,html body.mm .mmrow .v{font-weight:700;font-variant-numeric:tabular-nums}
+html body.mm .srcchip{color:var(--sage)!important;background:transparent!important;border:var(--tbd);font-weight:600}
