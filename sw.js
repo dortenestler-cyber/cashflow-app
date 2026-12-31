@@ -1,12 +1,29 @@
-const V='cashflow-v837';const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./fonts/nunito.woff2','./css/app.css?v=837','./js/01-core-icons.js?v=837','./js/02-core-state.js?v=837','./js/03-core-ui.js?v=837','./js/04-penny.js?v=837','./js/05-views.js?v=837','./js/06-tools.js?v=837','./js/06a-planen.js?v=837','./js/06b-analyse.js?v=837','./js/06c-sport.js?v=837','./js/06e-gehalt.js?v=837','./js/06f-anschaffungen.js?v=837','./js/06h-aufraeumen.js?v=837','./js/06i-stapel.js?v=837','./js/06g-spend.js?v=837','./js/07-more.js?v=837','./js/08-render.js?v=837','./js/09-sync.js?v=837','./js/09a-dot-shop.js?v=837','./js/10-vermoegen.js?v=837','./js/11-voice.js?v=837','./js/12-boot.js?v=837'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cashflow-v')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const U=new URL(e.request.url);if(U.href.startsWith(new URL('./liste/',self.location.href).href))return;if(e.request.method==='GET'&&U.hostname==='www.google.com'&&U.pathname.startsWith('/s2/favicons')){e.respondWith(caches.open('cf-logos').then(c=>c.match(e.request).then(h=>h||fetch(e.request,{mode:'no-cors'}).then(r=>{if(r.ok||r.type==='opaque')c.put(e.request,r.clone());return r}))));return}
-  if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
-  /* Dateien mit ?v= ändern sich nie: direkt aus dem Cache, damit der Start bei schlechtem Netz nicht wartet */
-  if(U.searchParams.has('v')){e.respondWith(caches.open(V).then(c=>c.match(e.request).then(h=>h||fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}))));return}
-  const nav=e.request.mode==='navigate'||/\/(index\.html)?(\?.*)?$/.test(new URL(e.request.url).pathname);
-  e.respondWith(fetch(nav?new Request(e.request.url,{cache:'no-store'}):e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(V).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
+const V='cashflow-v838';const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./fonts/nunito.woff2','./css/app.css?v=838','./js/01-core-icons.js?v=838','./js/02-core-state.js?v=838','./js/03-core-ui.js?v=838','./js/04-penny.js?v=838','./js/05-views.js?v=838','./js/06-tools.js?v=838','./js/06a-planen.js?v=838','./js/06b-analyse.js?v=838','./js/06c-sport.js?v=838','./js/06e-gehalt.js?v=838','./js/06f-anschaffungen.js?v=838','./js/06h-aufraeumen.js?v=838','./js/06i-stapel.js?v=838','./js/06g-spend.js?v=838','./js/07-more.js?v=838','./js/08-render.js?v=838','./js/09-sync.js?v=838','./js/09a-dot-shop.js?v=838','./js/09b-bank-test.js?v=838','./js/10-vermoegen.js?v=838','./js/11-voice.js?v=838','./js/12-boot.js?v=838'];
+const shell=new Set(FILES.map(path=>new URL(path,self.location.href).href))
+async function staticResponse(url,cache){
+  const response=await fetch(url,{cache:'no-store',redirect:'error',credentials:'omit'})
+  if(!response.ok||response.redirected||response.url!==url||/no-store|private/i.test(response.headers.get('cache-control')||''))return response
+  await cache.put(url,response.clone())
+  return response
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache=await caches.open(V)
+  await Promise.all([...shell].map(async url=>{
+    const response=await staticResponse(url,cache)
+    if(!response.ok||!await cache.match(url))throw Error('Incomplete shell')
+  }))
+  await self.skipWaiting()
+})()))
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cashflow-v')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))})
+self.addEventListener('fetch',e=>{
+  const req=e.request,url=req.url
+  if(req.method!=='GET'||!shell.has(url)||req.cache==='no-store'||req.headers.has('authorization'))return
+  e.respondWith((async()=>{
+    const cache=await caches.open(V),hit=await cache.match(url)
+    if(hit&&new URL(url).search)return hit
+    try{return await staticResponse(url,cache)}catch(err){if(hit)return hit;throw err}
+  })())
+})
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:'CashFlow',body:e.data?e.data.text():''}}
   /* v485: jede Kartenzahlung eigene Mitteilung (gleiche Kennung ersetzte die vorige) und offene App sofort informieren */const tg=d.tag==='pay'?'pay-'+Date.now():d.tag;try{self.clients.matchAll({type:'window',includeUncontrolled:true}).then(L=>L.forEach(c=>{try{c.postMessage({cfPush:d.tag||''})}catch(_){}}))}catch(_){}
   e.waitUntil(Promise.all([self.registration.showNotification(d.title||'CashFlow',{body:d.body||'',tag:tg||undefined,icon:'./icon-192.png',badge:'./icon-192.png',data:{url:d.url||'./'}}),badgeBump(d.tag)]))});

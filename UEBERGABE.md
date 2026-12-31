@@ -8,6 +8,7 @@ Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder 
 
 ## Stand in einem Satz
 - v834 (Testzweig) verwaltet die bestehende Listenfreigabe unter Einstellungen › Assistent & Mitteilungen › Einkaufszettel – Sprachassistent. Kein neuer Schlüssel nötig.
+- v833 (nur Testzweig) enthält den freiwilligen Revolut-Test unter Daten & Sync. Ausschließlich Beispiele, kein Bankzugriff. Vor Live-Anbindung unabhängiger Sicherheitsreview gemäß REVOLUT-TEST.md.
 - v832 (Testzweig) holt verpasste Ablageabrufe nach. Kartenzahlungen bleiben beim Abbrechen offen. Details und Grenzen in WALLET-TEST.md. Kein automatisches Update der separaten push-Funktion.
 - v831 (Testzweig) kombiniert unabhängige Felder desselben Einkaufsartikels nach Aufbau einer neuen lokalen Sync-Basis. Bei echten Feldkonflikten gewinnt der neuere Gesamtstand, bei Gleichstand der Server. Altbasen behalten bis zum nächsten erfolgreichen Austausch die bisherige Regel.
 - v830 (Testzweig) berechnet das Gehaltsfenster in lokalen Kalendertagen. Der letzte Tag zählt für Eingänge. Ohne Eingang gilt ab diesem Tag wieder der reguläre Start.

@@ -46,6 +46,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
  'g:data':['Daten & Sync','repeat',c6,[
   ['export','export','Backup','Sichern und wiederherstellen'],
   ['archiv','book','Archiv (MoneyControl)',(()=>ARCH?ARCH.rows.length+' alte Buchungen · Kategorien zuordnen':'Alte Buchungen ansehen, Kategorien zuordnen')()],
+  ['bankTest','repeat','Revolut-Abgleich','Test mit Beispieldaten'],
   ['sync','repeat','Online-Sync',syOn()?'Verbunden · '+esc(SY.email||''):'iPhone und PC mit denselben Daten']]],
  'g:help':['Hilfe','book',c6,[
   ['usage','chart','Nutzung',(()=>{const n=Object.keys(useAllDev().sum).length;return cwDue()?'Änderungsfenster: jetzt auswerten':n+' Bereiche genutzt · Fenster '+cwNext().toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})})()],
@@ -213,6 +214,7 @@ function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return v
   if(k=='catrules')return back+`<h1 class="lt">Kategorie-Regeln</h1></div>`+catRulesHtml();
   if(k=='brands')return back+`<h1 class="lt">Marken-Logos</h1></div>`+brandsHtml();
   if(k=='usage')return back+`<h1 class="lt">Nutzung</h1></div>`+useHtml()+errLogHtml();
+  if(k=='bankTest')return back+'<h1 class="lt">Kontoabgleich</h1></div>'+bankTest.view();
   if(k=='shopShare')return back+'<h1 class="lt">Freigabe</h1></div>'+dotShopCard();
   if(k=='siri')return back+`<h1 class="lt">Siri & Kurzbefehle</h1></div>`+siriHtml();
   if(k=='setup')return back+`<h1 class="lt">Supabase-Einrichtung</h1></div>`+setupHtml();
