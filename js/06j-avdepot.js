@@ -87,9 +87,9 @@ function avdProj(years,cashRate){const A=AVD(),R=avdRecs(),VA=vaultAccs(),n=year
   if(R.length)for(let o=-1;o<=n+1;o++){const P=period(o);recOpen(P,o>1,R).forEach(({r,d})=>{const m=(d.getFullYear()-d0.getFullYear())*12+d.getMonth()-d0.getMonth()+1;if(m<1||m>n)return;const a=+recA(r,P)||0;(VA.includes(r.b)?va:own)[m]+=a})}
   for(let m=1;m<=n;m++){const k=ym(m);if(k<ab){let a=avdRateAt(k);if(m==1){const F=avdFlows();a=Math.max(0,a-avdSum(F.filter(x=>x.d.slice(0,7)==k))-avdSum((A.paid||[]).filter(x=>!x.eid&&avdDone(x)&&!avdLinked(x,F)&&x.d.slice(0,7)==k)))}own[m]+=a}
     own[m]+=avdSum((A.extra||[]).filter(e=>e.d>t0&&e.d.slice(0,7)==k))}
-  let v=v0,inv=v0,c=0,cs=0,add=0;const tot=[v],ins=[v],out=[0],Y={};for(let m=1;m<=n;m++){const q=own[m]+va[m];v=v*g+q;c=c*gC+va[m];cs+=va[m];inv+=q;add+=q;const y=ym(m).slice(0,4);Y[y]=(Y[y]||0)+q;if(m%(years<=1?1:12)==0){tot.push(v);ins.push(inv-cs);out.push(c)}}
+  let v=v0,inv=v0,c=0,cs=0,add=0;const tot=[v],ins=[v],out=[0],outS=[0],Y={};for(let m=1;m<=n;m++){const q=own[m]+va[m];v=v*g+q;c=c*gC+va[m];cs+=va[m];inv+=q;add+=q;const y=ym(m).slice(0,4);Y[y]=(Y[y]||0)+q;if(m%(years<=1?1:12)==0){tot.push(v);ins.push(inv);out.push(c);outS.push(cs)}}
   const cy=String(d0.getFullYear());let zul=0;Object.keys(Y).forEach(y=>{zul+=y==cy?Math.max(0,avdFoerd(avdPlanYear(+y).sum,A.kids).sum-avdZulYear(+y)):avdFoerd(Y[y],A.kids).sum});
-  return{v0,end:v,tot,ins,out,outEnd:c,add:avdR2(add),Y,zul:avdR2(zul)}}
+  return{v0,end:v,tot,ins,out,outS,outEnd:c,add:avdR2(add),Y,zul:avdR2(zul)}}
 /* Zeile „Altersvorsorge-Depot“ in Aufbau/Reserven sichtbar? Sonst (Beträge verborgen, noch kein Vermögen) steht der Einstieg unter dem Depot. */
 const avdRowOn=()=>depShow&&(wParts().some(p=>p.avd)||!vzOn('avd'));
 /* Einstieg ohne Beträge, unterhalb des Depots; ersetzt durch die Zeile in „Aufbau“, sobald Beträge eingeblendet sind */

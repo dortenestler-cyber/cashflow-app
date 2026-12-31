@@ -966,7 +966,8 @@ function openDebt(i){const d=i>=0?Object.assign({},S.debts[i]):{n:'',total:'',in
   $('sheetRoot').innerHTML=`<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-label="Kredit"><div class="sheet-h"><button id="dX">Abbrechen</button><b>${i>=0?'Kredit bearbeiten':'Neuer Kredit'}</b><button id="dS" style="font-weight:600">Sichern</button></div>
   <div class="sheet-b"><div class="group">
    <div class="cell plain"><label for="dn">Name</label><input id="dn" value="${esc(d.n)}" placeholder="z. B. Anyfin Kredit"></div>
-   <div class="cell plain"><label for="dt">Gesamtbetrag inkl. Zinsen</label><input id="dt" inputmode="decimal" value="${d.total??''}"></div>
+   <div class="cell plain"><label for="dt">Gesamtbetrag</label><input id="dt" inputmode="decimal" value="${d.total??''}"></div>
+   <div class="cell plain" style="padding-top:0"><div class="s" style="font-size:12px;color:var(--muted)">Ohne Zinssatz: Summe aller Raten inkl. Zinsen. Mit Zinssatz und Stand (unten): die ursprüngliche Kreditsumme.</div></div>
    <div class="cell plain"><label for="dz">davon Zinsen</label><input id="dz" inputmode="decimal" value="${d.interest??''}"></div>
    <div class="cell plain"><label for="dr">Monatsrate</label><input id="dr" inputmode="decimal" value="${(debtRec(d)?debtRec(d).a:d.rate)??''}"></div>${debtRec(d)?`<div class="cell plain" style="padding-top:0"><div class="s" style="font-size:12px;color:var(--muted)">${I('repeat',11)} Verknüpft mit der wiederkehrenden Buchung „${esc(debtRec(d).n||'')}“. Eine Änderung der Rate gilt dort mit.</div></div>`:''}
    <div class="cell plain"><label for="dap">Zinssatz % p. a. (optional)</label><input id="dap" inputmode="decimal" value="${d.apr??''}" placeholder="z. B. 11,6"></div>

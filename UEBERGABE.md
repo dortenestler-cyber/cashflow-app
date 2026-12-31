@@ -7,6 +7,7 @@ Zuständig für das ganze Repo cashflow-app. Jedes Claude-Konto darf diese Rolle
 Belegt-Zeile: `Belegt: Konto A · Sitzung <Link> · seit JJJJ-MM-TT HH:MM` oder `Belegt: frei`. Beim Start zuerst setzen und pushen, beim Ende auf `frei`. Bei nahendem Limit `· Limit erwartet` anhängen, bei Übernahme `· übernommen von Konto A`. Konten nur als „Konto A“ / „Konto B“, nie mit E-Mail.
 
 ## Stand in einem Satz
+- v842 (31.12.2026): Schuldenfrei mit Kreditgeber-Stand (`x.ap`): bezahlte Raten = echte Zahlungen (`pays`), Punkte = bezahlt + offen, Monate der bezahlten Punkte aus den Zahlungen, nächste Rate im Folgemonat nach Ratentag, Zeile „Gezahlt · Kredit gesenkt · Zinsen und Gebühren“ (Hinweis statt negativer Zahl), „noch Zinsen ca.“ statt Altwert, Ring „der Kreditsumme“, Hinweis wenn Gesamtbetrag kleiner als Stand; Feld „Gesamtbetrag“ mit Erklärung. Test v842.
 - v836 (Release 1.97, Testzweig, Draft-PR): Bestandsschutz. Nicht lesbarer Hauptwert wird nie durch Beispieldaten ersetzt (Rettungsansicht, Schreibsperre), Import wird geprüft und vorher gesichert (7 Tage rückholbar), verschlüsselte Sicherung mit Sync-Passwort. Details: docs/BESTAND-RISIKO.md. Stufe 2 offen.
 - v834 (Testzweig) verwaltet die bestehende Listenfreigabe unter Einstellungen › Assistent & Mitteilungen › Einkaufszettel – Sprachassistent. Kein neuer Schlüssel nötig.
 - v832 (Testzweig) holt verpasste Ablageabrufe nach. Kartenzahlungen bleiben beim Abbrechen offen. Details und Grenzen in WALLET-TEST.md. Kein automatisches Update der separaten push-Funktion.

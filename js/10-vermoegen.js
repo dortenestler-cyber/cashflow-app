@@ -691,7 +691,7 @@ const vzCand=()=>{const pa=pufAcc(),sa=typeof sinkAcc=='function'?sinkAcc():null
   o.push({id:'avd',n:'Altersvorsorge-Depot',sub:'Geförderter Sparplan',ico:'umbrella',col:'var(--blue)',avd:1});
   if(pa)o.push({id:'puf',n:SHORT[pa.n]||pa.n,sub:'Eingangskonto · Puffer',ico:'wallet',col:COL[pa.n]||'var(--blue)',b:pa.n});
   if(sa)o.push({id:'sink',n:SHORT[sa]||sa,sub:'Bestand für Ziele',ico:'target',col:COL[sa]||'var(--warn)',b:sa});return o};
-/* v842: Altersvorsorge-Depot zählt mit, bis es ausdrücklich abgewählt ist ('-avd'); ältere gespeicherte Auswahlen kennen es noch nicht */
+/* v843: Altersvorsorge-Depot zählt mit, bis es ausdrücklich abgewählt ist ('-avd'); ältere gespeicherte Auswahlen kennen es noch nicht */
 const vzOn=id=>id=='avd'?!(Array.isArray(S.vzIn)&&S.vzIn.includes('-avd')):Array.isArray(S.vzIn)?S.vzIn.includes(id):(id[0]=='a'||id=='dep');
 function wParts(){const pa=pufAcc(),V=vaultCash().filter(n=>vzOn('a:'+n)),D=depot().filter(()=>vzOn('dep')),out=[];
   if(pa&&vzOn('puf'))out.push({k:'giro',n:SHORT[pa.n]||pa.n,ico:'wallet',col:COL[pa.n]||'var(--blue)',v:balAt(pa.n,Date.now()),f:t=>balAt(pa.n,t),b:pa.n});
