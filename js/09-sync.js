@@ -387,7 +387,7 @@ async function syDerive(pass,salt){const km=await crypto.subtle.importKey('raw',
 async function syLoadKey(){if(syKey)return syKey;if(SY.k){syKey=await crypto.subtle.importKey('raw',ub64(SY.k),'AES-GCM',true,['encrypt','decrypt']);return syKey}return null}
 async function syEnc(obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},syKey,new TextEncoder().encode(JSON.stringify(obj)));return{data:b64big(ct),iv:b64(iv)}}
 async function syDec(row){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(row.iv)},syKey,ub64(row.data));return JSON.parse(new TextDecoder().decode(pt))}
-const syOn=()=>!!(SY.url&&SY.key&&SY.refresh);
+const syOn=()=>!RAWBAD&&!!(SY.url&&SY.key&&SY.refresh);
 async function syFetch(path,opt={},auth=true){if(!SY.url||!SY.key)throw new Error('Online-Synchronisierung ist noch nicht eingerichtet (Einstellungen › Daten & Sync).');const h=Object.assign({apikey:SY.key,'Content-Type':'application/json'},opt.headers||{});
   if(auth){if(!SY.access||Date.now()>(SY.exp||0)-60000)await syRefresh();h.Authorization='Bearer '+SY.access}
   const r=await fetch(SY.url.replace(/\/$/,'')+path,Object.assign({},opt,{headers:h}));if(r.status==401&&auth&&!opt._retry){await syRefresh();return syFetch(path,Object.assign({},opt,{_retry:1}),auth)}return r}
