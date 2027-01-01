@@ -150,6 +150,8 @@ function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=nu
   if(!kind&&r.hist&&r.hist.length>1){const L=r.hist[r.hist.length-1],pv=r.hist[r.hist.length-2];if(L.ab&&pv.a!==L.a&&L.ab>=ymd(p.s.getTime())&&L.ab<ymd(p.e.getTime()))return{a,base:pv.a,d:a-pv.a,kind:'new',lab:'neu seit '+new Date(L.ab+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+'.'}}
   if(!kind||late||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
 /* v621: EINE Auswahl der Fälligkeiten eines Monats: nicht pausiert, fällig, nicht übersprungen, (ohne all) noch nicht gebucht. Gibt [{r,d}] zurück. Alle Ansichten nutzen das statt eigener recDue-Schleifen. */
+/* v844: nächster noch nicht gebuchter Termin als Text, mit Grund, wenn Wochenende/Feiertag den Tag verschiebt (d.mv = eigentlicher Tag) */
+function recNext(r){for(let o=0;o<=13;o++){const x=recOpen(period(o),false,[r])[0];if(!x)continue;if(x.d<new Date().setHours(0,0,0,0))continue;return{d:x.d,txt:x.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+' ab 12 Uhr'+(x.d.mv?' (der '+x.d.mv+'. ist kein Werktag)':'')}}return null}
 function recOpen(P,all,only){const k=pkey(P),L=[];(only||S.rec||[]).forEach(r=>{if(r.paused||(r.skip||[]).includes(k))return;const d=recDue(r,P);if(!d)return;if(!all&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({r,d})});return L}
 const recA=(r,p)=>recView(r,p).a,adjOf=(r,p)=>{const v=recView(r,p);return v.kind?v:null};
 const eurS=v=>Math.abs(v%1)<.005?eur0(v):eur(v);
