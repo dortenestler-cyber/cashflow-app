@@ -459,7 +459,8 @@ function barChart({vals,labels,ref,col,hi,h=150,top,flat,tipLab,tipName,go,ext,p
 const isRecE=e=>!!(e.rid||e.tpl);
 let repK='Alle';const kOk=(e,kf)=>!kf||kf=='Alle'||(kf=='Wiederkehrend')==isRecE(e);
 const used=(e,bs,kf)=>!isClosingTransfer(e)&&!isCorrE(e)&&kOk(e,kf)&&((e.type=='out'&&bs.includes(e.b))||(e.type=='tr'&&!e.alloc&&bs.includes(e.b)&&!bs.includes(e.to)))?e.a:0;
-function recPlan(bs,o){const p=period(o);return (S.rec||[]).filter(r=>!r.paused&&bs.includes(r.b)&&(r.type=='out'||(r.type=='tr'&&!r.alloc&&!bs.includes(r.to)))&&recDue(r,p)).reduce((s,r)=>s+recA(r,p),0)}
+function recPlan(bs,o){const p=period(o),k=pkey(p),ok=r=>bs.includes(r.b)&&(r.type=='out'||(r.type=='tr'&&!r.alloc&&!bs.includes(r.to))),G=S.exp.filter(e=>e.rid&&isPlan(e)&&(S.rec||[]).some(r=>r.id==e.rid));/* v846: gesicherte künftige Buchung statt Regelbetrag */
+  return (S.rec||[]).filter(r=>!r.paused&&ok(r)&&recDue(r,p)&&!G.some(e=>e.rid==r.id&&e.pk==k)).reduce((s,r)=>s+recA(r,p),0)+G.filter(e=>inP(e,p)&&ok(e)).reduce((s,e)=>s+e.a,0)}
 function kindLim(bs,o,kf,real){const b=real?budReal(bs,o):budOf(bs),rp=recPlan(bs,o),hasB=bs.some(x=>!isK(x));
   if(kf=='Wiederkehrend'){if(bs===ALL||bs.length==ALL.length){const F=fixInfo(o),lv=F.rw+F.perSum;return{v:lv,label:'Richtwert '+eur0(lv)}}return{v:rp,label:'Geplant '+eur0(rp)}}
   if(!hasB)return kf=='Einmalig'?null:{v:rp,label:'Fixkosten geplant '+eur0(rp)};
@@ -611,11 +612,11 @@ let DSC={k:-1,v:0};function dataStart(){if(DSC.k===DV)return DSC.v;const t=(S.ex
 const recKind=r=>r.type=='out'?'fix':r.type=='tr'?(acc(r.to).kind=='budget'&&!isTabu(r.to)?'bud':'spar'):'fix';
 /* v621 (Etappe 3): EINE Quelle für alles Geplante eines Kontos in einem Monat. Verbraucher (Prognose, Puffer, Simulator …) filtern/summieren nur noch hier.
    Eintrag: {dir:'in'|'out', src:'rec'|'rl'|'plan'|'rf'|'proj', n, a, d, b, to, k, every, rid, id}. open=true: nur noch nicht Gebuchtes, ohne Projekte. */
-function planned(an,o,open){const p=period(o),k=pkey(p),L=[],RO=recOpen(p,!open);
+function planned(an,o,open){const p=period(o),k=pkey(p),L=[],RO=recOpen(p,!open&&o<=0);/* v846: künftige Monate – eine gesicherte Buchung hat Vorrang vor ihrer Regel (Betrag, Datum, Konto) */
   RO.forEach(({r,d})=>{
     const ra=recA(r,p);if((r.type=='in'&&r.b==an)||(r.type=='tr'&&r.to==an)){L.push({dir:'in',src:'rec',n:r.n||r.c,a:ra,d,b:r.type=='tr'?r.b:null,rid:r.id})}else if((r.type=='out'||r.type=='tr')&&r.b==an){L.push({dir:'out',src:'rec',n:r.n||r.c,a:ra,d,b:an,to:r.type=='tr'?r.to:null,every:r.every||1,k:recKind(r),rid:r.id});if(typeof rlOn=='function'&&rlOn(r))L.push({dir:'in',src:'rl',n:'Rücklagen: '+(r.n||r.c||''),a:rlOwn(r,ra),d,b:rlAccN(),rid:r.id})}});
   {const pa=pufAcc();if(o>0&&pa&&pa.n==an&&typeof rlRateAt=='function'&&rlAccN()&&rlRecs().length){const m=rlRateAt(o);if(m>0)L.push({dir:'out',src:'rl',n:'Rücklagen',a:m,d:p.s,b:an,to:rlAccN(),k:'spar'})}}
-  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,p)||(e.rid&&e.pk==k&&RO.some(x=>x.r.id==e.rid)))return;/* v844: als Buchung gesicherte, noch kommende Wiederkehrende zählen, sobald ihre Regel sie nicht schon liefert (sonst fehlte sie im Puffer) */if((e.type=='in'&&e.b==an)||(e.type=='tr'&&e.to==an)){L.push({dir:'in',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:e.type=='tr'?e.b:null,id:e.id})}else if(e.b==an&&(e.type=='out'||e.type=='tr')){L.push({dir:'out',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:an,plan:1,k:'plan',id:e.id})}});
+  S.exp.forEach(e=>{if(!isPlan(e)||!inP(e,p)||(e.rid&&e.pk==k&&RO.some(x=>x.r.id==e.rid)))return;/* v844: als Buchung gesicherte, noch kommende Wiederkehrende zählen, sobald ihre Regel sie nicht schon liefert (sonst fehlte sie im Puffer) */if((e.type=='in'&&e.b==an)||(e.type=='tr'&&e.to==an)){L.push({dir:'in',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:e.type=='tr'?e.b:null,id:e.id})}else if(e.b==an&&(e.type=='out'||e.type=='tr')){const r=e.rid&&(S.rec||[]).find(x=>x.id==e.rid);L.push({dir:'out',src:'plan',n:e.n||e.c,a:e.a,d:new Date(e.t),b:an,to:e.rid&&e.type=='tr'?e.to:undefined,plan:1,k:r&&(e.type=='out'||acc(e.to))?recKind(e):'plan',id:e.id});if(o>0&&r&&typeof rlOn=='function'&&rlOn(r)&&!S.exp.some(x=>x.rlp==r.id&&x.pk==e.pk))L.push({dir:'in',src:'rl',n:'Rücklagen: '+(r.n||r.c||''),a:rlOwn(r,e.a),d:new Date(e.t),b:rlAccN(),rid:r.id})}});
   {const RL=refundList(an,p,o),RM=rfAmts(RL);RL.forEach(e=>L.push({dir:'in',src:'rf',n:'Rückzahlung '+(e.n||e.c||''),a:RM[e.id]||0,d:e.rf.due?new Date(e.rf.due+'T12:00'):p.s,id:e.id}))}
   if(!open){const pj=projIn(an,p,o);if(pj>0)L.push({dir:'in',src:'proj',n:'Projekte',a:pj,d:p.s});else if(pj<0)L.push({dir:'out',src:'proj',n:'Projekte ausgleichen',a:-pj,d:p.s,b:an,k:'plan'})}
   return L}
