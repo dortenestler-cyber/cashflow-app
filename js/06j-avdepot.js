@@ -21,7 +21,7 @@ function avdRateAt(ym){const A=AVD();if(!A.start||ym<A.start)return 0;if((A.paus
 const avdAccN=()=>{const a=(S.accts||[]).find(x=>x.avd);return a?a.n:null};
 const avdRecs=()=>{const n=avdAccN();return n?(S.rec||[]).filter(r=>r.type=='tr'&&r.to==n):[]};
 /* v844, einmalig: Die Maske hatte „Nur Werktage“ bei neuen Raten ungefragt eingeschaltet. Auf Wunsch des Nutzers (01.01.2027) gilt wie bei anderen Sparplänen der eingestellte Tag; danach bleibt jede eigene Wahl erhalten. */
-function avdWdOnce(){const R=avdRecs();if(!R.length||S.avdWd)return;S.avdWd=1;R.forEach(r=>{if(r.wd===true)delete r.wd})}
+function avdWdOnce(){if(S.avdWd)return;S.avdWd=1;/* auch ohne Rate erledigt, sonst verlöre die erste neue Rate ihre bewusste Wahl */avdRecs().forEach(r=>{if(r.wd===true)delete r.wd})}
 /* EINE Quelle für echte Geldflüsse des Depots: die Umbuchungen selbst (Raten, erfasste Einzahlungen, von Hand gebuchte). Bleibt richtig, wenn ein Dauerauftrag gelöscht oder eine Buchung in der Liste geändert wird. */
 function avdFlows(){const n=avdAccN(),now=Date.now();return n?S.exp.filter(e=>e.type=='tr'&&(e.to==n||e.b==n)&&e.t<=now&&!isCorrE(e)).map(e=>({e,d:ymd(e.t),a:e.to==n?+e.a||0:-(+e.a||0)})):[]}
 const avdSum=L=>avdR2(L.reduce((s,x)=>s+(+x.a||0),0)),avdInY=(L,y)=>L.filter(x=>String(x.d||'').slice(0,4)==String(y));
