@@ -48,7 +48,7 @@ const HOLC={};function holBY(y){if(HOLC[y])return HOLC[y];const a=y%19,b=Math.fl
   return HOLC[y]=new Set(['1-1','1-6','5-1','8-15','10-3','11-1','12-25','12-26',o(-2),o(1),o(39),o(50),o(60)])}
 const isHol=d=>holBY(d.getFullYear()).has((d.getMonth()+1)+'-'+d.getDate()),isWD=d=>d.getDay()!=0&&d.getDay()!=6&&!isHol(d);
 /* Lastschriften/Daueraufträge auf den nächsten Werktag, Einnahmen vorziehen; Sparpläne nicht. Bleibt im eigenen Finanzmonat. */
-const recIsSp=r=>{try{return typeof depot=='function'&&depot().some(h=>h.rid==r.id)}catch(e){return false}};
+const recIsSp=r=>{try{return typeof depot=='function'&&depot().some(h=>h.rid==r.id)||typeof avdAccN=='function'&&r.type=='tr'&&!!r.to&&r.to==avdAccN()/* v844: Rate ins Altersvorsorge-Depot = Sparplan wie bei den anderen Depots */}catch(e){return false}};
 const recWdOn=r=>r.wd===false?false:r.wd===true?true:!recIsSp(r);
 function recWD(r,d,p){if(!d||!recWdOn(r)||isWD(d))return d;const dir=r.type=='in'?-1:1,mv=n=>{const x=new Date(d);while(!isWD(x))x.setDate(x.getDate()+n);return x};let x=mv(dir);if(x>=p.e||x<p.s)x=mv(-dir);if(x>=p.e||x<p.s)return d;x.mv=d.getDate();return x}
 function mStartCal(y,m,start){if(!start&&S.startLW){const d=new Date(y,m+1,0);while(!isWD(d))d.setDate(d.getDate()-1);return d}return new Date(y,m,start||S.start)}
@@ -129,7 +129,9 @@ addEventListener('pagehide',()=>{if(svT)saveNow()});/* Ein Ablauf beim Verlassen
 
 /* recurring entries become real bookings once due */
 function recAnc(r){if((r.every||1)<=1)return '';if(r.anc)return r.anc;const L=(S.exp||[]).filter(e=>e.rid==r.id&&!isCorrE(e));const t=L.length?Math.min(...L.map(e=>e.t)):Date.now(),d=new Date(t);r.anc=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';try{save()}catch(e){}return r.anc}
-function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),12),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
+/* v844: Uhrzeit, ab der Wiederkehrende am Fälligkeitstag buchen (Wunsch des Nutzers 01.01.2027: 9 statt 12 Uhr) */
+const REC_H=9;
+function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),REC_H),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
   for(let i=0;i<3;i++){const d=mk(p.s.getFullYear(),p.s.getMonth()+i);if(d<p.s)continue;if(d>=p.e)break;if(s){if(d<s)continue;const md=(d.getFullYear()-s.getFullYear())*12+d.getMonth()-s.getMonth();if(ev>1&&md%ev!==0)continue}
     if(en&&d>en)return null;return recWD(r,d,p)}return null}
 /* v662 Planen neu: EINE Liste der Planänderungen S.planChg=[{id,k:'b'|'r',t:Ziel,a:Betrag,from:Monatsschlüssel,to:Monatsschlüssel|null,on:Schalter,lab:Monatsname}] (ersetzt monthOv/planNext).
@@ -153,7 +155,7 @@ function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=nu
 /* v844: nächster noch nicht gebuchter Termin als Text, mit Grund, wenn Wochenende/Feiertag den Tag verschiebt (d.mv = eigentlicher Tag) */
 /* Zurückgehaltene Fälligkeit (Konto nicht gedeckt), getrennt vom nächsten Termin; gebucht wird sie nur über Pennys Hinweis */
 function recHeld(r){const h=(S.recHold||[]).find(h=>h.rid==r.id);return h?new Date(h.d||h.x.t).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+' nicht gebucht, '+(SHORT[h.x.b]||h.x.b)+' ist nicht gedeckt. Penny fragt, ob trotzdem gebucht werden soll.':''}
-function recNext(r){for(let o=0;o<=13;o++){const P=period(o),x=recOpen(P,false,[r])[0];if(!x||(S.recHold||[]).some(h=>h.rid==r.id&&h.pk==pkey(P)))continue;if(x.d<new Date().setHours(0,0,0,0))continue;return{d:x.d,txt:x.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+' ab 12 Uhr'+(x.d.mv?' (der '+x.d.mv+'. ist kein Werktag)':'')}}return null}
+function recNext(r){for(let o=0;o<=13;o++){const P=period(o),x=recOpen(P,false,[r])[0];if(!x||(S.recHold||[]).some(h=>h.rid==r.id&&h.pk==pkey(P)))continue;if(x.d<new Date().setHours(0,0,0,0))continue;return{d:x.d,txt:x.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+' ab '+REC_H+' Uhr'+(x.d.mv?' (der '+x.d.mv+'. ist kein Werktag)':'')}}return null}
 function recOpen(P,all,only){const k=pkey(P),L=[];(only||S.rec||[]).forEach(r=>{if(r.paused||(r.skip||[]).includes(k))return;const d=recDue(r,P);if(!d)return;if(!all&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({r,d})});return L}
 const recA=(r,p)=>recView(r,p).a,adjOf=(r,p)=>{const v=recView(r,p);return v.kind?v:null};
 const eurS=v=>Math.abs(v%1)<.005?eur0(v):eur(v);
@@ -163,7 +165,7 @@ const periodAt=t=>{for(let k=-36;k<=24;k++){const p=period(k);if(t>=p.s.getTime(
 function adjReset(rid,v){if(!v)return;const r=(S.rec||[]).find(x=>x.id==rid),snap=JSON.stringify(S.planChg||[]),sid=String(v.src||'').replace(/^b:/,''),pa=pufAcc();
   const hit=(S.planChg||[]).find(c=>c.id==sid),once=hit&&chgOnce(hit);S.planChg=(S.planChg||[]).filter(c=>c.id!=sid&&!(once&&r&&pa&&r.b==pa.n&&c.k=='b'&&c.t==r.to&&c.from==hit.from&&c.to==hit.to));
   save();render();tell('Anpassung entfernt – es gilt wieder '+eur(v.base)+'.',()=>{S.planChg=JSON.parse(snap);save();render()})}
-function applyRec(){try{rlTick()}catch(e){}try{if(ctrSyncEnd())save()}catch(e){}const cur=pkey(period(0)),run=S.recRun,ids=(run&&run.ids)||[];S.recHold=(S.recHold||[]).filter(h=>(S.rec||[]).some(r=>r.id==h.rid));
+function applyRec(){try{avdWdOnce()}catch(e){}try{rlTick()}catch(e){}try{if(ctrSyncEnd())save()}catch(e){}const cur=pkey(period(0)),run=S.recRun,ids=(run&&run.ids)||[];S.recHold=(S.recHold||[]).filter(h=>(S.rec||[]).some(r=>r.id==h.rid));
   const R=[...S.rec].sort((a,b)=>(a.type=='in'?0:1)-(b.type=='in'?0:1));
   for(let o=-3;o<=0;o++){const p=period(o),k=pkey(p);if(o<0&&(!run||k<=run.pk||p.e.getTime()<=S.since))continue;
     R.forEach(r=>{if(r.paused||(o<0&&!ids.includes(r.id)))return;const d=recDue(r,p);

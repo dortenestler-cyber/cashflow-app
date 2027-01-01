@@ -20,6 +20,8 @@ function avdRateAt(ym){const A=AVD();if(!A.start||ym<A.start)return 0;if((A.paus
 /* Wiederkehrende Raten = alle Daueraufträge (Umbuchung) auf das Depotkonto, wie bei den anderen Depots. Es braucht keine eigene Verknüpfung: das Ziel entscheidet. */
 const avdAccN=()=>{const a=(S.accts||[]).find(x=>x.avd);return a?a.n:null};
 const avdRecs=()=>{const n=avdAccN();return n?(S.rec||[]).filter(r=>r.type=='tr'&&r.to==n):[]};
+/* v844, einmalig: Die Maske hatte „Nur Werktage“ bei neuen Raten ungefragt eingeschaltet. Auf Wunsch des Nutzers (01.01.2027) gilt wie bei anderen Sparplänen der eingestellte Tag; danach bleibt jede eigene Wahl erhalten. */
+function avdWdOnce(){const R=avdRecs();if(!R.length||S.avdWd)return;S.avdWd=1;R.forEach(r=>{if(r.wd===true)delete r.wd})}
 /* EINE Quelle für echte Geldflüsse des Depots: die Umbuchungen selbst (Raten, erfasste Einzahlungen, von Hand gebuchte). Bleibt richtig, wenn ein Dauerauftrag gelöscht oder eine Buchung in der Liste geändert wird. */
 function avdFlows(){const n=avdAccN(),now=Date.now();return n?S.exp.filter(e=>e.type=='tr'&&(e.to==n||e.b==n)&&e.t<=now&&!isCorrE(e)).map(e=>({e,d:ymd(e.t),a:e.to==n?+e.a||0:-(+e.a||0)})):[]}
 const avdSum=L=>avdR2(L.reduce((s,x)=>s+(+x.a||0),0)),avdInY=(L,y)=>L.filter(x=>String(x.d||'').slice(0,4)==String(y));
@@ -99,7 +101,7 @@ function bindAvd(){if(setView!='avd')return;const A=AVD(),num=v=>{const n=qNum(v
   const st=$('avdStart');if(st)st.querySelectorAll('select').forEach(el=>el.onchange=()=>{const v=avdMonVal('avdStart');if(v){A.start=v;upd()}});
   Object.entries(map).forEach(([id,f])=>{const el=$(id);if(el)el.onchange=()=>{f(el.value);upd()}});
   document.querySelectorAll('[data-avdrec]').forEach(el=>el.onclick=()=>{if(el.dataset.avdrec!='new'){const i=S.rec.findIndex(r=>r.id==el.dataset.avdrec);if(i>=0)openRec(i);return}
-    const pa=pufAcc(),src=pa?pa.n:ALL.find(n=>!isTabu(n)),st=A.start?A.start+'-01':'';const to=avdAccN()||avdFreeN();openRec(-1,{type:'tr',b:src,to,a:A.rate>0?A.rate:100,n:'Sparplan Altersvorsorge-Depot',day:1,start:st>today()?st:today()},{n:to,make:avdAcc,undo:avdAccDrop})});
+    const pa=pufAcc(),src=pa?pa.n:ALL.find(n=>!isTabu(n)),st=A.start?A.start+'-01':'';const to=avdAccN()||avdFreeN();openRec(-1,{type:'tr',b:src,to,a:A.rate>0?A.rate:100,n:'Sparplan Altersvorsorge-Depot',day:1,wd:false,start:st>today()?st:today()},{n:to,make:avdAcc,undo:avdAccDrop})});
   document.querySelectorAll('[data-avdlink],[data-avdsep]').forEach(el=>el.onclick=()=>{const L=el.dataset.avdlink,[pid,eid]=(L||el.dataset.avdsep).split('|'),p=A.paid.find(x=>x.id==pid);if(!p)return;const s=JSON.stringify(A.paid);if(L)p.mid=eid;else p.sep=[...(p.sep||[]),eid];upd();tell(L?'Zählt jetzt einmal.':'Bleiben zwei Zahlungen.',()=>{A.paid=JSON.parse(s);upd()})});
   const add=(id,t,fs,fn)=>{const b=$(id);if(b)b.onclick=()=>avdAsk(t,fs,fn)};
   add('avdAddChg','Änderung der Rate',[{k:'from',l:'Ab Monat',t:'month',v:today().slice(0,7)},{k:'rate',l:'Neue Rate pro Monat (€)'}],o=>{if(!o.from||!isFinite(o.rate)||o.rate<0)return false;A.chg.push({from:o.from,rate:o.rate})});
