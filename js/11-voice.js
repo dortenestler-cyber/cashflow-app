@@ -121,7 +121,7 @@ function smartTxt(v){const raw=String(v||'').replace(SMARTRX,''),beleg=/^\s*bele
   return 'Buchung: '+(inc?'Gutschrift ':'')+(m||(beleg?'Beleg':inc?'':'Zahlung'))+' '+a.toFixed(2).replace('.',',')+(d?' · '+d[0]:'')}
 const LMON={jan:0,feb:1,mär:2,mar:2,apr:3,mai:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dez:11,dec:11};
 function ladeParse(v){const raw=String(v||'').replace(SMARTRX,'');if(!/kwh/i.test(raw))return null;const num=x=>pNum(String(x).replace(/\.(?=\d{3})/g,''));
-  const K=[...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*kwh/gi)].map(m=>({p:m.index,v:num(m[1])})),A=[...raw.matchAll(/(\d{1,4}[.,]\d{2})\s*(?:€|eur\b)|(?:€|eur)\s*(\d{1,4}[.,]\d{2})/gi)].map(m=>({p:m.index,v:num(m[1]||m[2])}));
+  const K=[...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*kwh/gi)].map(m=>({p:m.index,v:num(m[1])})),A=[...raw.matchAll(/(\d{1,4}[.,]\d{2})\s*(?:€|eur\b)|(?:€|eur)\s*(\d{1,4}[.,]\d{2})/gi)].filter(m=>!/^\s*(?:\/|ct\b|cent\b|kwh)/i.test(raw.slice(m.index+m[0].length))).map(m=>({p:m.index,v:num(m[1]||m[2])}))/* v852: Einzelpreise (€/kWh, €/Min.) sind kein Gesamtbetrag */;
   const P=[];K.forEach((k,i)=>{const nx=K[i+1]?K[i+1].p:1e9,a=A.find(x=>x.p>k.p&&x.p<nx)||A.filter(x=>x.p<k.p&&(!K[i-1]||x.p>K[i-1].p)).pop();if(a&&k.v>0&&a.v>0)P.push({p:k.p,kwh:Math.round(k.v*100)/100,a:Math.round(a.v*100)/100})});
   if(!P.length)return null;
   const hy=raw.match(/\b(20\d\d)\s+(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)\b/i),y0=hy?+hy[1]:new Date().getFullYear(),m0=hy?LMON[hy[2].slice(0,3).toLowerCase()]:null;

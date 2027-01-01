@@ -1151,6 +1151,8 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     try{if(smartTxt(BAD)!==null)o.push('Einzelpreis/Datum gilt als Betrag: '+smartTxt(BAD));
       if(smartTxt('Beleg: Rewe\\n12.05.2026\\nSumme 23,47 €\\nMwSt 1,53')!='Buchung: Rewe 23,47 · 12.05.2026')o.push('Kassenbon verändert');
       const GOOD='Beleg: Abgeschlossen\\nMusterlader\\n01.01.2027\\n28,10 kWh\\n11,80 €\\n42 ct/kWh';const L=ladeParse(GOOD);if(!L||L.it.length!=1||L.it[0].kwh!=28.1||L.it[0].a!=11.8)o.push('gültiger Ladebeleg nicht erkannt');
+      const EP=ladeParse('Beleg: 28,10 kWh\\nLadepreis 0,42 €/kWh\\nStartgebühr 0,00 €');if(EP&&EP.it.length)o.push('Einzelpreis gilt als Ladebetrag: '+JSON.stringify(EP.it));
+      const EP2=ladeParse('Beleg: 28,10 kWh\\nLadepreis 0,42 €/kWh\\nGesamt 11,80 €');if(!EP2||EP2.it.length!=1||EP2.it[0].a!=11.8)o.push('Ladebeleg mit Einzelpreis und Gesamtbetrag falsch');
       const sent=[];pushCall=async(op,x)=>{sent.push(op+':'+JSON.stringify(x||{}));return{items:[]}};
       /* alter Abrufpfad */AQ.msgs=[];asstOpen=false;S.siriPend=[];await siriPullOld({items:[{id:'i1',txt:BAD,created_at:new Date().toISOString()}]},true);
       let m=AQ.msgs[AQ.msgs.length-1];if(!m||m.q!='Beleg nicht lesbar')o.push('alter Pfad: keine Rückmeldung');if(sent.some(x=>/Buchung:/.test(x)))o.push('alter Pfad: falsche Buchung vorgeschlagen');
