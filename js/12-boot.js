@@ -102,7 +102,9 @@ function goBack(){const b=backTarget();if(b){b.click();return true}while(NAVS.le
     else{v.style.transform='';if(u){u.style.transform=`translateX(${-W()*.28}px)`;if(shade)shade.style.opacity='.35'}setTimeout(()=>{v.style.boxShadow='';document.body.classList.remove('swback');rmUnder()},210)}act=false};
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
 /* Tageswechsel erkennen: "heute" neu setzen, wenn die App aus dem Hintergrund kommt oder Mitternacht vorbei ist */
-function dayRefresh(){const d=new Date();if(d.toDateString()===now.toDateString()){now=d;NOWT=d.getTime();return false}DV++;now=d;NOWT=d.getTime();try{applyRec();closeMonths()}catch(e){}if(!$('sheetRoot').innerHTML)render();else renderAsst();return true}
+function dayRefresh(){const d=new Date();if(d.toDateString()===now.toDateString()){const noon=new Date(d).setHours(12,0,0,0),was=now.getTime();now=d;NOWT=d.getTime();
+  /* v844: Wiederkehrende sind ab 12 Uhr fällig. Offene App über Mittag: einmal nachbuchen, ohne Neustart */
+  if(was<noon&&d.getTime()>=noon){const z=()=>S.exp.length+'|'+(S.recHold||[]).length,z0=z();try{applyRec()}catch(e){}if(z()!==z0){DV++;if(!$('sheetRoot').innerHTML)render();else renderAsst();return true}}return false}DV++;now=d;NOWT=d.getTime();try{applyRec();closeMonths()}catch(e){}if(!$('sheetRoot').innerHTML)render();else renderAsst();return true}
 onShow(()=>{try{ruDepDue()}catch(e){}dayRefresh();try{useSnap()}catch(e){}});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-cwgo]')){prevTab=tab;tab='more';setView='usage';render();scrollTo(0,0)}});setInterval(()=>{if(document.visibilityState==='visible')dayRefresh()},60000);
 if(!S.gr2){Object.values(S.bg||{}).forEach(x=>{if(x&&typeof x.g=='number')x.g++});S.bg=S.bg||{};S.bg.Gesamt={g:0};S.gr2=true;save()}
 try{const mo=new MutationObserver(()=>fillify());mo.observe($('app'),{childList:true,subtree:true});mo.observe($('sheetRoot'),{childList:true,subtree:true})}catch(e){}

@@ -151,7 +151,9 @@ function recView(r,p){const k=pkey(p),base=r.a;let a=r.a,kind=null,lab='',src=nu
   if(!kind||late||Math.abs(a-base)<.005)return{a,base,d:0,kind:null};return{a,base,d:a-base,kind,lab,pk:k,src}}
 /* v621: EINE Auswahl der Fälligkeiten eines Monats: nicht pausiert, fällig, nicht übersprungen, (ohne all) noch nicht gebucht. Gibt [{r,d}] zurück. Alle Ansichten nutzen das statt eigener recDue-Schleifen. */
 /* v844: nächster noch nicht gebuchter Termin als Text, mit Grund, wenn Wochenende/Feiertag den Tag verschiebt (d.mv = eigentlicher Tag) */
-function recNext(r){for(let o=0;o<=13;o++){const x=recOpen(period(o),false,[r])[0];if(!x)continue;if(x.d<new Date().setHours(0,0,0,0))continue;return{d:x.d,txt:x.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+' ab 12 Uhr'+(x.d.mv?' (der '+x.d.mv+'. ist kein Werktag)':'')}}return null}
+/* Zurückgehaltene Fälligkeit (Konto nicht gedeckt), getrennt vom nächsten Termin; gebucht wird sie nur über Pennys Hinweis */
+function recHeld(r){const h=(S.recHold||[]).find(h=>h.rid==r.id);return h?new Date(h.d||h.x.t).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})+' nicht gebucht, '+(SHORT[h.x.b]||h.x.b)+' ist nicht gedeckt. Penny fragt, ob trotzdem gebucht werden soll.':''}
+function recNext(r){for(let o=0;o<=13;o++){const P=period(o),x=recOpen(P,false,[r])[0];if(!x||(S.recHold||[]).some(h=>h.rid==r.id&&h.pk==pkey(P)))continue;if(x.d<new Date().setHours(0,0,0,0))continue;return{d:x.d,txt:x.d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})+' ab 12 Uhr'+(x.d.mv?' (der '+x.d.mv+'. ist kein Werktag)':'')}}return null}
 function recOpen(P,all,only){const k=pkey(P),L=[];(only||S.rec||[]).forEach(r=>{if(r.paused||(r.skip||[]).includes(k))return;const d=recDue(r,P);if(!d)return;if(!all&&S.exp.some(e=>e.rid==r.id&&e.pk==k))return;L.push({r,d})});return L}
 const recA=(r,p)=>recView(r,p).a,adjOf=(r,p)=>{const v=recView(r,p);return v.kind?v:null};
 const eurS=v=>Math.abs(v%1)<.005?eur0(v):eur(v);
