@@ -134,6 +134,10 @@ const REC_H=9;
 function recDue(r,p){const dim=(y,m)=>new Date(y,m+1,0).getDate(),mk=(y,m)=>new Date(y,m,Math.min(r.day,dim(y,m)),REC_H),ev=r.every||1,st=r.start||recAnc(r),s=st?new Date(st+'T00:00'):null,en=r.end?new Date(r.end+'T23:59'):null;
   for(let i=0;i<3;i++){const d=mk(p.s.getFullYear(),p.s.getMonth()+i);if(d<p.s)continue;if(d>=p.e)break;if(s){if(d<s)continue;const md=(d.getFullYear()-s.getFullYear())*12+d.getMonth()-s.getMonth();if(ev>1&&md%ev!==0)continue}
     if(en&&d>en)return null;return recWD(r,d,p)}return null}
+/* v847: Hinweis, wenn „Ab“ nach dem Buchungstag desselben Monats liegt und dieser Monat deshalb ausfällt (nur laufende und künftige Starts) */
+function recLate(r){if(!r.start||r.paused)return '';const s=new Date(r.start+'T00:00'),n=new Date();if(isNaN(s)||s<new Date(n.getFullYear(),n.getMonth(),1))return '';const dim=new Date(s.getFullYear(),s.getMonth()+1,0).getDate();if(Math.min(r.day,dim)>=s.getDate())return '';
+  const o0=Math.max(0,(s.getFullYear()-n.getFullYear())*12+s.getMonth()-n.getMonth()-1);for(let o=o0;o<o0+16;o++){const p=period(o),d=recDue(r,p);if(!d||(r.skip||[]).includes(pkey(p)))continue;
+   return s.toLocaleDateString('de-DE',{month:'long'})+' wird ausgelassen, erste Buchung am '+d.toLocaleDateString('de-DE',Object.assign({day:'numeric',month:'long'},d.getFullYear()!=s.getFullYear()?{year:'numeric'}:{}))+'.'}return ''}
 /* v662 Planen neu: EINE Liste der Planänderungen S.planChg=[{id,k:'b'|'r',t:Ziel,a:Betrag,from:Monatsschlüssel,to:Monatsschlüssel|null,on:Schalter,lab:Monatsname}] (ersetzt monthOv/planNext).
    k 'b' = Budget (t = Kontoname), 'r' = Wiederkehrende (t = rec.id). Vorrang: ein Monat > von–bis > ab Monat (spätester Start). */
 const chgOnce=c=>c.to&&c.to==c.from;
