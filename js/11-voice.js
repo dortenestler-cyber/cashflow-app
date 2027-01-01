@@ -141,7 +141,7 @@ function ladeAsk(L,orig){if(!asstOpen&&AQ.msgs.length){chatSync();AQ.msgs=[];AQ.
   if(L.pid)A.push(['Zur Sammelabrechnung '+samPv(L.pid).n,()=>ladeToSam(L,L.pid)]);
   P.filter(p=>p.id!=L.pid).forEach(p=>A.push([(L.pid?'Lieber zu ':'Zur Sammelabrechnung ')+p.n,()=>ladeToSam(L,p.id)]));
   if(!P.length)A.push(['Neue Sammelabrechnung'+(L.brand?' '+L.brand:''),()=>ladeToSam(L,'')]);
-  A.push(['Als eine Buchung',()=>{const l=smartTxt(orig);if(l)TIPFN.clipRun(l)}]);A.push(['Verwerfen',()=>{}]);
+  A.push(['Als eine Buchung',()=>{if(typeof orig=='function'){orig();return}const l=smartTxt(orig);if(l)TIPFN.clipRun(l)}]);A.push(['Verwerfen',()=>{}]);
   AQ.msgs.push({q:'Ladungen erkannt',h:`<p>${L.it.length} Ladung${L.it.length==1?'':'en'} · ${k.toLocaleString('de-DE',{maximumFractionDigits:2})} kWh · <b>${eur(a)}</b></p><div class="alist">${L.it.map(x=>`<div class="srow"><div class="srow-h"><span>${dTT(ymd(x.t))}${x.n?' · '+esc(x.n):''}</span><span></span><b>${eur(x.a)}</b></div></div>`).join('')}</div><p>Sie belasten dein Budget erst mit der Abbuchung.</p>`,a:A});asstOpen=true;asstHist=false;renderAsst();aiScroll()}
 let siriBusy=false,PAYSV=null,PAYLOG=null;const PAYKEY={},IPH=/iPhone|iPod/.test(navigator.userAgent);
 const payV=()=>{try{return +(localStorage.getItem('cfPayV')||0)}catch(e){return 0}};

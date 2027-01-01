@@ -1159,7 +1159,7 @@ const samPK=(a,k)=>k>0?(a/k).toLocaleString('de-DE',{minimumFractionDigits:2,max
 function samSync(e){const p=samPv(e.sam.pid);if(!e.sam.inv)e.a=samEst(e);e.n=(p?p.n:'Laden')+' · '+samMon(e.sam.ym);return e}
 function samAdd(pid,x){const p=samPv(pid),ym=samYm(x.t);let e=samOf(pid,ym);
   if(!e){e={id:uid(),type:'out',b:ALL.includes(p.b)?p.b:(S.lastAcc||ALL[0]),c:p.c||'Laden',a:0,n:'',t:samDue(p,ym),sam:{pid,ym,it:[],inv:null}};S.exp.push(e)}
-  e.sam.it.push({id:uid(),t:x.t,a:x.a,kwh:x.kwh||0,n:x.n||''});e.sam.it.sort((a,b)=>a.t-b.t);return samSync(e)}
+  e.sam.it.push(Object.assign({id:uid(),t:x.t,a:x.a,kwh:x.kwh||0,n:x.n||''},x.doc?{doc:x.doc}:{},x.img?{img:x.img}:{}));e.sam.it.sort((a,b)=>a.t-b.t);return samSync(e)}
 /* Durchschnitt der letzten Abrechnungen eines Anbieters (für den Füllstand) */
 function samRef(pid,ym){const p=samPv(pid),V=[];samL().forEach(e=>{if(e.sam.pid==pid&&e.sam.ym<ym&&e.sam.inv)V.push([e.sam.ym,e.a])});((p&&p.hist)||[]).forEach(h=>{if(h.ym<ym&&!V.some(v=>v[0]==h.ym))V.push([h.ym,h.a])});
   const L=V.sort((a,b)=>a[0]<b[0]?1:-1).slice(0,3);return L.length?L.reduce((s,v)=>s+v[1],0)/L.length:0}
@@ -1515,7 +1515,7 @@ function samKeep(){if($('esam')){const was=!!E.sam;E.samT=1;E.sam=$('esam').chec
   if($('esamP')&&E.sam){const v=$('esamP').value;if(v!=E.sam){E.sam=v;setTimeout(drawSheet,0)}}if($('esamN'))E.samN=$('esamN').value}
 /* Speichern: statt einer Buchung die Ladung in den Sammelposten legen. Gibt true zurück, wenn erledigt. */
 function samSave(a,t,close){let pid=E.sam;if(!samPv(pid)){const nm=((E.samN||'').trim()||(E.n||'').trim()).slice(0,40);if(!nm){$('eerr').textContent='Bitte einen Namen für den Anbieter eingeben.';return true}const np={id:uid(),n:nm,b:E.b,c:E.c,day:20};samP().push(np);pid=np.id}
-  S.samLast=pid;S.lastAcc=E.b;const p=samPv(pid);if(!p.c)p.c=E.c;const sn=snap(),ps=samAdd(pid,{t,a,kwh:kwNum(E.kwh)>0?Math.round(kwNum(E.kwh)*100)/100:0,n:(E.n||'').toLowerCase().includes(p.n.toLowerCase())?'':E.n});
+  S.samLast=pid;S.lastAcc=E.b;const p=samPv(pid);if(!p.c)p.c=E.c;const sn=snap(),ps=samAdd(pid,{t,a,kwh:kwNum(E.kwh)>0?Math.round(kwNum(E.kwh)*100)/100:0,doc:E.doc||null,img:E.img||'',n:(E.n||'').toLowerCase().includes(p.n.toLowerCase())?'':E.n});
   if(E.payInboxKey)clipMark([E.payInboxKey],'gebucht');
   save();close();render();tell('Vorgemerkt: '+eur(a)+' · '+p.n+' '+samMon(ps.sam.ym)+' jetzt '+eur(samEst(ps))+'. Abbuchung ca. '+samDM(ps.t)+'.',()=>restore(sn));return true}
 function plausiRun(opt){opt=opt||{};const R=[],E=0.01,f2=v=>(Math.round(v*100)/100).toFixed(2).replace('.',','),

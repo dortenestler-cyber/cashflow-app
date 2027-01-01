@@ -1136,6 +1136,11 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     if(!L||L.it.length!=1||L.it[0].kwh!=28.1||L.it[0].a!=11.8)o.push('Ladung nicht erkannt');else if(L.pid!='pv1')o.push('Anbieter nicht zugeordnet');
     else{ladeToSam(L,L.pid);const e=S.exp.find(x=>x.sam);if(!e||e.sam.ym!='2027-01'||e.sam.it.length!=1||samKwh(e)!=28.1||e.a!=11.8)o.push('Sammelposten falsch: '+JSON.stringify(e&&e.sam))}
     if(aiLade({ist_beleg:true,ist_ladung:false,haendler:'Rewe',datum:'',summe:5,kwh:0,artikel:[]},null))o.push('Einkaufsbeleg fälschlich als Ladung');
+    S.exp=[];const L2=aiLade(j,aiD(j.datum));L2.it[0].doc={id:'dx1',typ:'jpg',name:'b',kb:1};L2.it[0].img='thumb';ladeToSam(L2,'pv1');ladeToSam(aiLade(j,aiD(j.datum)),'pv1');
+    const e2=S.exp.filter(x=>x.sam);if(e2.length!=1||e2[0].sam.it.length!=1)o.push('Doppelerfassung: '+(e2[0]&&e2[0].sam.it.length));else if(!e2[0].sam.it[0].doc||e2[0].sam.it[0].doc.id!='dx1'||e2[0].sam.it[0].img!='thumb')o.push('Belegverweis der Ladung fehlt');
+    if(aiLade({ist_beleg:true,ist_ladung:true,haendler:'Musterlader',datum:'',summe:11.8,kwh:0,artikel:[]},null)||aiLade({ist_beleg:true,ist_ladung:true,haendler:'Musterlader',datum:'',summe:0,kwh:5,artikel:[]},null))o.push('unvollständige Ladung gilt als vollständig');
+    S.exp=[];openSheet(null,{type:'out',b:ALL[0],c:'Laden',amt:'11,80',n:'Musterlader',dt:'2027-01-01'});E.kwh='28,1';E.doc={id:'dx2',typ:'jpg',name:'b',kb:1};E.img='thumb';E.sam='pv1';$('ok').click();
+    const e3=S.exp.find(x=>x.sam);if(!e3||!e3.sam.it[0]||!e3.sam.it[0].doc||e3.sam.it[0].doc.id!='dx2')o.push('Maske: Belegverweis in Sammelposten fehlt: '+JSON.stringify(e3&&e3.sam&&e3.sam.it));
     }finally{const x=JSON.parse(OS);S.exp=x.e;S.sam=x.s}return o.join('; ')})()`);
   await REG('Quellen-Hashtags: manuell ohne Quelle, Siri/Apple Pay als src, Altmarker nur Anzeige, Bearbeiten erhält Quelle (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),b=BUDG[0];try{S.exp=[];
     openSheet(null,{type:'out',b,c:ALL.length?cats(b)[0][0]:'',amt:'3',n:'Manuell',dt:today()});$('ok').click();let m=S.exp[S.exp.length-1];if(!m||m.src||(m.tg&&m.tg.length))o.push('manuelle Buchung hat Quelle/Tag');
