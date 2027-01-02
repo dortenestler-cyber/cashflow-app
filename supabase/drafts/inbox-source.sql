@@ -96,6 +96,17 @@ grant execute on function public.inbox_bound(text, text) to service_role;
 revoke all on function public.inbox_convert(uuid, bigint, text) from public, anon, authenticated;
 grant execute on function public.inbox_convert(uuid, bigint, text) to service_role;
 
+-- Widerruf eines Schlüssels je Konto und Eingangsart (p_scope NULL = Bestandsschlüssel). Andere Eingangsarten bleiben gültig.
+create or replace function public.siri_key_revoke(p_user uuid, p_scope text) returns integer language plpgsql as $$
+declare n integer;
+begin
+  if p_scope is not null and p_scope not in ('siri','wallet') then raise exception 'bad scope'; end if;
+  delete from public.siri_keys where user_id = p_user and coalesce(scope, '') = coalesce(p_scope, '');
+  get diagnostics n = row_count; return n;
+end $$;
+revoke all on function public.siri_key_revoke(uuid, text) from public, anon, authenticated;
+grant execute on function public.siri_key_revoke(uuid, text) to service_role;
+
 -- Atomare Rotation eines Kurzbefehl-Schlüssels je Konto und Eingangsart. Andere Eingangsarten und Altschlüssel (scope NULL) bleiben gültig.
 create or replace function public.siri_key_set(p_user uuid, p_hash text, p_scope text) returns void language plpgsql as $$
 begin
@@ -110,6 +121,7 @@ grant execute on function public.siri_key_set(uuid, text, text) to service_role;
 --   drop function if exists public.inbox_convert(uuid, bigint, text);
 --   drop function if exists public.inbox_bound(text, text);
 --   drop function if exists public.siri_key_set(uuid, text, text);
+--   drop function if exists public.siri_key_revoke(uuid, text);
 --   drop function if exists public.inbox_amounts(text);
 --   drop index if exists public.inbox_converted_from_uniq;
 --   alter table public.inbox drop column if exists converted_from;

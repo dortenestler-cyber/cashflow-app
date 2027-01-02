@@ -205,5 +205,28 @@ ok((await psql(`select string_agg(coalesce(scope,'-')||key_hash, ',' order by co
 ok((await psql(`select count(*) from siri_keys where user_id='${A}' and scope is null and key_hash='${sha(shortcutKey)}'`)).out.trim() == "1", "Altschlüssel (scope NULL) verloren");
 const anonRpc = await ca.rpc("siri_key_set", { p_user: A, p_hash: sha("evil"), p_scope: "siri" }); ok(!!anonRpc.error, "siri_key_set über Nutzer-API aufrufbar");
 const anonConv = await ca.rpc("inbox_convert", { p_user: A, p_from: 1, p_txt: "x" }); ok(!!anonConv.error, "inbox_convert über Nutzer-API aufrufbar");
+// Schlüssel-Verwaltung der App (siri_keys, siri_key je Eingangsart, siri_key_revoke): Bestandsschutz, Rotation/Widerruf je Eingangsart, keine Schlüssel in Antworten
+const kSiri = "k-synthetic-app-siri-key-000000001", kWal = "k-synthetic-app-wallet-key-0000001", kOld = "k-synthetic-app-legacy-key-0000001";
+await psql(`delete from siri_keys where user_id='${A}'`);
+await psql(`insert into siri_keys(user_id,key_hash,scope) values ('${A}','${sha(kOld)}',null)`);
+pr = await call({ op: "siri_keys" }, tokA); ok(pr.st == 200 && pr.j.scopes === true && pr.j.keys.length == 1 && pr.j.keys[0].scope === null && !/key_hash|[0-9a-f]{64}/.test(JSON.stringify(pr.j)), "siri_keys: " + JSON.stringify(pr.j));
+pr = await call({ op: "siri_keys" }); ok(pr.st == 401, "siri_keys ohne Anmeldung");
+pr = await call({ op: "siri_key", h: sha(kSiri), scope: "siri" }, tokA); ok(pr.st == 200, "siri_key siri");
+pr = await call({ op: "siri_key", h: sha(kWal), scope: "wallet" }, tokA); ok(pr.st == 200, "siri_key wallet neu");
+ok((await call({ op: "siri", k: kOld, txt: "Buchung: 1 Euro alt-ok" })).st == 200, "Bestandsschlüssel nach Anlegen der Scopes ungültig");
+pr = await call({ op: "siri_keys" }, tokA); ok(pr.j.keys.length == 3, "siri_keys zählt nicht alle drei: " + JSON.stringify(pr.j.keys));
+// Rotation nur der eigenen Eingangsart
+const kSiri2 = "k-synthetic-app-siri-key-000000002";
+pr = await call({ op: "siri_key", h: sha(kSiri2), scope: "siri" }, tokA);
+ok((await call({ op: "siri", k: kSiri, txt: "Buchung: 1 Euro x" })).st == 401 && (await call({ op: "siri", k: kSiri2, txt: "Buchung: 1 Euro siri-neu" })).st == 200 && (await call({ op: "siri", k: kWal, txt: "Apple Pay: 1 Euro wal-ok" })).st == 200 && (await call({ op: "siri", k: kOld, txt: "Buchung: 1 Euro alt-ok2" })).st == 200, "Rotation siri berührt andere Schlüssel");
+// Widerruf je Eingangsart
+pr = await call({ op: "siri_key_revoke", scope: "bogus" }, tokA); ok(pr.st == 400, "Widerruf mit ungültigem Scope");
+pr = await call({ op: "siri_key_revoke", scope: "wallet" }, tokB); ok(pr.st == 200 && (await call({ op: "siri", k: kWal, txt: "Apple Pay: 1 Euro wal-b" })).st == 200, "Konto B widerruft Schlüssel von Konto A");
+pr = await call({ op: "siri_key_revoke", scope: "wallet" }, tokA); ok(pr.st == 200 && (await call({ op: "siri", k: kWal, txt: "Apple Pay: 1 Euro wal-weg" })).st == 401 && (await call({ op: "siri", k: kSiri2, txt: "Buchung: 1 Euro siri-ok" })).st == 200, "Widerruf wallet");
+pr = await call({ op: "siri_key_revoke" }, tokA); ok(pr.st == 200 && (await call({ op: "siri", k: kOld, txt: "Buchung: 1 Euro alt-weg" })).st == 401 && (await call({ op: "siri", k: kSiri2, txt: "Buchung: 1 Euro siri-ok2" })).st == 200, "Widerruf Bestandsschlüssel");
+pr = await call({ op: "siri_keys" }, tokA); ok(pr.j.keys.length == 1 && pr.j.keys[0].scope == "siri", "siri_keys nach Widerruf: " + JSON.stringify(pr.j.keys));
+ok((await ca.rpc("siri_key_revoke", { p_user: A, p_scope: "siri" })).error != null, "siri_key_revoke über Nutzer-API aufrufbar");
+// die Schlüssel tauchen in keinem Server-Log auf (der Handler schreibt nichts nach console)
+ok(!/console\./.test(Deno.readTextFileSync(new URL("../../supabase/drafts/push-index.ts", import.meta.url)) + Deno.readTextFileSync(new URL("../../supabase/drafts/inbox-source-handlers.js", import.meta.url))), "console-Ausgabe im Server-Entwurf");
 console.log(`Inbox-Herkunft E2E: ${n} Prüfungen · ${fail ? fail + " Fehler" : "keine Fehler"}`);
 Deno.exit(fail ? 1 : 0);

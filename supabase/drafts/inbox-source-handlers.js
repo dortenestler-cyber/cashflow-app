@@ -64,3 +64,18 @@ export async function inboxAdd(sb, uid, body) {
 export async function siriKeySet(sb, uid, hash, scope) {
   return sb.rpc("siri_key_set", { p_user: uid, p_hash: hash, p_scope: ["siri", "wallet"].includes(scope) ? scope : null });
 }
+
+// op "siri_keys" (angemeldet): welche Eingangsarten haben einen gültigen Schlüssel? Nie Hashes oder Schlüssel; scopes:true zeigt der App einen neuen Server an.
+export async function siriKeysList(sb, uid) {
+  const { data, error } = await sb.from("siri_keys").select("scope,created_at").eq("user_id", uid);
+  if (error) return { error: error.message };
+  return { scopes: true, keys: (data || []).map((x) => ({ scope: x.scope || null, created_at: x.created_at })) };
+}
+
+// op "siri_key_revoke" (angemeldet): Schlüssel einer Eingangsart widerrufen (scope leer = Bestandsschlüssel), atomar über die Datenbankfunktion.
+export async function siriKeyRevoke(sb, uid, scope) {
+  const sc = scope === undefined || scope === null || scope === "" ? null : scope;
+  if (sc !== null && !["siri", "wallet"].includes(sc)) return { error: "bad scope" };
+  const { error } = await sb.rpc("siri_key_revoke", { p_user: uid, p_scope: sc });
+  return error ? { error: error.message } : { ok: true };
+}

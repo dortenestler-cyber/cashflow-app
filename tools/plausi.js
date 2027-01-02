@@ -1201,6 +1201,29 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const m2=syMerge(q(m1),q(rem),null);if(JSON.stringify(m2.exp.map(e=>[e.id,e.src||'']).sort())!=JSON.stringify(m1.exp.map(e=>[e.id,e.src||'']).sort())||m2.exp.length!=m1.exp.length)o.push('Sync-Retry nicht idempotent');
     const rt=JSON.parse(JSON.stringify(m1));if(rt.exp.some(e=>e.src&&!SRCL[e.src]))o.push('unbekannte Quelle nach Rundlauf');
     }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
+  /* v860: Schlüssel je Eingangsart: Bestandsschutz, älterer Server unverändert, Rotation/Widerruf erst nach Serverantwort */
+  await REG('Schlüssel je Eingangsart: Bestandsschlüssel bleibt, älterer Server wird nie berührt, Rotation/Widerruf nur nach Serverantwort (v860)','2027-01-02T12:00',`(async()=>{const o=[],OPC=pushCall,OL=localStorage.getItem('cf_siri'),OSC=localStorage.getItem('cf_siri_sc'),OCAP=siriCap;try{const sent=[];let fail=false;pushCall=async(op,x)=>{sent.push([op,x]);if(fail)return{error:'x'};return{ok:true}};
+    siriSet({k:'cf_alt_bestand_key_0000000001',at:1});localStorage.removeItem('cf_siri_sc');
+    if(siriKeyFor('siri')!='cf_alt_bestand_key_0000000001'||siriKeyFor('wallet')!='cf_alt_bestand_key_0000000001')o.push('Bestandsschlüssel nicht Rückfall');
+    siriCap=false;let thr=false;try{await siriScRotate('wallet')}catch(e){thr=true}if(!thr||sent.length)o.push('älterer Server: Aufruf erfolgt trotzdem ('+sent.length+')');
+    try{await siriScRevoke(null)}catch(e){}if(sent.length||!siriGet())o.push('älterer Server: Widerruf berührt Bestand');
+    siriCap={scopes:true,keys:[]};const k=await siriScRotate('wallet');const c=sent.find(x=>x[0]=='siri_key');if(!c||c[1].scope!='wallet'||!/^[0-9a-f]{64}$/.test(c[1].h)||JSON.stringify(c[1]).includes(k))o.push('Rotation: falsche Anfrage oder Schlüssel im Klartext');
+    if(siriKeyFor('wallet')!=k||siriKeyFor('siri')!='cf_alt_bestand_key_0000000001'||siriGet().k!='cf_alt_bestand_key_0000000001')o.push('Rotation berührt falschen Schlüssel');
+    fail=true;siriCap={scopes:true,keys:[]};let t2=false;try{await siriScRotate('wallet')}catch(e){t2=true}if(!t2||siriKeyFor('wallet')!=k)o.push('Serverfehler: lokaler Schlüssel geändert');
+    t2=false;try{await siriScRevoke('wallet')}catch(e){t2=true}if(!t2||siriKeyFor('wallet')!=k)o.push('Serverfehler beim Widerruf: lokal entfernt');
+    fail=false;siriCap={scopes:true,keys:[]};await siriScRevoke('wallet');const rv=sent.filter(x=>x[0]=='siri_key_revoke').pop();if(!rv||rv[1].scope!='wallet'||siriKeyFor('wallet')!='cf_alt_bestand_key_0000000001')o.push('Widerruf wallet');
+    siriCap={scopes:true,keys:[]};await siriScRevoke(null);const rv2=sent.filter(x=>x[0]=='siri_key_revoke').pop();if(rv2[1].scope!==null||siriGet())o.push('Widerruf Bestand');
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OPC;siriCap=OCAP;if(OL===null)localStorage.removeItem('cf_siri');else localStorage.setItem('cf_siri',OL);if(OSC===null)localStorage.removeItem('cf_siri_sc');else localStorage.setItem('cf_siri_sc',OSC)}return o.join('; ')})()`);
+  /* v860: zwei echte Käufe mit gleichem Text und Zeitstempel: zwei Buchungen mit Herkunft, Status je Inbox-ID zurückgemeldet */
+  await REG('Zwei gleiche Käufe: zwei Buchungen mit src, Statusabgleich je Inbox-ID (v860)','2027-01-02T12:00',`(async()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),OPC=pushCall,OP=PAYSV,b=BUDG[0],c=cats(b)[0][0];try{S.exp=[];S.clipSeen=[];S.paySeen=[];const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);return{}};
+    try{localStorage.setItem('cfPayV','11')}catch(e){}
+    const row=id=>({id,txt:'Buchung: Penny 4,44 · 01.01.2027',created_at:'2027-01-01T10:00:00Z',status:'offen',source:'siri'});const rows=[row(971),row(972)];paySvSet(rows);
+    const k=rows.map(r=>payKey(payLine(r)));if(k[0]===k[1])o.push('gleiche Schlüssel für zwei Käufe');
+    const mk=(r,key)=>({type:'out',b,c,a:4.44,n:'Penny',dt:today(),tag:'siri',key,src:PAYSRC[key]||undefined});
+    clipCommit([mk(rows[0],k[0]),mk(rows[1],k[1])],true);
+    const ex=S.exp.filter(e=>e.n=='Penny');if(ex.length!=2)o.push('Buchungen: '+ex.length+' statt 2');if(ex.some(e=>e.src!='siri'))o.push('Herkunft fehlt');
+    payDone(k,'gebucht');await Promise.resolve();const ids=sent.filter(x=>x[0]=='inbox_set').flatMap(x=>x[1].ids);if(!(ids.includes(971)&&ids.includes(972)))o.push('Status nicht je ID: '+JSON.stringify(ids));
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OPC;PAYSV=OP;S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
   /* v837: Herkunft aus dem serverseitigen Inbox-Feld `source` bis zum Chip; Freitext, falsche Werte und fehlendes Feld ergeben nie eine Quelle */
   await REG('Inbox-source: nur gültiger Serverwert wird Quelle, Wiederholung bucht nicht doppelt, Sync erhält src (v837)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),OP=PAYSV,b=BUDG[0],c=cats(b)[0][0],q=x=>JSON.parse(JSON.stringify(x));try{S.exp=[];S.clipSeen=[];S.paySeen=[];
     const row=(id,txt,source)=>Object.assign({id,txt,created_at:'2026-12-31T10:00:00Z',status:'offen'},source===undefined?{}:{source});

@@ -17,6 +17,6 @@ insert into public.push_cfg values (1, null, null, 'cron-secret-test', null);
 create table public.push_subs(endpoint text primary key, user_id uuid not null, sub jsonb not null);
 create table public.push_queue(id bigserial primary key, user_id uuid not null, at timestamptz not null, title text, body text, tag text, sent boolean not null default false);
 create table public.push_brief(user_id uuid primary key, data jsonb, updated_at timestamptz default now(), sent_m text, sent_e text);
-create table public.siri_keys(user_id uuid primary key, key_hash text not null);
+create table public.siri_keys(user_id uuid primary key, key_hash text not null unique, created_at timestamptz default now());
 grant all on public.push_cfg, public.push_subs, public.push_queue, public.push_brief, public.siri_keys to service_role;
 grant usage on all sequences in schema public to service_role;
