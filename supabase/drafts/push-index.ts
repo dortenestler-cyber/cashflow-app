@@ -154,7 +154,7 @@ export async function handler(req: Request): Promise<Response> {
     if (body.op === "siri") {
       const raw = String(body.k || ""); if (raw.length < 16) return SAY("Kein gültiger CashFlow-Schlüssel im Kurzbefehl.", 401);
       const hb = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))); const kh = Array.from(hb).map((x) => x.toString(16).padStart(2, "0")).join("");
-      const { data: kr } = await sb.from("siri_keys").select("user_id").eq("key_hash", kh).maybeSingle();
+      const { data: kr } = await sb.from("siri_keys").select("user_id,scope").eq("key_hash", kh).maybeSingle(); // source: scope des Schlüssels
       if (!kr) return SAY("Dieser Schlüssel ist nicht mehr gültig. Bitte in CashFlow unter Siri und Kurzbefehle neu erzeugen.", 401);
       const su = kr.user_id;
       if (body.m === "leisten" || body.m === "woche" || body.m === "ics") {
@@ -198,7 +198,7 @@ export async function handler(req: Request): Promise<Response> {
       }
       const txt0 = String(body.txt || "").trim(), big = /^(beleg|mitteilung|mail|sms)\s*:/i.test(txt0), txt = txt0.slice(0, big ? 4000 : 300); if (!txt) return SAY("Ich habe nichts verstanden.");
       const { count } = await sb.from("inbox").select("id", { count: "exact", head: true }).eq("user_id", su).eq("status", "offen"); if ((count || 0) >= 200) return SAY("Die Ablage ist voll. Öffne CashFlow einmal, dann geht es weiter.");
-      const { error } = await siriWrite(sb, su, txt); if (error) return SAY("Konnte nicht speichern.", 500); // source: Herkunft vom Weg, nicht aus dem Text
+      const { error } = await siriWrite(sb, su, txt, kr.scope); if (error) return SAY("Konnte nicht speichern.", 500); // source: Herkunft nur aus dem Schlüssel-Scope, nie aus dem Text
       if (/^apple ?pay/i.test(txt)) { try { await payPush(su, txt); } catch (_) {} } else { try { await siriPush(su, txt, big); } catch (_) {} }
       return SAY(big ? "In CashFlow abgelegt. Beim Öffnen bestätigen." : "Notiert: " + txt, 200, { v: 11 });
     }
@@ -217,7 +217,7 @@ export async function handler(req: Request): Promise<Response> {
     }
     if (body.op === "brief") { const { error } = await sb.from("push_brief").upsert({ user_id: uid, data: body.data, updated_at: new Date().toISOString() }); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); }
     if (body.op === "brieftest") { const { data: r } = await sb.from("push_brief").select("*").eq("user_id", uid).single(); const d = (r && r.data) || body.data || {}; const m = await compose(d, body.kind === "e" ? "e" : "m"); const n = await sendTo(uid, m); if (body.real && n) await sb.from("push_brief").update(body.kind === "e" ? { sent_e: berlin().ymd } : { sent_m: berlin().ymd }).eq("user_id", uid); return J({ ok: true, sent: n, msg: m }); }
-    if (body.op === "siri_key") { const kh = String(body.h || ""); if (!/^[0-9a-f]{64}$/.test(kh)) return J({ error: "bad key" }, 400); await sb.from("siri_keys").delete().eq("user_id", uid); const { error } = await sb.from("siri_keys").insert({ user_id: uid, key_hash: kh }); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); }
+    if (body.op === "siri_key") { const kh = String(body.h || ""); if (!/^[0-9a-f]{64}$/.test(kh)) return J({ error: "bad key" }, 400); { const sc = ["siri", "wallet"].includes(body.scope) ? body.scope : null; const dq = sb.from("siri_keys").delete().eq("user_id", uid); await (sc ? dq.eq("scope", sc) : dq.is("scope", null)); } /* source: je Konto ein Schlüssel pro Scope */ const { error } = await sb.from("siri_keys").insert({ user_id: uid, key_hash: kh, scope: ["siri", "wallet"].includes(body.scope) ? body.scope : null }); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); }
     if (body.op === "inbox") { const { data: rows, error } = await inboxRead(sb, uid, !!body.all); if (error) return J({ error: error.message }, 500); return J({ items: rows || [], v: 11 }); } // source: liefert `source` mit
     if (body.op === "inbox_set") { const ids = (body.ids || []).map(Number).filter(Boolean), st = ["gebucht", "verworfen", "erledigt", "offen"].includes(body.st) ? body.st : "erledigt"; if (ids.length) await sb.from("inbox").update({ status: st, done_at: st === "offen" ? null : new Date().toISOString() }).eq("user_id", uid).in("id", ids); return J({ ok: true, v: 11 }); }
     if (body.op === "inbox_add") { const r = await inboxAdd(sb, uid, body); if (r.error) return J({ error: r.error }, 500); return J({ items: r.items, v: 11 }); } // source: Client-`source` wird ignoriert, `from` wird serverseitig nachgeschlagen

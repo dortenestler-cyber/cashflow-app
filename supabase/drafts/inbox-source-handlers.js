@@ -1,11 +1,14 @@
 // TESTENTWURF, nicht deployt. Diese Funktionen ersetzen in der Edge Function `push` die Stellen, die in `public.inbox` schreiben bzw. lesen.
 // `sb` ist der serverseitige Supabase-Client (service_role). Die Herkunft kommt NUR aus dem Weg, nie aus Text oder Client-Feldern.
 
-// Siri-Kurzbefehl-Zugang (op "siri"): der Zugang kennt nur `siri` und `applepay`. `dot` kann hier nie entstehen.
-export const sourceForSiri = (txt) => (/^\s*apple ?pay\b/i.test(String(txt)) ? "applepay" : "siri");
+// Herkunft kommt NUR aus dem Geltungsbereich (scope) des authentifizierten Schlüssels, nie aus dem Text.
+// Schlüssel ohne scope (alle bisherigen) ergeben source = NULL (unbekannt, kein Chip). Auch ein Text, der mit „Apple Pay:“ beginnt, ändert daran nichts.
+// Getrennte Schlüssel je Eingangsart: scope 'siri' (Sprach-Kurzbefehl) und 'wallet' (Wallet-Automation). `dot` ist über diesen Zugang nie möglich.
+export const SCOPE_SOURCE = { siri: "siri", wallet: "applepay" };
+export const sourceForScope = (scope) => SCOPE_SOURCE[scope] || null;
 
-export async function siriWrite(sb, su, txt) {
-  return sb.from("inbox").insert({ user_id: su, txt, source: sourceForSiri(txt) });
+export async function siriWrite(sb, su, txt, scope) {
+  return sb.from("inbox").insert({ user_id: su, txt, source: sourceForScope(scope) });
 }
 
 // Dot schreibt nicht über diese Funktion, sondern über seinen autorisierten serverseitigen Weg (siehe inbox-source.md):
@@ -23,8 +26,9 @@ export function inboxRead(sb, uid, all) {
   return q;
 }
 
-// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Nur `from` (ID einer eigenen, bereits vorhandenen Zeile)
-// wird serverseitig nachgeschlagen, damit eine wieder eingereihte Zeile ihre Herkunft behält. Fremde IDs ergeben NULL.
+// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Nur `from` (ID einer eigenen, noch OFFENEN Zeile) wird
+// serverseitig nachgeschlagen; die Herkunft wird dann genau einmal weitergegeben und die Ursprungszeile im selben Schritt als erledigt
+// markiert (Umwandlung „Smart-Zeile -> Buchungszeile“). Dieselbe Herkunft lässt sich so nicht auf beliebig viele neue Texte kopieren.
 export async function inboxAdd(sb, uid, body) {
   const items = (body.items || []).slice(0, 100)
     .map((x) => ({ txt: String((x && x.txt) || "").trim().slice(0, 4000), from: Number(x && x.from) || null }))
@@ -39,12 +43,17 @@ export async function inboxAdd(sb, uid, body) {
   const ids = [...new Set(add.map((x) => x.from).filter(Boolean))];
   const src = {};
   if (ids.length) {
-    const { data: o } = await sb.from("inbox").select("id,source").eq("user_id", uid).in("id", ids);
+    const { data: o } = await sb.from("inbox").select("id,source").eq("user_id", uid).eq("status", "offen").in("id", ids);
     (o || []).forEach((r) => { src[r.id] = r.source; });
   }
-  const { data: rows, error } = await sb.from("inbox")
-    .insert(add.map((x) => ({ user_id: uid, txt: x.txt, source: (x.from && src[x.from]) || null })))
-    .select("id,txt,created_at,status,source");
+  const used = new Set();
+  const rowsIn = add.map((x) => {
+    const ok = x.from && x.from in src && !used.has(x.from);
+    if (ok) used.add(x.from);
+    return { user_id: uid, txt: x.txt, source: ok ? src[x.from] || null : null };
+  });
+  const { data: rows, error } = await sb.from("inbox").insert(rowsIn).select("id,txt,created_at,status,source");
   if (error) return { error: error.message };
+  if (used.size) await sb.from("inbox").update({ status: "erledigt", done_at: new Date().toISOString() }).eq("user_id", uid).eq("status", "offen").in("id", [...used]);
   return { items: rows || [] };
 }

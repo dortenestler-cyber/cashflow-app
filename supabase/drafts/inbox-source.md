@@ -7,7 +7,7 @@ Richtige Hashtag-Chips für Siri, Apple Pay und Dot, ohne Freitext zu vertrauen.
 
 ## Datenfluss
 1. **Schreibweg (nur serverseitig):**
-   - `push` (op `siri`) setzt `source='applepay'` bei Wallet-Format (Text beginnt mit „Apple Pay“), sonst `source='siri'`.
+   - `push` (op `siri`) setzt die Herkunft aus dem **Geltungsbereich (scope) des authentifizierten Schlüssels**: `wallet` → `applepay`, `siri` → `siri`, kein scope (alle bisherigen Schlüssel) → NULL = unbekannt. Der Text zählt nie, auch nicht mit „Apple Pay:“-Präfix.
    - Der Dot-Weg schreibt mit seiner serverseitigen Rolle `source='dot'`.
    - Client-Rollen (`anon`, `authenticated`) können `source` nicht setzen: Trigger in `inbox-source.sql` setzt es auf NULL zurück. `inbox_add` aus der App liefert damit immer NULL (unbekannt).
 2. **Lesen:** `push` (op `inbox`) liefert zusätzlich `source` (Auswahlliste um `source` erweitern).
@@ -16,9 +16,9 @@ Richtige Hashtag-Chips für Siri, Apple Pay und Dot, ohne Freitext zu vertrauen.
 
 ## Patch für `push` (Entwurf)
 Die vollständige Funktion steht in `supabase/drafts/push-index.ts` (deployter Stand v9 plus drei markierte Stellen, mit `// source:` gekennzeichnet). Die Handler dazu liegen in `supabase/drafts/inbox-source-handlers.js` (`siriWrite`, `inboxRead`, `inboxAdd`, `sourceForSiri`) und ersetzen die Stellen für `op: "siri"`, `"inbox"` und `"inbox_add"`. Bitte vor dem Einspielen die deployte Version erneut mit dem Entwurf vergleichen (Diff), damit zwischenzeitliche Änderungen nicht verloren gehen.
-- `op "siri"`: Herkunft kommt vom Weg: Text beginnt mit „Apple Pay“ → `applepay`, sonst `siri`. `dot` ist über diesen Zugang nie möglich.
+- `op "siri"`: Herkunft nur aus dem scope des Schlüssels (siehe oben). `dot` ist über diesen Zugang nie möglich. `op "siri_key"` (angemeldet) legt je Konto einen Schlüssel pro scope an.
 - `op "inbox"`: liefert zusätzlich `source`.
-- `op "inbox_add"` (Client): ein vom Client gesendetes `source` wird ignoriert. Mit `from` (ID einer eigenen Zeile) schlägt der Server die Herkunft nach, damit wieder eingereihte Smart-Zeilen sie behalten. Fremde IDs ergeben NULL.
+- `op "inbox_add"` (Client): ein vom Client gesendetes `source` wird ignoriert. Mit `from` (ID einer eigenen, noch offenen Zeile) gibt der Server die Herkunft genau einmal weiter und markiert die Ursprungszeile im selben Schritt als erledigt (Umwandlung einer Smart-Zeile). Fremde, erledigte oder bereits verbrauchte IDs ergeben NULL.
 
 ## Notiz ohne Quellenwort (v857)
 Heute steht bei Dot-Einträgen das Wort „Dot“ vorn im Text („Buchung: 9,10 Euro Dot brezen kolb“) und damit in der Notiz. Das Wort ist kein Merkmal, jeder kann es tippen. Darum gilt:
@@ -28,12 +28,13 @@ Heute steht bei Dot-Einträgen das Wort „Dot“ vorn im Text („Buchung: 9,10
 ## Wie Dot den vorhandenen Weg sicher nutzt
 - Dot schreibt weiter in `public.inbox` über seinen autorisierten serverseitigen Weg, zusätzlich mit `source = 'dot'` (reines INSERT mit `user_id`, `txt`, `source`). Beispiel (synthetisch): `insert into public.inbox(user_id, txt, source) values ('<user>', 'Buchung: 12,34 Euro Testladen', 'dot');`
 - Der Trigger lässt `source` nur für andere Rollen als `anon`/`authenticated` durch. Der Dot-Weg darf deshalb nie mit einem Nutzer-JWT laufen. Kein Service-Schlüssel in Clients, im Repo oder im Assistenten; er bleibt in der Umgebung des Connectors.
-- Der Siri-Kurzbefehl-Schlüssel (nur ein Hash in `siri_keys`) ist an das Konto gebunden, nicht an die Herkunft. Wer ihn hat, kann `siri` oder `applepay` schreiben, aber nie `dot`. `applepay` unterscheidet sich von `siri` nur durch das Textformat; beides ist derselbe Vertrauensgrad.
+- Schlüssel (nur ein Hash in `siri_keys`) sind an Konto **und** Eingangsart gebunden. Ein `siri`-Schlüssel kann nur `siri` schreiben, ein `wallet`-Schlüssel nur `applepay`, nie `dot`. Bisherige Schlüssel ohne scope ergeben keine Herkunft.
+- **Für die Siri- und Apple-Pay-Chips** braucht es je Eingangsart einen eigenen Schlüssel: zwei Kurzbefehl-Vorlagen in der App (noch nicht gebaut: UI unter Einstellungen › Siri & Kurzbefehle, beim Erzeugen `scope` mitsenden) und dass Dodo den Wallet-Kurzbefehl einmal mit dem neuen Schlüssel aktualisiert. Bis dahin bleiben Siri- und Apple-Pay-Einträge ohne Chip; alte Tags wie `#siri` erscheinen wie früher als einfache Tags.
 
 ## Lokaler End-to-End-Test (ohne Supabase, nur synthetisch)
-`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (45 Prüfungen mit der echten, fail-closed RLS-Konfiguration; zweiter Lauf `E2E_POLICIES=1` mit 44 Prüfungen zeigt, dass der Trigger auch greift, falls später Client-Policies ergänzt werden; davon 16 mit der vollständigen `push-index.ts` über einen Auth-Stub: Siri-Schlüssel gültig/falsch/zu kurz, Herkunft vom Weg, Body-`source` wirkungslos, Apple-Pay-Zweig mit Datenbankschreiben, `inbox` mit/ohne/ungültiger Anmeldung, Konto-Trennung, Wiedereinreihung und Retry über die Funktion, Statuswechsel ändert Herkunft nicht):
+`tools/inbox-source-e2e/run.sh` startet ein frisches Postgres 16 mit Rollen `anon`, `authenticated`, `service_role`, PostgREST 12 und führt `test.ts` unter Deno mit supabase-js über HTTP aus (JWTs je Rolle). Voraussetzungen: Postgres-Binärdateien (`PGBIN`), `postgrest`, `deno`. Geprüft (60 Prüfungen mit der echten, fail-closed RLS-Konfiguration; zweiter Lauf `E2E_POLICIES=1` mit 59 Prüfungen zeigt, dass der Trigger auch greift, falls später Client-Policies ergänzt werden; davon 16 mit der vollständigen `push-index.ts` über einen Auth-Stub: Siri-Schlüssel gültig/falsch/zu kurz, Herkunft vom Weg, Body-`source` wirkungslos, Apple-Pay-Zweig mit Datenbankschreiben, `inbox` mit/ohne/ungültiger Anmeldung, Konto-Trennung, Wiedereinreihung und Retry über die Funktion, Statuswechsel ändert Herkunft nicht):
 - Migration, Rollback (keine Zeilenverluste, Spalte weg), erneute Migration; Altbestand bleibt NULL.
-- Herkunft je Weg (`siri`, `applepay`, `dot`), Text „dot“ über Siri bleibt `siri`.
+- Herkunft nur aus dem Schlüssel-Scope (`siri`, `wallet`→`applepay`, ohne scope NULL) und dem Dot-Weg (`dot`); Text („Apple Pay:“, „dot“) ändert nie etwas; Schlüsselersatz je scope.
 - Reale Konfiguration (RLS aktiv, keine Policies, Grants für alle drei Rollen): `authenticated` und `anon` können weder lesen noch schreiben, ändern oder löschen; nur die `push`-Handler mit Konto-Bindung funktionieren. Client-Rollen können `source` weder setzen noch ändern noch löschen; `anon` kann nicht schreiben; ungültiger Wert wird abgelehnt; Konto B sieht und beschreibt Konto A nicht.
 - Wiedereinreihung behält die Herkunft, Wiederholung legt kein Duplikat an, Fremd-ID und Client-`source` ergeben NULL.
 - Gegenprobe: ohne Trigger schlagen drei Prüfungen fehl.
@@ -43,7 +44,7 @@ Nicht Teil des Tests: der echte Web-Push-Versand (web-push erlaubt nur https-End
 Jeder Schritt ist für sich kompatibel; zwischen den Schritten bleibt die App benutzbar.
 1. **Client ausliefern** (dieser PR, nach Freigabe). Ohne Feld: Apple Pay (Wallet-Format), Einkaufszettel und Wechselgeld zeigen Chips, Siri/Dot nicht. Nichts bricht.
 2. **SQL** (`inbox-source.sql`) einspielen: nullable Spalte, Check, Trigger. Die alte `push`-Version v9 schreibt weiter ohne `source` (NULL = unbekannt). Prüfen: Negativtests aus dem SQL-Kommentar.
-3. **`push` ersetzen** durch `push-index.ts` (vorher Diff gegen die deployte Version). Neue Zeilen tragen `siri`/`applepay`. Der Client zeigt jetzt Siri- und Apple-Pay-Chips auch für den Kurzbefehl.
+3. **`push` ersetzen** durch `push-index.ts` (vorher Diff gegen die deployte Version). Neue Zeilen tragen `siri`/`applepay` nur, wenn sie über einen Schlüssel mit scope kommen (sonst NULL). Der Client zeigt dann Siri- und Apple-Pay-Chips auch für den Kurzbefehl.
 4. **Dot-Weg** auf `source='dot'` umstellen. Erst danach erscheinen Dot-Chips.
 5. Optional: diesen E2E-Lauf gegen eine Test-Instanz mit dem echten Schema wiederholen, bevor Schritt 2 produktiv läuft.
 
@@ -52,6 +53,6 @@ Jeder Schritt ist für sich kompatibel; zwischen den Schritten bleibt die App be
 ## Restrisiken
 - Wer den Service-Schlüssel hat, kann jede Herkunft setzen. Schlüssel nie in Clients, Repo oder Assistenten.
 - Zeilen, die die App ohne `from` neu einreiht, verlieren die Herkunft (werden unbekannt).
-- `applepay` und `siri` unterscheiden sich nur durch das Textformat (gleicher Vertrauensgrad, derselbe Kurzbefehl-Schlüssel).
+- Ohne getrennte Schlüssel je Eingangsart gibt es keine nachweisbare Siri- oder Apple-Pay-Herkunft (bewusst kein Chip statt eines geratenen).
 - Das echte RLS-Regelwerk wurde anhand der von Dodo gemeldeten Metadaten nachgebildet (keine Policies, Grants für alle Rollen), nicht gegen die echte Datenbank geprüft. Echtes RLS-Staging, echtes Supabase-Auth und echter Push sind Freigabekriterien.
 - Test läuft bisher nicht in der CI (braucht Postgres, PostgREST, Deno).

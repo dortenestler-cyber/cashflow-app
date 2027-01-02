@@ -1,8 +1,9 @@
 // Läuft unter Deno (siehe run.sh). Alles synthetisch.
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createHmac } from "node:crypto";
-import { sourceForSiri, siriWrite, dotWrite, inboxRead, inboxAdd } from "../../supabase/drafts/inbox-source-handlers.js";
+import { sourceForScope, siriWrite, dotWrite, inboxRead, inboxAdd } from "../../supabase/drafts/inbox-source-handlers.js";
 
 const PGRST = Deno.env.get("E2E_API")!, PROXY = 3097, API = `http://127.0.0.1:${PROXY}`, SECRET = Deno.env.get("E2E_SECRET")!, PSQL = Deno.env.get("E2E_PSQL")!, SQLD = Deno.env.get("E2E_SQL_DIR")!;
 // supabase-js ruft /rest/v1/...; PostgREST bedient die Wurzel. Dünner Weiterleiter, wie ihn die Supabase-Plattform davor hat.
@@ -30,7 +31,7 @@ const before = (await psql("select count(*) from inbox")).out.trim();
 const sql = await Deno.readTextFile(SQLD + "/inbox-source.sql");
 const mig = await sh(`${PSQL} -f ${SQLD}/inbox-source.sql`); ok(mig.ok, "Migration schlägt fehl: " + mig.out);
 ok((await psql("select count(*) from inbox where source is null")).out.trim() == before, "Altbestand nicht unverändert (source NULL)");
-const rb = sql.split("\n").filter((l) => /^--   (drop|alter) /.test(l)).map((l) => l.replace(/^--\s+/, "")).join(" ");
+const rb = sql.split("\n").filter((l) => /^--   (drop|alter|delete) /.test(l)).map((l) => l.replace(/^--\s+/, "")).join(" ");
 ok(rb.includes("drop trigger") && rb.includes("drop column"), "Rollback-SQL fehlt in der Datei");
 await psql(rb); ok((await psql("select count(*) from inbox")).out.trim() == before, "Rollback verliert Zeilen");
 ok((await psql("select count(*) from information_schema.columns where table_name='inbox' and column_name='source'")).out.trim() == "0", "Rollback entfernt Spalte nicht");
@@ -38,15 +39,20 @@ const mig2 = await sh(`${PSQL} -f ${SQLD}/inbox-source.sql`); ok(mig2.ok, "Migra
 await reload();
 
 // 2) Eingänge nur über vertrauenswürdige Wege
-ok(sourceForSiri("Apple Pay: 5 Euro Laden") == "applepay" && sourceForSiri("Buchung: 5 Euro dot Laden") == "siri" && sourceForSiri("source: dot") == "siri", "sourceForSiri");
-let r = await siriWrite(svc, A, "Buchung: 12,34 Euro Testladen"); ok(!r.error, "siriWrite " + r.error?.message);
-r = await siriWrite(svc, A, "Apple Pay: 7,00 € Kiosk · Karte: Test"); ok(!r.error, "siriWrite pay");
-r = await siriWrite(svc, A, "Buchung: 9 Euro dot Testladen"); ok(!r.error, "siriWrite dot-Text");
+ok(sourceForScope("wallet") == "applepay" && sourceForScope("siri") == "siri" && sourceForScope(null) === null && sourceForScope(undefined) === null && sourceForScope("dot") === null && sourceForScope("admin") === null, "sourceForScope");
+let r = await siriWrite(svc, A, "Buchung: 12,34 Euro Testladen", "siri"); ok(!r.error, "siriWrite " + r.error?.message);
+r = await siriWrite(svc, A, "Apple Pay: 7,00 € Kiosk · Karte: Test", "wallet"); ok(!r.error, "siriWrite pay");
+r = await siriWrite(svc, A, "Buchung: 9 Euro dot Testladen", "siri"); ok(!r.error, "siriWrite dot-Text");
+r = await siriWrite(svc, A, "Apple Pay: 1 Euro Spoof", null); ok(!r.error, "siriWrite ohne scope");
+r = await siriWrite(svc, A, "Buchung: 2 Euro Spoof siri", "siri"); ok(!r.error, "siriWrite siri-scope mit Apple-Pay-artigem Text");
+r = await siriWrite(svc, A, "Apple Pay: 3 Euro SpoofText", "siri"); ok(!r.error, "siriWrite siri-scope, Apple-Pay-Text");
 r = await dotWrite(svc, A, "Buchung: 4,20 Euro dot Café"); ok(!r.error, "dotWrite " + r.error?.message);
 let rows = (await inboxRead(svc, A, true)).data || [];
 const by = (t: string) => rows.find((x: any) => x.txt.includes(t));
-ok(by("Testladen")?.source == "siri" && by("Kiosk")?.source == "applepay" && by("dot Testladen")?.source == "siri" && by("Café")?.source == "dot", "Herkunft je Weg: " + JSON.stringify(rows.map((x: any) => [x.txt.slice(0, 20), x.source])));
+ok(by("Testladen")?.source == "siri" && by("Kiosk · Karte")?.source == "applepay" && by("dot Testladen")?.source == "siri" && by("Café")?.source == "dot", "Herkunft je Weg: " + JSON.stringify(rows.map((x: any) => [x.txt.slice(0, 20), x.source])));
 ok(rows.filter((x: any) => /alt (eins|zwei)/.test(x.txt)).every((x: any) => x.source === null), "Altbestand hat Herkunft bekommen");
+ok(rows.filter((x: any) => /Spoof/.test(x.txt)).length == 3 && rows.find((x: any) => x.txt.includes("1 Euro Spoof")).source === null, "Apple-Pay-Text ohne scope bekam Herkunft");
+ok(rows.find((x: any) => x.txt.includes("SpoofText")).source === "siri", "siri-scope mit Apple-Pay-Text ist nicht siri");
 
 // 3) Negativfälle: Client kann Herkunft nicht setzen. Echte Konfiguration: RLS aktiv, keine Policies (fail-closed) -> Client-Zugriff ganz gesperrt.
 const POL = Deno.env.get("E2E_POLICIES") == "1";
@@ -79,27 +85,41 @@ const add2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Caf
 const foreign = (await psql(`select id from inbox where user_id='${B}' limit 1`)).out.trim();
 const add3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 1 Euro fremde id", from: Number(foreign) }, { txt: "Buchung: 2 Euro ohne from" }, { txt: "Buchung: 3 Euro Client-source", source: "dot" }] });
 ok(add3.items?.length == 3 && add3.items.every((x: any) => x.source === null), "Fremd-ID/Client-source ergibt Herkunft: " + JSON.stringify(add3.items));
+const orig2 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
+const c1 = await inboxAdd(svc, A, { items: [{ txt: "Neu aus siri eins", from: Number(orig2) }] }); ok(c1.items?.[0]?.source == "siri", "Wiedereinreihung (siri) verliert Herkunft");
+ok((await psql(`select status from inbox where id=${orig2}`)).out.trim() == "erledigt", "Ursprungszeile nicht verbraucht");
+const c2 = await inboxAdd(svc, A, { items: [{ txt: "Neu aus siri zwei (Kopie)", from: Number(orig2) }] }); ok(c2.items?.[0]?.source === null, "Herkunft einer verbrauchten Zeile wurde ein zweites Mal vererbt");
+const c3 = await inboxAdd(svc, A, { items: [{ txt: "Kopie a", from: Number(orig.id) }, { txt: "Kopie b", from: Number(orig.id) }] }); ok(c3.items?.length == 2 && c3.items.every((x: any) => x.source === null), "Erledigte Zeile vererbt Herkunft: " + JSON.stringify(c3.items));
 const dup = await inboxAdd(svc, A, { items: [{ txt: "gleich" }, { txt: "gleich" }] }); ok(dup.items?.length == 1, "Duplikat im selben Aufruf");
 
 // 5) Offline/Retry der Client-Seite: dieselbe Zeile liefert beim erneuten Lesen dieselbe Herkunft
-const again = (await inboxRead(svc, A, false)).data || []; ok(again.find((x: any) => x.id == orig.id)?.source == "dot", "erneutes Lesen ändert Herkunft");
+const again = (await inboxRead(svc, A, true)).data || []; ok(again.find((x: any) => x.id == orig.id)?.source == "dot", "erneutes Lesen ändert Herkunft");
 
 // 6) Vollständige push-Funktion (supabase/drafts/push-index.ts) über HTTP-Clients: Auth-Stub, Siri-Schlüssel, Apple-Pay-Zweig mit Datenbankschreiben
 Deno.env.set("SUPABASE_URL", API); Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", jwt({ role: "service_role" })); Deno.env.set("PUSH_NO_SERVE", "1");
 const { handler } = await import("../../supabase/drafts/push-index.ts");
 const call = async (body: unknown, token?: string) => { const r = await handler(new Request("http://x/push", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) })); return { st: r.status, j: await r.json().catch(() => ({})) }; };
-const shortcutKey = "k-synthetic-shortcut-key-0001", kh = (await import("node:crypto")).createHash("sha256").update(shortcutKey).digest("hex");
-await psql(`insert into siri_keys values ('${A}','${kh}')`);
+const sha = (k: string) => createHash("sha256").update(k).digest("hex");
+const shortcutKey = "k-synthetic-shortcut-key-0001", siriKey = "k-synthetic-siri-scope-key-0002", walletKey = "k-synthetic-wallet-scope-key-03";
+await psql(`insert into siri_keys(user_id,key_hash,scope) values ('${A}','${sha(shortcutKey)}',null),('${A}','${sha(siriKey)}','siri'),('${A}','${sha(walletKey)}','wallet')`);
 await psql(`insert into push_brief(user_id,data) values ('${A}', '{"opt":{"s":true,"p":true,"a":true},"acc":[{"n":"Flow","v":100,"d":10}],"mb":{"kiosk":"Flow"},"left":10}')`);
 const mid = (await psql("select coalesce(max(id),0) from inbox")).out.trim();
-let pr = await call({ op: "siri", k: shortcutKey, txt: "Buchung: 3 Euro dot Laden" }); ok(pr.st == 200, "push siri " + JSON.stringify(pr));
-pr = await call({ op: "siri", k: shortcutKey, txt: "Apple Pay: 7,00 € Kiosk · Karte: Test" }); ok(pr.st == 200, "push siri pay " + JSON.stringify(pr));
-const prow = (await psql(`select txt||'|'||coalesce(source,'NULL') from inbox where id>${mid} and (txt like '%dot Laden%' or txt like '%Kiosk · Karte%') order by id`)).out.trim().split("\n");
-ok(prow.length == 2 && prow[0].endsWith("|siri") && prow[1].endsWith("|applepay"), "push schreibt Herkunft: " + prow.join(" ; "));
+let pr = await call({ op: "siri", k: siriKey, txt: "Buchung: 3 Euro dot Laden" }); ok(pr.st == 200, "push siri " + JSON.stringify(pr));
+pr = await call({ op: "siri", k: walletKey, txt: "Apple Pay: 7,00 € Kiosk · Karte: Test" }); ok(pr.st == 200, "push wallet " + JSON.stringify(pr));
+pr = await call({ op: "siri", k: shortcutKey, txt: "Apple Pay: 5,00 € Altschluessel · Karte: Test" }); ok(pr.st == 200, "push Altschlüssel");
+pr = await call({ op: "siri", k: siriKey, txt: "Apple Pay: 6,00 € Spoofladen · Karte: Test" }); ok(pr.st == 200, "push siri-Schlüssel mit Apple-Pay-Text");
+pr = await call({ op: "siri", k: walletKey, txt: "Buchung: 8 Euro Wallet ohne Praefix" }); ok(pr.st == 200, "push wallet-Schlüssel mit normalem Text");
+const prow = (await psql(`select txt||'|'||coalesce(source,'NULL') from inbox where id>${mid} order by id`)).out.trim().split("\n");
+const has = (frag: string, s: string) => prow.some((x) => x.includes(frag) && x.endsWith("|" + s));
+ok(prow.length == 5 && has("dot Laden", "siri") && has("Kiosk", "applepay") && has("Altschluessel", "NULL") && has("Spoofladen", "siri") && has("Wallet ohne", "applepay"), "Herkunft nur aus Schlüssel-Scope: " + prow.join(" ; "));
 ok((await psql(`select (data->'acc'->0->>'v') from push_brief where user_id='${A}'`)).out.trim() == "93", "Apple-Pay-Zweig hat Brief nicht aktualisiert (Benachrichtigungspfad)");
 pr = await call({ op: "siri", k: "falscher-schluessel-0000000", txt: "x 1" }); ok(pr.st == 401, "falscher Siri-Schlüssel nicht abgelehnt");
 pr = await call({ op: "siri", k: "kurz", txt: "x 1" }); ok(pr.st == 401, "zu kurzer Siri-Schlüssel nicht abgelehnt");
-pr = await call({ op: "siri", k: shortcutKey, txt: "Buchung: 1 Euro", source: "dot" }); ok(pr.st == 200 && (await psql(`select source from inbox where txt='Buchung: 1 Euro'`)).out.trim() == "siri", "Body-source beeinflusst Herkunft");
+pr = await call({ op: "siri", k: siriKey, txt: "Buchung: 1 Euro", source: "dot", scope: "wallet" }); ok(pr.st == 200 && (await psql(`select source from inbox where txt='Buchung: 1 Euro'`)).out.trim() == "siri", "Body-source/-scope beeinflusst Herkunft");
+const tokA0 = jwt({ role: "authenticated", sub: A });
+pr = await call({ op: "siri_key", h: sha("k-neuer-wallet-schluessel-00004"), scope: "wallet" }, tokA0); ok(pr.st == 200, "siri_key wallet");
+ok((await psql(`select count(*) from siri_keys where user_id='${A}'`)).out.trim() == "3" && (await psql(`select count(*) from siri_keys where user_id='${A}' and scope is null`)).out.trim() == "1", "siri_key ersetzt Schlüssel anderer Scopes");
+pr = await call({ op: "siri", k: walletKey, txt: "Apple Pay: 1 Euro alt" }); ok(pr.st == 401, "alter wallet-Schlüssel nach Ersetzen noch gültig");
 const tokA = jwt({ role: "authenticated", sub: A }), tokB = jwt({ role: "authenticated", sub: B });
 pr = await call({ op: "inbox", all: true }); ok(pr.st == 401, "inbox ohne Anmeldung");
 pr = await call({ op: "inbox", all: true }, "kein.gueltiges.token"); ok(pr.st == 401, "inbox mit ungültigem Token");
@@ -109,7 +129,8 @@ const dotRow = (await call({ op: "inbox", all: true }, tokA)).j.items.find((x: a
 pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id, source: "siri" }] }, tokA); ok(pr.st == 200 && pr.j.items[0].source == "dot", "Wiedereinreihung über push verliert Herkunft");
 pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 0, "Retry über push legt Duplikat an");
 pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: 2 Euro fremd", from: dotRow.id, source: "dot" }] }, tokB); ok(pr.st == 200 && pr.j.items[0].source === null, "Konto B erbt Herkunft von Konto A");
-pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokB); ok((await psql(`select status from inbox where id=${dotRow.id}`)).out.trim() == "offen", "Konto B ändert Status fremder Zeile");
+const st0 = (await psql(`select status from inbox where id=${dotRow.id}`)).out.trim();
+pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokB); ok((await psql(`select status from inbox where id=${dotRow.id}`)).out.trim() == st0 && st0 != "gebucht", "Konto B ändert Status fremder Zeile");
 pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokA); ok((await psql(`select status||'|'||source from inbox where id=${dotRow.id}`)).out.trim() == "gebucht|dot", "Statuswechsel verändert Herkunft");
 
 console.log(`Inbox-Herkunft E2E: ${n} Prüfungen · ${fail ? fail + " Fehler" : "keine Fehler"}`);
