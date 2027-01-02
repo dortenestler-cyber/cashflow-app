@@ -1163,16 +1163,22 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
   /* v859: Umwandlung Smart-Zeile: Original nur nach ausdrücklicher Bestätigung je Zeile löschen, unklar -> manuelle Prüfung, Netzfehler -> nichts löschen */
   await REG('Siri-Umwandlung: Originalzeile nur nach Bestätigung gelöscht, unklare Umwandlung in manuelle Prüfung, Netzabbruch löscht nichts (v859)','2027-01-02T12:00',`(async()=>{const o=[],OP=pushCall,OR=readInbox;
-    try{const run=async(acks,fail)=>{const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);if(op==='inbox_add'){if(fail)throw new Error('offline');return{items:[],acks:acks}}return{items:[]}};
-      readInbox=async()=>({v:11,items:[{id:41,txt:'Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',created_at:new Date().toISOString()}]});
-      try{localStorage.setItem('cfPayV','11')}catch(e){}SY.url='https://x.test';SY.key='k';SY.refresh='r';SY.uid='u';siriBusy=false;S.siriPend=[];try{await siriPull(true)}catch(e){}
-      const del=sent.filter(x=>x[0]==='inbox_del').flatMap(x=>x[1].ids||[]);return{del,pend:S.siriPend.length}};
+    try{const run=async(acks,fail,items,keep)=>{const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);if(op==='inbox_add'){if(fail)throw new Error('offline');return{items:[],acks:acks}}return{items:[]}};
+      readInbox=async()=>({v:11,items:items||[{id:41,txt:'Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',created_at:new Date().toISOString()}]});
+      try{localStorage.setItem('cfPayV','11')}catch(e){}SY.url='https://x.test';SY.key='k';SY.refresh='r';SY.uid='u';siriBusy=false;if(!keep)S.siriPend=[];try{await siriPull(true)}catch(e){}
+      const del=sent.filter(x=>x[0]==='inbox_del').flatMap(x=>x[1].ids||[]),add=sent.filter(x=>x[0]==='inbox_add').flatMap(x=>x[1].items||[]);return{del,add,pend:S.siriPend.length}};
       let r=await run([{from:41,state:'converted'}]);if(!r.del.includes(41))o.push('bestätigte Umwandlung: Original nicht gelöscht');
       r=await run([{from:41,state:'error'}]);if(r.del.includes(41))o.push('Fehlerstatus: Original trotzdem gelöscht');
       r=await run([{from:41,state:'conflict'}]);if(r.del.includes(41))o.push('Konflikt: Original trotzdem gelöscht');
       r=await run([]);if(r.del.includes(41))o.push('ohne Bestätigung: Original gelöscht');
       r=await run([{from:41,state:'review'}]);if(r.pend!==1||!r.del.includes(41))o.push('unklar: nicht in manueller Prüfung ('+r.pend+')');
       r=await run(null,true);if(r.del.includes(41))o.push('Netzabbruch: Original gelöscht');
+      r=await run(undefined);if(!r.del.includes(41))o.push('älterer Server ohne acks: Original bleibt liegen');
+      /* zwei echte Käufe mit gleichem Händler/Betrag/Zeitstempel: je ID geführt, nur bestätigte gelöscht */
+      const T='Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',two=[{id:51,txt:T,created_at:'2027-01-01T10:00:00Z'},{id:52,txt:T,created_at:'2027-01-01T10:00:00Z'}];
+      r=await run([{from:52,state:'converted'}],false,two);if(r.del.includes(51)||!r.del.includes(52)||r.add.length!=2)o.push('zwei gleiche Käufe: '+JSON.stringify(r));
+      /* wiederholter Pull mit unklarer Zeile legt die manuelle Prüfung nur einmal an (feste ID), auch wenn das Löschen verloren ging */
+      S.siriPend=[];await run([{from:41,state:'review'}],false,null,true);const p1=S.siriPend.length;await run([{from:41,state:'review'}],false,null,true);if(S.siriPend.length!==p1||p1!==1)o.push('manuelle Prüfung doppelt: '+S.siriPend.length);
     }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
   /* v835: Buchungsquellen als strukturierte Chips (src), nie im Namen/Kommentar; Altbestand nur beim Anzeigen erkannt */
   await REG('Quellen-Hashtags: manuell ohne Quelle, Siri/Apple Pay als src, Textmarker nie Quelle, Bearbeiten erhält Quelle (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),b=BUDG[0];try{S.exp=[];

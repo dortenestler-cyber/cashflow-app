@@ -37,21 +37,30 @@ create unique index if not exists inbox_converted_from_uniq on public.inbox (con
 
 -- Beträge aus einem Text als normalisierte Zahlen (1.234,50 -> 1234.50).
 create or replace function public.inbox_amounts(t text) returns numeric[] language sql immutable as $$
-  select coalesce(array_agg(replace(replace(m[1],'.',''),',','.')::numeric), '{}')
-  from regexp_matches(coalesce(t,''), '(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{1,2}|\d+\.\d{1,2}|\d+)', 'g') as m
+  -- Betragskandidaten: Dezimalbeträge mit 2 Stellen; Datum (01.01.2027), Uhrzeit und Einzelpreise (ct/kWh, €/Min.) zählen nicht.
+  select coalesce(array_agg(distinct (case when m[1] like '%,%' then replace(replace(m[1],'.',''),',','.') else m[1] end)::numeric), '{}')
+  from regexp_matches(coalesce(t,''), '(?<![\d.,:])(\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{2})(?![\d])(?![.:]\d)(?!\s*(?:ct\b|cent\b|/|(?:€|eur)\s*/|kwh))', 'g') as m
 $$;
 
 -- Strikte Bindung: Der neue Text muss eine kanonische Buchungszeile sein ("Buchung: [Gutschrift ]Händler Betrag[ · Datum]"),
 -- ihr Betrag muss im Originaltext vorkommen und jedes Wort des Händlers muss im Originaltext stehen (oder ein fester Platzhalter sein).
 -- Alles andere ist "unklar": keine automatische Herkunft, keine neue Buchung.
 create or replace function public.inbox_bound(o_txt text, n_txt text) returns boolean language plpgsql immutable as $$
-declare m text[]; w text; amt numeric;
+declare m text[]; w text; amt numeric; cand numeric[]; inc boolean; beleg boolean; flat text;
 begin
   if n_txt is null or length(n_txt) > 200 then return false; end if;
   m := regexp_match(n_txt, '^Buchung: (Gutschrift )?(.*?) ?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})( · \d{1,2}\.\d{1,2}\.\d{2,4}(?:, ?\d{1,2}:\d{2}(?::\d{2})?)?)?$');
   if m is null then return false; end if;
   amt := replace(replace(m[3], '.', ''), ',', '.')::numeric;
-  if not (amt = any (public.inbox_amounts(o_txt))) then return false; end if;
+  cand := public.inbox_amounts(o_txt);
+  if not (amt = any (cand)) then return false; end if;
+  flat := regexp_replace(lower(coalesce(o_txt,'')), '\s+', ' ', 'g');
+  beleg := flat ~ '^\s*beleg';
+  -- mehrdeutig (mehrere Betragskandidaten) nur zulässig, wenn der Betrag direkt hinter einem Summenwort steht
+  if array_length(cand, 1) > 1 and not (flat ~ ('(summe|gesamt|total|zu zahlen|zahlbetrag|betrag)[^0-9]{0,25}' || replace(replace(to_char(amt, 'FM999999990.00'), '.', ','), ',', '[.,]'))) then return false; end if;
+  -- Richtung: Gutschrift nur bei eindeutigem Eingangswort (wie in der App), sonst nie
+  inc := (not beleg) and flat ~ 'gutschrift|geld erhalten|zahlung erhalten|hat dir .{0,40}gesendet|eingang|überweisung von|erstattung|rückzahlung';
+  if (m[1] is not null) <> inc then return false; end if;
   foreach w in array regexp_split_to_array(lower(trim(m[2])), '\s+') loop
     if w = '' or w in ('beleg', 'zahlung') then continue; end if;
     if position(w in lower(o_txt)) = 0 then return false; end if;

@@ -118,6 +118,35 @@ await psql(`alter table inbox drop constraint tmp_fail`);
 const fl2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Penny 3,33 · 05.01.2027", from: s5.id }] }); ok(fl2.acks[0].state == "converted" && (await cntA()) == n0 + 1, "Retry nach Fehler: " + JSON.stringify(fl2));
 // g) anderer Text nach erfolgter Umwandlung: conflict, keine neue Zeile
 const fl3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Penny 3,33 · 06.01.2027", from: s5.id }] }); ok(fl3.acks[0].state == "conflict" && fl3.items.length == 0 && (await cntA()) == n0 + 1, "Konflikt: " + JSON.stringify(fl3));
+// g2) echter Smart-Parser der App (smartTxt aus js/11-voice.js) gegen die Server-Bindung: eindeutige Fälle wandeln um, mehrdeutige gehen in die manuelle Prüfung
+const vsrc = Deno.readTextFileSync(new URL("../../js/11-voice.js", import.meta.url)), tsrc = Deno.readTextFileSync(new URL("../../js/06-tools.js", import.meta.url));
+const grab = (src: string, start: RegExp) => { const m = src.match(start); if (!m) throw new Error("nicht gefunden: " + start); return m[0]; };
+const fnSrc = grab(tsrc, /const pNum=.*\n/) + grab(vsrc, /const SMARTRX=.*\n/) + grab(vsrc, /const SUPRX=.*\n/) + vsrc.slice(vsrc.indexOf("function smartTxt"), vsrc.indexOf("const LMON="));
+const smartTxt = new Function(fnSrc + "; return smartTxt;")();
+const clOf = (raw: string) => { const l = smartTxt(raw); return l ? (/\d{1,2}\.\d{1,2}\.\d{2,4}/.test(l) ? l : l + " · 02.01.2027, 12:00:00") : null; };
+const SM: [string, string][] = [
+  ["Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027", "converted"],
+  ["Mitteilung: Zahlung an Rewe 12,50 € Tarif 0,42 €/kWh am 01.01.2027", "converted"],
+  ["Beleg: Rewe\n12.05.2026\nSumme 23,47 €\nMwSt 1,53", "converted"],
+  ["Mitteilung: Gutschrift von Lidl 20,00 € erhalten", "converted"],
+  ["Mitteilung: Zahlung an Aldi 5,00 € Guthaben 7,00 €", "review"],
+  ["Beleg: Lidl\n12.05.2026\nBrot 2,10\nMilch 1,09", "review"],
+];
+for (const [raw, want] of SM) {
+  const row = await mkSmart(raw); const cl = clOf(raw); n0 = await cntA();
+  const rr = await inboxAdd(svc, A, { items: [{ txt: cl!, from: row.id }] });
+  ok(rr.acks[0].state == want && (want == "converted" ? (await cntA()) == n0 + 1 && rr.items[0].source == "siri" : (await cntA()) == n0 && (await st(row.id)) == "offen"), "Smart-Parser-Fall " + JSON.stringify(raw.slice(0, 40)) + " -> " + JSON.stringify(rr.acks) + " " + cl);
+}
+// Richtung verfälscht: Gutschrift-Zeile als Ausgabe bzw. Ausgabe als Gutschrift -> review
+const dirA = await mkSmart("Mitteilung: Gutschrift von Norma 30,00 € erhalten"); n0 = await cntA();
+ok((await inboxAdd(svc, A, { items: [{ txt: "Buchung: Norma 30,00 · 02.01.2027", from: dirA.id }] })).acks[0].state == "review", "Gutschrift als Ausgabe akzeptiert");
+const dirB = await mkSmart("Mitteilung: Zahlung an Norma 30,00 € am 01.01.2027"); n0 = await cntA();
+ok((await inboxAdd(svc, A, { items: [{ txt: "Buchung: Gutschrift Norma 30,00 · 01.01.2027", from: dirB.id }] })).acks[0].state == "review" && (await cntA()) == n0, "Ausgabe als Gutschrift akzeptiert");
+// zwei echte Käufe mit gleichem Text: je ID genau eine Umwandlung
+const twinTxt = "Mitteilung: Zahlung an Penny 4,44 € am 01.01.2027"; await siriWrite(svc, A, twinTxt, "siri"); await siriWrite(svc, A, twinTxt, "siri"); n0 = await cntA();
+const twins = ((await inboxRead(svc, A, true)).data || []).filter((x: any) => x.txt == twinTxt);
+const tw = await inboxAdd(svc, A, { items: twins.map((x: any) => ({ txt: "Buchung: Penny 4,44 · 01.01.2027", from: x.id })) });
+ok(twins.length == 2 && tw.acks.length == 2 && tw.acks.every((a: any) => a.state == "converted") && new Set(tw.items.map((x: any) => x.id)).size == 2 && (await cntA()) == n0 + 2, "Zwei gleiche Käufe: " + JSON.stringify(tw.acks));
 // h) Dot-Zeile bleibt unberührt lesbar; ohne from: normales Einfügen ohne Herkunft, Client-source ohne Wirkung
 const orig = by("Café");
 const add3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 2 Euro ohne from" }, { txt: "Buchung: 3 Euro Client-source", source: "dot" }] });

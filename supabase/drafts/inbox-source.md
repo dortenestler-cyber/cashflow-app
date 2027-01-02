@@ -56,3 +56,12 @@ Jeder Schritt ist für sich kompatibel; zwischen den Schritten bleibt die App be
 - Ohne getrennte Schlüssel je Eingangsart gibt es keine nachweisbare Siri- oder Apple-Pay-Herkunft (bewusst kein Chip statt eines geratenen).
 - Das echte RLS-Regelwerk wurde anhand der von Dodo gemeldeten Metadaten nachgebildet (keine Policies, Grants für alle Rollen), nicht gegen die echte Datenbank geprüft. Echtes RLS-Staging, echtes Supabase-Auth und echter Push sind Freigabekriterien.
 - Test läuft bisher nicht in der CI (braucht Postgres, PostgREST, Deno).
+
+
+## Nachtrag v860: Bindung, Mehrzeilen-Rückweg, Übergang v9 → v11
+- **Bindung** (`inbox_bound`): nur eindeutige Fälle wandeln automatisch um. Betragskandidaten sind Dezimalbeträge ohne Datum, Uhrzeit und Einzelpreise (ct/kWh, €/Min.); bei mehreren Kandidaten muss der gewählte Betrag direkt hinter einem Summenwort stehen, sonst `review`. Die Richtung muss passen: `Gutschrift` nur bei Eingangswort im Original (wie in der App), sonst `review`. Jedes Händlerwort muss im Original stehen.
+- **Rückweg je unveränderlicher Inbox-ID**: die App führt Umwandlungen als `{txt, from}` je ID (zwei echte Käufe mit gleichem Text überschreiben sich nicht). Gelöscht wird nur nach `converted`/`retry`/`review`. Die manuelle Prüfung bekommt die feste ID `rv<Inbox-ID>`, wiederholte Abrufe oder verlorene Löschantworten legen sie nicht doppelt an.
+- **Übergang**: deployter push v9 liefert kein `acks`. Die App behandelt das als älteren Server (Zeile wurde bereits eingefügt, Original wird wie bisher gelöscht). Neuer Server mit alter App: die alte App sendet kein `from`, es wird normal ohne Herkunft eingefügt. Reihenfolge wie oben (App zuerst, dann SQL, dann push).
+- **Tests**: E2E nutzt den echten `smartTxt` der App gegen die Server-Bindung (eindeutige Fälle, mehrdeutige Belege, Tarif, Gutschrift/Richtung, zwei gleiche Käufe). Plausi prüft den Client-Rückweg (Ack je ID, Netzabbruch, älterer Server, doppelte Prüfung).
+- **Nicht staging-nah geprüft**: echte Supabase-Auth/Web-Push, echtes RLS-Staging, Schlüssel-UI je Eingangsart (noch nicht gebaut), iPhone. Bis dahin kein Live-Schritt.
+- **Rollback**: pro Schritt umkehrbar, Reihenfolge umgekehrt (push v9 zurück, SQL-Rollback-Zeilen in `inbox-source.sql`, App-Stand zurück). Vorhandene Buchungen und Zeilen bleiben erhalten (`source` und `converted_from` sind nullable Zusatzspalten).
