@@ -26,34 +26,41 @@ export function inboxRead(sb, uid, all) {
   return q;
 }
 
-// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Nur `from` (ID einer eigenen, noch OFFENEN Zeile) wird
-// serverseitig nachgeschlagen; die Herkunft wird dann genau einmal weitergegeben und die Ursprungszeile im selben Schritt als erledigt
-// markiert (Umwandlung „Smart-Zeile -> Buchungszeile“). Dieselbe Herkunft lässt sich so nicht auf beliebig viele neue Texte kopieren.
+// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Mit `from` (ID einer eigenen, offenen Zeile) ruft der Server die
+// atomare Datenbankfunktion inbox_convert auf (eine Transaktion: neue Zeile mit der Herkunft der Ursprungszeile, Ursprungszeile erledigt;
+// eindeutige Referenz, an den Betrag des Originals gebunden, idempotent). Bei jedem Fehlschlag oder ohne Treffer wird normal OHNE Herkunft eingefügt
+// und die Ursprungszeile bleibt unberührt.
 export async function inboxAdd(sb, uid, body) {
   const items = (body.items || []).slice(0, 100)
     .map((x) => ({ txt: String((x && x.txt) || "").trim().slice(0, 4000), from: Number(x && x.from) || null }))
     .filter((x) => x.txt);
   if (!items.length) return { items: [] };
-  const L = items.map((x) => x.txt);
-  const { data: ex } = await sb.from("inbox").select("txt").eq("user_id", uid).in("txt", L);
-  const have = new Set((ex || []).map((r) => r.txt));
-  const seen = new Set(), add = [];
-  for (const x of items) if (!have.has(x.txt) && !seen.has(x.txt)) { seen.add(x.txt); add.push(x); }
-  if (!add.length) return { items: [] };
-  const ids = [...new Set(add.map((x) => x.from).filter(Boolean))];
-  const src = {};
-  if (ids.length) {
-    const { data: o } = await sb.from("inbox").select("id,source").eq("user_id", uid).eq("status", "offen").in("id", ids);
-    (o || []).forEach((r) => { src[r.id] = r.source; });
+  const out = [], rest = [], seenFrom = new Set();
+  for (const x of items) {
+    if (x.from && !seenFrom.has(x.from)) {
+      seenFrom.add(x.from);
+      const { data, error } = await sb.rpc("inbox_convert", { p_user: uid, p_from: x.from, p_txt: x.txt });
+      if (error) return { error: error.message }; // nichts halb erledigt: der Aufrufer wiederholt, die Ursprungszeile bleibt offen
+      if (data && data.length) { out.push(...data.map((r) => ({ id: r.id, txt: r.txt, created_at: r.created_at, status: r.status, source: r.source }))); continue; }
+    }
+    rest.push(x);
   }
-  const used = new Set();
-  const rowsIn = add.map((x) => {
-    const ok = x.from && x.from in src && !used.has(x.from);
-    if (ok) used.add(x.from);
-    return { user_id: uid, txt: x.txt, source: ok ? src[x.from] || null : null };
-  });
-  const { data: rows, error } = await sb.from("inbox").insert(rowsIn).select("id,txt,created_at,status,source");
-  if (error) return { error: error.message };
-  if (used.size) await sb.from("inbox").update({ status: "erledigt", done_at: new Date().toISOString() }).eq("user_id", uid).eq("status", "offen").in("id", [...used]);
-  return { items: rows || [] };
+  if (rest.length) {
+    const L = rest.map((x) => x.txt);
+    const { data: ex } = await sb.from("inbox").select("txt").eq("user_id", uid).in("txt", L);
+    const have = new Set((ex || []).map((r) => r.txt));
+    const seen = new Set(), add = [];
+    for (const x of rest) if (!have.has(x.txt) && !seen.has(x.txt)) { seen.add(x.txt); add.push({ user_id: uid, txt: x.txt, source: null }); }
+    if (add.length) {
+      const { data: rows, error } = await sb.from("inbox").insert(add).select("id,txt,created_at,status,source");
+      if (error) return { error: error.message };
+      out.push(...(rows || []));
+    }
+  }
+  return { items: out };
+}
+
+// op "siri_key" (angemeldet): atomare Rotation je Konto und Eingangsart; andere Eingangsarten und Altschlüssel bleiben gültig.
+export async function siriKeySet(sb, uid, hash, scope) {
+  return sb.rpc("siri_key_set", { p_user: uid, p_hash: hash, p_scope: ["siri", "wallet"].includes(scope) ? scope : null });
 }

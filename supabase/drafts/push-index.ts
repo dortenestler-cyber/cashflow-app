@@ -2,7 +2,7 @@
 // Änderungen gegenüber der Basis sind mit "// source:" markiert: Import, op "siri" (Schreiben), op "inbox" (Lesen), op "inbox_add".
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { siriWrite, inboxRead, inboxAdd } from "./inbox-source-handlers.js"; // source:
+import { siriWrite, inboxRead, inboxAdd, siriKeySet } from "./inbox-source-handlers.js"; // source:
 const sb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron" };
 const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, "Content-Type": "application/json" } });
@@ -217,7 +217,7 @@ export async function handler(req: Request): Promise<Response> {
     }
     if (body.op === "brief") { const { error } = await sb.from("push_brief").upsert({ user_id: uid, data: body.data, updated_at: new Date().toISOString() }); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); }
     if (body.op === "brieftest") { const { data: r } = await sb.from("push_brief").select("*").eq("user_id", uid).single(); const d = (r && r.data) || body.data || {}; const m = await compose(d, body.kind === "e" ? "e" : "m"); const n = await sendTo(uid, m); if (body.real && n) await sb.from("push_brief").update(body.kind === "e" ? { sent_e: berlin().ymd } : { sent_m: berlin().ymd }).eq("user_id", uid); return J({ ok: true, sent: n, msg: m }); }
-    if (body.op === "siri_key") { const kh = String(body.h || ""); if (!/^[0-9a-f]{64}$/.test(kh)) return J({ error: "bad key" }, 400); { const sc = ["siri", "wallet"].includes(body.scope) ? body.scope : null; const dq = sb.from("siri_keys").delete().eq("user_id", uid); await (sc ? dq.eq("scope", sc) : dq.is("scope", null)); } /* source: je Konto ein Schlüssel pro Scope */ const { error } = await sb.from("siri_keys").insert({ user_id: uid, key_hash: kh, scope: ["siri", "wallet"].includes(body.scope) ? body.scope : null }); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); }
+    if (body.op === "siri_key") { const kh = String(body.h || ""); if (!/^[0-9a-f]{64}$/.test(kh)) return J({ error: "bad key" }, 400); const { error } = await siriKeySet(sb, uid, kh, body.scope); if (error) return J({ error: error.message }, 500); return J({ ok: true, v: 11 }); } // source: atomar, je scope
     if (body.op === "inbox") { const { data: rows, error } = await inboxRead(sb, uid, !!body.all); if (error) return J({ error: error.message }, 500); return J({ items: rows || [], v: 11 }); } // source: liefert `source` mit
     if (body.op === "inbox_set") { const ids = (body.ids || []).map(Number).filter(Boolean), st = ["gebucht", "verworfen", "erledigt", "offen"].includes(body.st) ? body.st : "erledigt"; if (ids.length) await sb.from("inbox").update({ status: st, done_at: st === "offen" ? null : new Date().toISOString() }).eq("user_id", uid).in("id", ids); return J({ ok: true, v: 11 }); }
     if (body.op === "inbox_add") { const r = await inboxAdd(sb, uid, body); if (r.error) return J({ error: r.error }, 500); return J({ items: r.items, v: 11 }); } // source: Client-`source` wird ignoriert, `from` wird serverseitig nachgeschlagen

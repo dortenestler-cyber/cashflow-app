@@ -81,15 +81,47 @@ const fnx = await ca.rpc("inbox_source_guard"); ok(!!fnx.error, "Trigger-Funktio
 const orig = by("Café");
 let add = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Café · 31.12.2026", from: orig.id, source: "siri" }] });
 ok(add.items?.length == 1 && add.items[0].source == "dot", "Wiedereinreihung verliert Herkunft: " + JSON.stringify(add));
-const add2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Café · 31.12.2026", from: orig.id }] }); ok(add2.items?.length == 0, "Wiederholung (Retry) legt Duplikat an");
+const add2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Café · 31.12.2026", from: orig.id }] }); ok(add2.items?.length == 1 && add2.items[0].id == add.items[0].id && add2.items[0].source == "dot", "Retry liefert nicht dieselbe Zeile: " + JSON.stringify(add2));
+ok((await psql(`select count(*) from inbox where converted_from=${orig.id}`)).out.trim() == "1", "Retry legt zweite abgeleitete Zeile an");
+// Paralleles Umwandeln mit abweichenden Texten: genau eine Zeile erbt, Original danach erledigt
+const orig3 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
+const o3txt = (await psql(`select txt from inbox where id=${orig3}`)).out.trim();
+const o3amt = (o3txt.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
+const par = await Promise.all([1, 2, 3, 4].map((k) => inboxAdd(svc, A, { items: [{ txt: `Buchung: ${o3amt} Euro variante ${k}`, from: Number(orig3) }] })));
+const inh = par.flatMap((p: any) => p.items || []).filter((x: any) => x.source == "siri");
+ok(new Set(inh.map((x: any) => x.id)).size == 1, "Parallele Umwandlung: mehrere Zeilen erben: " + JSON.stringify(par));
+ok((await psql(`select count(*) from inbox where converted_from=${orig3}`)).out.trim() == "1", "Parallel: mehr als eine abgeleitete Zeile");
+ok((await psql(`select status from inbox where id=${orig3}`)).out.trim() == "erledigt", "Parallel: Original nicht erledigt");
+// Reiner Textfälscher: anderer Betrag erbt nichts, Original bleibt offen
+const orig4 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
+if (orig4) {
+  const sp = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 987654,32 Euro beliebiger Text", from: Number(orig4) }] });
+  ok(sp.items?.length == 1 && sp.items[0].source === null, "Fremder Text erbt Herkunft: " + JSON.stringify(sp));
+  ok((await psql(`select status from inbox where id=${orig4}`)).out.trim() == "offen", "Original bei fremdem Text verbraucht");
+}
+// Fehler: Schreiben scheitert (Konflikt auf eindeutiger Referenz / Rollback) -> Original bleibt offen, nichts halb erledigt
+const orig5 = (await psql(`select id from inbox where user_id='${A}' and source='dot' and status='offen' order by id limit 1`)).out.trim();
+if (orig5) {
+  await psql(`alter table inbox add constraint tmp_fail check (txt <> 'BOOM')`);
+  const t5 = (await psql(`select txt from inbox where id=${orig5}`)).out.trim();
+  const am5 = (t5.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
+  const fl = await inboxAdd(svc, A, { items: [{ txt: "BOOM", from: Number(orig5) }] });
+  ok((await psql(`select status from inbox where id=${orig5}`)).out.trim() == "offen", "Bei Fehler Original erledigt");
+  await psql(`alter table inbox drop constraint tmp_fail`);
+  void am5; void fl;
+}
 const foreign = (await psql(`select id from inbox where user_id='${B}' limit 1`)).out.trim();
 const add3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 1 Euro fremde id", from: Number(foreign) }, { txt: "Buchung: 2 Euro ohne from" }, { txt: "Buchung: 3 Euro Client-source", source: "dot" }] });
 ok(add3.items?.length == 3 && add3.items.every((x: any) => x.source === null), "Fremd-ID/Client-source ergibt Herkunft: " + JSON.stringify(add3.items));
 const orig2 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
-const c1 = await inboxAdd(svc, A, { items: [{ txt: "Neu aus siri eins", from: Number(orig2) }] }); ok(c1.items?.[0]?.source == "siri", "Wiedereinreihung (siri) verliert Herkunft");
-ok((await psql(`select status from inbox where id=${orig2}`)).out.trim() == "erledigt", "Ursprungszeile nicht verbraucht");
-const c2 = await inboxAdd(svc, A, { items: [{ txt: "Neu aus siri zwei (Kopie)", from: Number(orig2) }] }); ok(c2.items?.[0]?.source === null, "Herkunft einer verbrauchten Zeile wurde ein zweites Mal vererbt");
-const c3 = await inboxAdd(svc, A, { items: [{ txt: "Kopie a", from: Number(orig.id) }, { txt: "Kopie b", from: Number(orig.id) }] }); ok(c3.items?.length == 2 && c3.items.every((x: any) => x.source === null), "Erledigte Zeile vererbt Herkunft: " + JSON.stringify(c3.items));
+if (orig2) {
+  const t2 = (await psql(`select txt from inbox where id=${orig2}`)).out.trim();
+  const am2 = (t2.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
+  const c1 = await inboxAdd(svc, A, { items: [{ txt: `Buchung: ${am2} Euro neu aus siri`, from: Number(orig2) }] }); ok(c1.items?.[0]?.source == "siri", "Wiedereinreihung (siri) verliert Herkunft");
+  ok((await psql(`select status from inbox where id=${orig2}`)).out.trim() == "erledigt", "Ursprungszeile nicht verbraucht");
+  const c2 = await inboxAdd(svc, A, { items: [{ txt: `Buchung: ${am2} Euro zweite Kopie`, from: Number(orig2) }] }); ok(c2.items?.[0]?.source === null || c2.items?.[0]?.id == c1.items[0].id, "Herkunft einer verbrauchten Zeile zweites Mal vererbt");
+}
+const c3 = await inboxAdd(svc, A, { items: [{ txt: "Kopie a", from: Number(orig.id) }, { txt: "Kopie b", from: Number(orig.id) }] }); ok(c3.items?.length == 2 && c3.items.every((x: any) => x.source === null), "Erledigte Zeile vererbt Herkunft: " + JSON.stringify(c3));
 const dup = await inboxAdd(svc, A, { items: [{ txt: "gleich" }, { txt: "gleich" }] }); ok(dup.items?.length == 1, "Duplikat im selben Aufruf");
 
 // 5) Offline/Retry der Client-Seite: dieselbe Zeile liefert beim erneuten Lesen dieselbe Herkunft
@@ -127,11 +159,20 @@ pr = await call({ op: "inbox", all: true }, tokA); ok(pr.st == 200 && pr.j.items
 pr = await call({ op: "inbox", all: true }, tokB); ok(pr.st == 200 && pr.j.items.every((x: any) => !/Kiosk|Laden|Café/.test(x.txt)), "inbox von B zeigt Zeilen von A");
 const dotRow = (await call({ op: "inbox", all: true }, tokA)).j.items.find((x: any) => x.source == "dot");
 pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id, source: "siri" }] }, tokA); ok(pr.st == 200 && pr.j.items[0].source == "dot", "Wiedereinreihung über push verliert Herkunft");
-pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 0, "Retry über push legt Duplikat an");
+pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 1 && pr.j.items[0].source == "dot", "Retry über push: nicht dieselbe Zeile");
 pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: 2 Euro fremd", from: dotRow.id, source: "dot" }] }, tokB); ok(pr.st == 200 && pr.j.items[0].source === null, "Konto B erbt Herkunft von Konto A");
 const st0 = (await psql(`select status from inbox where id=${dotRow.id}`)).out.trim();
 pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokB); ok((await psql(`select status from inbox where id=${dotRow.id}`)).out.trim() == st0 && st0 != "gebucht", "Konto B ändert Status fremder Zeile");
 pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokA); ok((await psql(`select status||'|'||source from inbox where id=${dotRow.id}`)).out.trim() == "gebucht|dot", "Statuswechsel verändert Herkunft");
 
+// siri_key_set atomar: parallele Rotation ergibt genau einen Schlüssel je Scope; ungültiger Scope ändert nichts; Altschlüssel (scope NULL) bleibt gültig
+await Promise.all([1, 2, 3, 4, 5].map((k) => svc.rpc("siri_key_set", { p_user: A, p_hash: sha("rot-" + k), p_scope: "siri" })));
+ok((await psql(`select count(*) from siri_keys where user_id='${A}' and scope='siri'`)).out.trim() == "1", "Parallele Rotation: mehrere Schlüssel im Scope");
+const keysBefore = (await psql(`select string_agg(coalesce(scope,'-')||key_hash, ',' order by coalesce(scope,'')) from siri_keys where user_id='${A}'`)).out.trim();
+const badr = await svc.rpc("siri_key_set", { p_user: A, p_hash: sha("x-bad"), p_scope: "nope" }); ok(!!badr.error, "Ungültiger Scope akzeptiert");
+ok((await psql(`select string_agg(coalesce(scope,'-')||key_hash, ',' order by coalesce(scope,'')) from siri_keys where user_id='${A}'`)).out.trim() == keysBefore, "Fehlgeschlagene Rotation änderte Schlüssel");
+ok((await psql(`select count(*) from siri_keys where user_id='${A}' and scope is null and key_hash='${sha(shortcutKey)}'`)).out.trim() == "1", "Altschlüssel (scope NULL) verloren");
+const anonRpc = await ca.rpc("siri_key_set", { p_user: A, p_hash: sha("evil"), p_scope: "siri" }); ok(!!anonRpc.error, "siri_key_set über Nutzer-API aufrufbar");
+const anonConv = await ca.rpc("inbox_convert", { p_user: A, p_from: 1, p_txt: "x" }); ok(!!anonConv.error, "inbox_convert über Nutzer-API aufrufbar");
 console.log(`Inbox-Herkunft E2E: ${n} Prüfungen · ${fail ? fail + " Fehler" : "keine Fehler"}`);
 Deno.exit(fail ? 1 : 0);

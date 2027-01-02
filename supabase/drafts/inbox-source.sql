@@ -29,7 +29,54 @@ drop trigger if exists inbox_source_guard on public.inbox;
 create trigger inbox_source_guard before insert or update on public.inbox
   for each row execute function public.inbox_source_guard();
 
+-- Atomare, serverseitig kontrollierte Umwandlung einer eigenen offenen Zeile (Smart-Zeile -> Buchungszeile).
+-- Die Herkunft wird genau einmal weitergegeben (eindeutige Referenz converted_from), die Ursprungszeile im selben Schritt verbraucht.
+-- Alles in einer Transaktion: Fehler oder Abbruch lässt die Ursprungszeile offen. Idempotent: ein Retry liefert die bereits erzeugte Zeile.
+alter table public.inbox add column if not exists converted_from bigint references public.inbox(id) on delete set null;
+create unique index if not exists inbox_converted_from_uniq on public.inbox (converted_from) where converted_from is not null;
+
+-- Beträge aus einem Text als normalisierte Zahlen (1.234,50 -> 1234.50).
+create or replace function public.inbox_amounts(t text) returns numeric[] language sql immutable as $$
+  select coalesce(array_agg(replace(replace(m[1],'.',''),',','.')::numeric), '{}')
+  from regexp_matches(coalesce(t,''), '(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{1,2}|\d+\.\d{1,2}|\d+)', 'g') as m
+$$;
+
+create or replace function public.inbox_convert(p_user uuid, p_from bigint, p_txt text) returns setof public.inbox
+language plpgsql as $$
+declare o public.inbox; n public.inbox; first_amt numeric;
+begin
+  select * into n from public.inbox where user_id = p_user and converted_from = p_from;
+  if found then                                                      -- Retry nach verlorener Antwort: nur bei identischem Text dieselbe Zeile
+    if n.txt = left(p_txt, 4000) then return next n; end if;
+    return;
+  end if;
+  select * into o from public.inbox where id = p_from and user_id = p_user and status = 'offen' for update;
+  if not found then return; end if;                                  -- nichts umzuwandeln: Aufrufer fügt ohne Herkunft ein
+  select (public.inbox_amounts(p_txt))[1] into first_amt;
+  if first_amt is null or not (first_amt = any (public.inbox_amounts(o.txt))) then return; end if;  -- an den Originalinhalt gebunden
+  insert into public.inbox (user_id, txt, source, converted_from) values (p_user, left(p_txt, 4000), o.source, o.id) returning * into n;
+  update public.inbox set status = 'erledigt', done_at = now() where id = o.id;
+  return next n;
+end $$;
+revoke all on function public.inbox_convert(uuid, bigint, text) from public, anon, authenticated;
+grant execute on function public.inbox_convert(uuid, bigint, text) to service_role;
+
+-- Atomare Rotation eines Kurzbefehl-Schlüssels je Konto und Eingangsart. Andere Eingangsarten und Altschlüssel (scope NULL) bleiben gültig.
+create or replace function public.siri_key_set(p_user uuid, p_hash text, p_scope text) returns void language plpgsql as $$
+begin
+  if p_scope is not null and p_scope not in ('siri','wallet') then raise exception 'bad scope'; end if;
+  insert into public.siri_keys (user_id, key_hash, scope) values (p_user, p_hash, p_scope)
+  on conflict (user_id, (coalesce(scope, ''))) do update set key_hash = excluded.key_hash;
+end $$;
+revoke all on function public.siri_key_set(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.siri_key_set(uuid, text, text) to service_role;
+
 -- Rollback (Reihenfolge egal, Daten außer den Herkunftsmarken gehen nicht verloren):
+--   drop function if exists public.inbox_convert(uuid, bigint, text);
+--   drop function if exists public.siri_key_set(uuid, text, text);
+--   drop function if exists public.inbox_amounts(text);
+--   drop index if exists public.inbox_converted_from_uniq;
+--   alter table public.inbox drop column if exists converted_from;
 --   drop trigger if exists inbox_source_guard on public.inbox;
 --   drop function if exists public.inbox_source_guard();
 --   alter table public.inbox drop column if exists source;
