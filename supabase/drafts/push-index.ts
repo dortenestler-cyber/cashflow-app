@@ -157,6 +157,8 @@ export async function handler(req: Request): Promise<Response> {
       const { data: kr } = await sb.from("siri_keys").select("user_id,scope").eq("key_hash", kh).maybeSingle(); // source: scope des Schlüssels
       if (!kr) return SAY("Dieser Schlüssel ist nicht mehr gültig. Bitte in CashFlow unter Siri und Kurzbefehle neu erzeugen.", 401);
       const su = kr.user_id;
+      /* source: Wallet-Schlüssel dürfen nur Apple-Pay-Zahlungen ablegen: keine Lese-Modi (stand, leisten, woche, ics), keine anderen Eingaben */
+      if (kr.scope === "wallet" && (body.m || !/^\s*apple ?pay\b/i.test(String(body.txt || "")))) return SAY("Dieser Schlüssel gilt nur für Apple-Pay-Zahlungen.", 403);
       if (body.m === "leisten" || body.m === "woche" || body.m === "ics") {
         const { data: r } = await sb.from("push_brief").select("data").eq("user_id", su).maybeSingle(); const d = (r && r.data) || null;
         if (!d) return SAY("Noch keine Daten. Öffne CashFlow einmal mit eingeschalteten Mitteilungen.");

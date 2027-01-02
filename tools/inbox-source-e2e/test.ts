@@ -170,10 +170,10 @@ let pr = await call({ op: "siri", k: siriKey, txt: "Buchung: 3 Euro dot Laden" }
 pr = await call({ op: "siri", k: walletKey, txt: "Apple Pay: 7,00 € Kiosk · Karte: Test" }); ok(pr.st == 200, "push wallet " + JSON.stringify(pr));
 pr = await call({ op: "siri", k: shortcutKey, txt: "Apple Pay: 5,00 € Altschluessel · Karte: Test" }); ok(pr.st == 200, "push Altschlüssel");
 pr = await call({ op: "siri", k: siriKey, txt: "Apple Pay: 6,00 € Spoofladen · Karte: Test" }); ok(pr.st == 200, "push siri-Schlüssel mit Apple-Pay-Text");
-pr = await call({ op: "siri", k: walletKey, txt: "Buchung: 8 Euro Wallet ohne Praefix" }); ok(pr.st == 200, "push wallet-Schlüssel mit normalem Text");
+pr = await call({ op: "siri", k: walletKey, txt: "Buchung: 8 Euro Wallet ohne Praefix" }); ok(pr.st == 403, "push wallet-Schlüssel mit normalem Text wird nicht abgelehnt");
 const prow = (await psql(`select txt||'|'||coalesce(source,'NULL') from inbox where id>${mid} order by id`)).out.trim().split("\n");
 const has = (frag: string, s: string) => prow.some((x) => x.includes(frag) && x.endsWith("|" + s));
-ok(prow.length == 5 && has("dot Laden", "siri") && has("Kiosk", "applepay") && has("Altschluessel", "NULL") && has("Spoofladen", "siri") && has("Wallet ohne", "applepay"), "Herkunft nur aus Schlüssel-Scope: " + prow.join(" ; "));
+ok(prow.length == 4 && has("dot Laden", "siri") && has("Kiosk", "applepay") && has("Altschluessel", "NULL") && has("Spoofladen", "siri"), "Herkunft nur aus Schlüssel-Scope: " + prow.join(" ; "));
 ok((await psql(`select (data->'acc'->0->>'v') from push_brief where user_id='${A}'`)).out.trim() == "93", "Apple-Pay-Zweig hat Brief nicht aktualisiert (Benachrichtigungspfad)");
 pr = await call({ op: "siri", k: "falscher-schluessel-0000000", txt: "x 1" }); ok(pr.st == 401, "falscher Siri-Schlüssel nicht abgelehnt");
 pr = await call({ op: "siri", k: "kurz", txt: "x 1" }); ok(pr.st == 401, "zu kurzer Siri-Schlüssel nicht abgelehnt");
@@ -219,6 +219,15 @@ pr = await call({ op: "siri_keys" }, tokA); ok(pr.j.keys.length == 3, "siri_keys
 const kSiri2 = "k-synthetic-app-siri-key-000000002";
 pr = await call({ op: "siri_key", h: sha(kSiri2), scope: "siri" }, tokA);
 ok((await call({ op: "siri", k: kSiri, txt: "Buchung: 1 Euro x" })).st == 401 && (await call({ op: "siri", k: kSiri2, txt: "Buchung: 1 Euro siri-neu" })).st == 200 && (await call({ op: "siri", k: kWal, txt: "Apple Pay: 1 Euro wal-ok" })).st == 200 && (await call({ op: "siri", k: kOld, txt: "Buchung: 1 Euro alt-ok2" })).st == 200, "Rotation siri berührt andere Schlüssel");
+// Wallet-Schlüssel nur für Apple-Pay-Eingang: keine Lese-Modi, keine anderen Eingaben; Siri- und Bestandsschlüssel bleiben unverändert nutzbar
+const kWal2 = kWal;
+for (const m of ["stand", "leisten", "woche", "ics", "beliebig"]) { const rr = await call({ op: "siri", k: kWal2, m, txt: "Apple Pay: 1 Euro x" }); ok(rr.st == 403, "Wallet-Schlüssel darf Modus " + m + ": " + rr.st); }
+ok((await call({ op: "siri", k: kWal2, txt: "Buchung: 1 Euro Fremdeingabe" })).st == 403, "Wallet-Schlüssel schreibt beliebigen Text");
+ok((await call({ op: "siri", k: kWal2, txt: "Einkaufsliste Milch" })).st == 403, "Wallet-Schlüssel schreibt Einkaufsliste");
+ok((await call({ op: "siri", k: kWal2, txt: "Apple Pay: 2 Euro Kiosk · Karte: Test" })).st == 200 && (await psql(`select source from inbox where txt='Apple Pay: 2 Euro Kiosk · Karte: Test' order by id desc limit 1`)).out.trim() == "applepay", "Wallet-Schlüssel mit Apple-Pay-Text geht nicht");
+ok((await call({ op: "siri", k: kSiri2, m: "stand" })).st == 200 && (await call({ op: "siri", k: kOld, m: "stand" })).st == 200, "Siri-/Bestandsschlüssel Lesemodus beeinträchtigt");
+ok((await call({ op: "siri", k: kWal2, op2: "x", txt: "Apple Pay: 3 Euro Post" })).st == 200, "Wallet-POST mit Schlüssel im Body");
+ok((await call({ op: "inbox", k: kWal2, all: true })).st == 401, "Wallet-Schlüssel ersetzt Anmeldung");
 // Widerruf je Eingangsart
 pr = await call({ op: "siri_key_revoke", scope: "bogus" }, tokA); ok(pr.st == 400, "Widerruf mit ungültigem Scope");
 pr = await call({ op: "siri_key_revoke", scope: "wallet" }, tokB); ok(pr.st == 200 && (await call({ op: "siri", k: kWal, txt: "Apple Pay: 1 Euro wal-b" })).st == 200, "Konto B widerruft Schlüssel von Konto A");
