@@ -2,10 +2,11 @@
   "name": "cashflow-test-tools",
   "private": true,
   "scripts": {
-    "test": "node plausi.js && node bestand-test.cjs && node bestand-journal-proto.cjs && node dot-shop-browser-test.cjs && node dot-shop-db-test.mjs && node dot-shop-handler-test.mjs && node dot-shop-queue-test.mjs && node dot-shop-view-test.cjs && node dot-shop-flow-test.mjs && node dot-shop-list-test.mjs && node wallet-test.cjs"
+    "test": "node plausi.js && node bestand-test.cjs && node bestand-journal-proto.cjs && node dot-shop-browser-test.cjs && node dot-shop-db-test.mjs && node dot-shop-handler-test.mjs && node dot-shop-queue-test.mjs && node dot-shop-view-test.cjs && node dot-shop-flow-test.mjs && node dot-shop-list-test.mjs && node wallet-test.cjs && node bank-test.cjs && node bank-server/test.mjs && node bank-server/sandbox/test.mjs && node bank-server/sandbox/pilot-test.mjs && node bank-server/continuity-test.mjs && node audit-cache.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
+    "jose": "6.3.1",
     "playwright": "1.62.1"
   }
 }
