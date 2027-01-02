@@ -285,7 +285,7 @@ function bindCfg(){document.querySelectorAll('[data-fk]').forEach(i=>i.onchange=
 
 
 function useAll(){const L=['Heute','Buchungen','Vermögen','Rückblick › Analyse','Rückblick › Monat','Rückblick › Verlauf','Planen › Ziele','Planen › Zukunft › Was wäre, wenn','Planen › Monat','Penny geöffnet','Buchungsmaske geöffnet'];
-  try{moreTools().forEach(t=>{if(!t[0].startsWith('g:'))L.push('Werkzeug › '+useLab(t[0]))});['shop'].forEach(k=>L.push('Werkzeug › '+useLab(k)));['report','yearrev'].forEach(k=>L.push('Einstellungen › '+useLab(k)));Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{if(!t[0].startsWith('@')&&!t[0].startsWith('g:')&&!useTool(t[0])&&t[0]!='usage')L.push('Einstellungen › '+useLab(t[0]))}))}catch(e){}return [...new Set(L)]}
+  try{moreTools().forEach(t=>{if(!t[0].startsWith('g:'))L.push('Werkzeug › '+useLab(t[0]))});['shop'].forEach(k=>L.push('Werkzeug › '+useLab(k)));['report','yearrev'].forEach(k=>L.push('Einstellungen › '+useLab(k)));Object.values(moreItems()).forEach(g=>g[3].forEach(t=>{if(!t[0].startsWith('@')&&!t[0].startsWith('g:')&&!useTool(t[0])&&t[0]!='usage')L.push('Einstellungen › '+useLab(t[0]))}))}catch(e){}return [...new Set(L.map(useNorm).filter(Boolean))]}
 function useSrc(since){const c={'Manuell':0,'Siri':0,'Apple Pay':0,'Einkaufszettel':0,'Fixkosten (automatisch)':0};
   (S.exp||[]).forEach(e=>{if(e.t<since||isPlan(e))return;const g=e.tg||[];const k=g.includes('applepay')?'Apple Pay':g.includes('einkaufszettel')?'Einkaufszettel':g.includes('siri')?'Siri':e.rid?'Fixkosten (automatisch)':'Manuell';c[k]++});return c}
 function useText(){const A=useAllDev(),R=Object.entries(A.sum).sort((a,b)=>b[1].n-a[1].n),nie=useAll().filter(k=>!A.sum[k]),d=t=>new Date(t).toLocaleDateString('de-DE'),l=cwLast();
