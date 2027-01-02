@@ -20,6 +20,11 @@ Die vollständige Funktion steht in `supabase/drafts/push-index.ts` (deployter S
 - `op "inbox"`: liefert zusätzlich `source`.
 - `op "inbox_add"` (Client): ein vom Client gesendetes `source` wird ignoriert. Mit `from` (ID einer eigenen Zeile) schlägt der Server die Herkunft nach, damit wieder eingereihte Smart-Zeilen sie behalten. Fremde IDs ergeben NULL.
 
+## Notiz ohne Quellenwort (v857)
+Heute steht bei Dot-Einträgen das Wort „Dot“ vorn im Text („Buchung: 9,10 Euro Dot brezen kolb“) und damit in der Notiz. Das Wort ist kein Merkmal, jeder kann es tippen. Darum gilt:
+- **Client:** Nur wenn die Zeile serverseitig `source='dot'` trägt, entfernt die App ein führendes „Dot“ aus der Notiz (Bestätigungskarte, Bearbeiten-Maske, Buchung). Die Herkunft erscheint als `#Dot` in der Bestätigungskarte, in der Maske („Quelle“) und in der Buchungsliste. Ohne Feld bleibt der Text unverändert und es gibt kein Kennzeichen.
+- **Dot-Schreiber (ChatGPT-Assistent):** Muss mit der Umstellung `source='dot'` setzen. Das Wort „Dot“ im Text ist dann unnötig und sollte weggelassen werden (die App entfernt es sonst nur führend). Ohne diese Umstellung bleibt die Notiz wie heute.
+
 ## Wie Dot den vorhandenen Weg sicher nutzt
 - Dot schreibt weiter in `public.inbox` über seinen autorisierten serverseitigen Weg, zusätzlich mit `source = 'dot'` (reines INSERT mit `user_id`, `txt`, `source`). Beispiel (synthetisch): `insert into public.inbox(user_id, txt, source) values ('<user>', 'Buchung: 12,34 Euro Testladen', 'dot');`
 - Der Trigger lässt `source` nur für andere Rollen als `anon`/`authenticated` durch. Der Dot-Weg darf deshalb nie mit einem Nutzer-JWT laufen. Kein Service-Schlüssel in Clients, im Repo oder im Assistenten; er bleibt in der Umgebung des Connectors.
