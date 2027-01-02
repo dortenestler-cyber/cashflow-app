@@ -459,9 +459,7 @@ const SIRI_GUIDE=[
   'Leerzeichen, wieder *Kurzbefehl-Eingabe* › *Betrag*.',
   '„ · Karte: “ tippen, *Kurzbefehl-Eingabe* › *Karte*.',
   '„ · “ tippen, Variable *Aktuelles Datum*.',
-  'Aktion *URL codieren* – ins Feld nur die Variable *Text* (die Apple-Pay-Zeile), nie die Adresse.',
-  'Zweite Aktion *Text* – Adresse von Kurzbefehl 4, *URL-codierter Text* direkt dahinter.',
-  'Aktion *Inhalte von URL abrufen* – Variable auswählen › die zweite Text-Aktion (mit der Adresse) antippen.',
+  'Aktion *Inhalte von URL abrufen*: Adresse von Kurzbefehl 4 einfügen (ohne ?op=…). *Mehr anzeigen* › Methode *POST*, Anfragetext *JSON*, drei Felder vom Typ *Text*: „op“ = siri, „k“ = dein Wallet-Schlüssel, „txt“ = die Variable *Text* (die Apple-Pay-Zeile). Der Schlüssel steht so nicht in der Adresse.',
   'Alte Apple-Pay-Automation mit „In Zwischenablage kopieren“ löschen.']],
  ['Kurzbefehl 8 · Beleg teilen (optional)',[
   'Neuer Kurzbefehl *An CashFlow* › *ⓘ* › *Im Share-Sheet anzeigen* an, Eingabe: nur *Bilder*.',
@@ -487,7 +485,7 @@ const SG_A={d:['🎙','#64d2ff'],u:['🔗','#8e8e93'],t:['≡','#ffd60a'],g:['�
 const SG_BASE=n=>[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],['t','Text\n{'+n+'}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2],['s','[Inhalt der URL] sprechen']];
 const SIRI_MOCK={1:SG_BASE(1),2:SG_BASE(7),
  3:[['d','Text diktieren'],['u','URL codieren [Diktierter Text]'],['t','Text\n{3}[URL-codierter Text]',1],['o','[Text] öffnen',2]],
- 4:[['w','Automation: Wenn ich mit einer Karte bezahle · Sofort ausführen'],['t','Text\nApple Pay [Händler] [Betrag] · Karte: [Karte] · [Aktuelles Datum]'],['u','URL codieren [Text]'],['t','Text\n{4}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
+ 4:[['w','Automation: Wenn ich mit einer Karte bezahle · Sofort ausführen'],['t','Text\nApple Pay [Händler] [Betrag] · Karte: [Karte] · [Aktuelles Datum]'],['g','Inhalte von [Adresse] abrufen\nMethode: POST · Anfragetext: JSON\nop: siri · k: [Schlüssel]\ntxt: [Text]',1]],
  6:[['w','Automation: Ankunft bei Halle Nord · Sofort ausführen'],['t','Text\nTraining Bouldern Halle Nord'],['u','URL codieren [Text]'],['t','Text\n{1}[URL-codierter Text]',1],['g','Inhalte von [Text] abrufen',2]],
  5:[['w','Im Share-Sheet anzeigen · Eingabe: Bilder'],['x','Text aus [Kurzbefehl-Eingabe] extrahieren'],['g','Inhalte von {8p} abrufen\nMethode: POST · Anfragetext: JSON\ntxt: Beleg: [Text aus Bild]',3]]};
 const SG_NOTE={1:'Adresse einmal einsetzen, die blaue Marke direkt dahinter (kein Leerzeichen).',2:'Ins URL-Feld nur die Variable „Text“, keine Adresse.',3:'Ins Feld die Adresse ohne Text dahinter. Den Beleg-Text schickst du als JSON-Feld „txt“ (Methode POST).'};
@@ -532,12 +530,11 @@ function siriHtml(){const sk=siriGet(),skk=siriKeyFor('siri')||'DEIN-SCHLUESSEL'
      ${step(3,'„URLs öffnen“','In eine Aktion „Text“: Adresse oben, direkt dahinter „URL-codierter Text“. Hier dann nur die Variable „Text“ einsetzen.')}</div>
      <div class="group">${cp('siS',app+'?sag=')}${siriMockHtml(SIRI_MOCK[3])}</div><div class="note">Variante ohne Ablage: dieselben drei Schritte mit dieser Adresse – CashFlow öffnet sich kurz und trägt sofort ein.</div>
      </div>`],
-['4','apple','Apple Pay','Zahlungen automatisch erfassen',`<div class="sec"><div class="sh">Kurzbefehl 4 · Apple Pay (Automation)</div><div class="group">${cp('siP',u+'?op=siri&k='+encodeURIComponent(skw)+'&txt=')}</div><div class="mmcard">
+['4','apple','Apple Pay','Zahlungen automatisch erfassen',`<div class="sec"><div class="sh">Kurzbefehl 4 · Apple Pay (Automation)</div><div class="group">${cp('siP',u)}${cp('siPk',skw)}</div><div class="mmcard">
      ${step(1,'Kurzbefehle › Automation › + › Wallet','Alle Karten, „Sofort ausführen“ an, „Bei Ausführung benachrichtigen“ aus.')}
      ${step(2,'„Text“','Apple Pay [Transaktion › Händler] [Transaktion › Betrag] · Karte: [Transaktion › Karte] · [Aktuelles Datum]')}
-     ${step(3,'„URL codieren“','Ins Feld nur die Variable „Text“ aus Schritt 2, nie die Adresse.')}
-     ${step(4,'Zweite Aktion „Text“','Adresse oben über „Kopieren“ einfügen, ohne Leerzeichen direkt dahinter die Variable „URL-codierter Text“.')}
-     ${step(5,'„Inhalte von URL abrufen“','Feld leeren, „Variable auswählen“ › die Text-Aktion aus Schritt 4 antippen. Im Feld steht dann nur „Text“, keine Adresse.')}${siriMockHtml(SIRI_MOCK[4])}</div>
+     ${step(3,'„Inhalte von URL abrufen“','Adresse oben (erste Zeile) einfügen. „Mehr anzeigen“ › Methode POST, Anfragetext JSON, drei Textfelder: op = siri, k = Schlüssel (zweite Zeile oben), txt = Variable „Text“ aus Schritt 2. Der Schlüssel steht so nicht in der Adresse.')}
+     ${siriMockHtml(SIRI_MOCK[4])}</div>
      <div class="note">Die Zwischenablage wird beim Öffnen nicht mehr geprüft. Wer noch alte Kurzbefehle nutzt, schaltet das unter Einstellungen › Funktionen &amp; Ansicht › „Zwischenablage beim Öffnen prüfen“ wieder ein; dann werden nur Texte von Kurzbefehlen übernommen.</div>
      <div class="note">Ersetzt den alten Weg über die Zwischenablage: Jede Zahlung landet sicher in deiner Ablage, auch wenn du zwischendurch etwas kopierst. Mit eingeschalteten Mitteilungen kommt sofort ein Hinweis, wie viel im Budget noch übrig ist. Beim Öffnen der App bestätigst du alle Zahlungen auf einmal.</div></div>`],
 ['7','cart','„CashFlow Einkauf“','Auf den Einkaufszettel',`<div class="sec"><div class="sh">Kurzbefehl 7 · „CashFlow Einkauf“</div><div class="group">${cp('siE',u+'?op=siri&k='+encodeURIComponent(skk)+'&txt=Einkaufsliste%20')}</div><div class="mmcard">

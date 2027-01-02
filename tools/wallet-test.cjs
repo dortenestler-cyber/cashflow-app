@@ -58,9 +58,12 @@ function install(source){
    syFetch=async(url,opt)=>{if(url!=='/functions/v1/push')throw Error('offline');const r=await fakeInbox(opt.body);return {ok:r.ok,json:async()=>r.data}}
    siriSet({k:'synthetic-wallet-test'});localStorage.setItem('cfPayV','11')
    tab='more';setView='siri';siriSel='4';render()
-   const address=$('siP').textContent;siriSel='';render();return address
+   const address=$('siP').textContent,key=$('siPk').textContent;siriSel='';render();return {address,key}
  })
- const pay=async text=>{const r=await handler(new Request(url+encodeURIComponent(text)));eq(r.status,200,'Shortcut response')}
+ /* v862: Wallet-Vorlage sendet den Schlüssel im POST-Body, nicht in der Adresse */
+ const mkReq=text=>new Request(url.address,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'siri',k:url.key,txt:text})})
+ eq(url.address.includes(url.key)||url.address.includes('?'),false,'Schlüssel nicht in der Adresse')
+ const pay=async text=>{const r=await handler(mkReq(text));eq(r.status,200,'Shortcut response')}
  const text='Apple Pay Studio 24 12,34 € · Karte: Visa 1234 · 30.12.2026, 18:55'
  await pay(text)
  eq(rows[0].txt,text,'WebHook stores text')
@@ -124,11 +127,11 @@ function install(source){
  fail=true;await p.evaluate(()=>siriPull(true))
  eq(await p.evaluate(()=>payQOpen().length),1,'keep cached pending on error')
  fail=false
- const limit=await handler(new Request(url))
+ const limit=await handler(mkReq(''))
  eq((await limit.text()).includes('nichts verstanden'),true,'empty shortcut text cannot create payment')
  eq(rows.length,5,'no extra row')
  while(rows.filter(r=>r.status==='offen').length<200)rows.push({id:1000+rows.length,status:'offen',txt:'Test'})
- const full=await handler(new Request(url+encodeURIComponent(text)))
+ const full=await handler(mkReq(text))
  eq((await full.text()).includes('voll'),true,'inbox capacity returned to shortcut')
  eq(errs,[],'browser')
  console.log('Wallet:',checks,'checks passed')
