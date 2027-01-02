@@ -44,6 +44,7 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
  'g:look':['Aussehen','palette',c5,[
   ['theme','sparkle','Darstellung',({system:'Automatisch',light:'Hell',dark:'Dunkel'})[themeGet()]+' · Erfolge feiern · Funktionen ein-/ausblenden']]],
  'g:data':['Daten & Sync','repeat',c6,[
+  ['bankTest','repeat','Revolut-Abgleich','Test mit Beispieldaten'],
   ['export','export','Backup','Sichern und wiederherstellen'],
   ['archiv','book','Archiv (MoneyControl)',(()=>ARCH?ARCH.rows.length+' alte Buchungen · Kategorien zuordnen':'Alte Buchungen ansehen, Kategorien zuordnen')()],
   ['sync','repeat','Online-Sync',syOn()?'Verbunden · '+esc(SY.email||''):'iPhone und PC mit denselben Daten']]],
@@ -213,6 +214,7 @@ function viewSet(k){if(!viewSet.raw){if(k=='accts'||k=='month'||k=='vz')return v
   if(k=='catrules')return back+`<h1 class="lt">Kategorie-Regeln</h1></div>`+catRulesHtml();
   if(k=='brands')return back+`<h1 class="lt">Marken-Logos</h1></div>`+brandsHtml();
   if(k=='usage')return back+`<h1 class="lt">Nutzung</h1></div>`+useHtml()+errLogHtml();
+  if(k=='bankTest')return back+'<h1 class="lt">Kontoabgleich</h1></div>'+bankTest.view();
   if(k=='shopShare')return back+'<h1 class="lt">Freigabe</h1></div>'+dotShopCard();
   if(k=='siri')return back+`<h1 class="lt">Siri & Kurzbefehle</h1></div>`+siriHtml();
   if(k=='setup')return back+`<h1 class="lt">Supabase-Einrichtung</h1></div>`+setupHtml();
