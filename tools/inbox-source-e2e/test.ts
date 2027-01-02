@@ -78,50 +78,51 @@ ok(!(await inboxRead(svc, B, true)).data!.some((x: any) => /Testladen|Kiosk/.tes
 const fnx = await ca.rpc("inbox_source_guard"); ok(!!fnx.error, "Trigger-Funktion über die API aufrufbar");
 
 // 4) Wiedereinreihung (inbox_add): Herkunft bleibt, Fremd-ID und Client-Feld source wirken nicht, Wiederholung dedupet
+const cntA = async () => Number((await psql(`select count(*) from inbox where user_id='${A}'`)).out.trim());
+const st = async (id: any) => (await psql(`select status from inbox where id=${id}`)).out.trim();
+const mkSmart = async (t: string) => { await siriWrite(svc, A, t, "siri"); const rr = (await inboxRead(svc, A, true)).data || []; return rr.find((x: any) => x.txt == t); };
+// a) kanonische Umwandlung: Herkunft bleibt, Original erledigt, Client-source wirkt nicht
+const s1 = await mkSmart("Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027"); let n0 = await cntA();
+let add = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Rewe 12,50 · 01.01.2027", from: s1.id, source: "dot" }] });
+ok(add.items?.length == 1 && add.items[0].source == "siri" && add.acks[0].state == "converted", "Umwandlung: " + JSON.stringify(add));
+ok((await cntA()) == n0 + 1 && (await st(s1.id)) == "erledigt", "Umwandlung: Zeilenzahl/Original");
+// b) identischer Retry (auch gleichzeitig) liefert dieselbe Zeile, keine zweite
+const s2 = await mkSmart("Mitteilung: Zahlung an Lidl 7,25 € am 02.01.2027"); n0 = await cntA();
+const rt = await Promise.all([1, 2, 3].map(() => inboxAdd(svc, A, { items: [{ txt: "Buchung: Lidl 7,25 · 02.01.2027", from: s2.id }] })));
+const ids2 = new Set(rt.flatMap((x: any) => (x.items || []).map((y: any) => y.id)));
+ok(ids2.size == 1 && rt.every((x: any) => ["converted", "retry"].includes(x.acks[0].state)) && (await cntA()) == n0 + 1, "Gleichzeitiger Retry: " + JSON.stringify(rt.map((x: any) => x.acks)));
+// c) parallel abweichende Texte: insgesamt genau eine neue Zeile, die anderen liefern review/conflict ohne Einfügen
+const s3 = await mkSmart("Mitteilung: Zahlung an Edeka 20,00 € am 03.01.2027"); n0 = await cntA();
+const T3 = ["Buchung: Edeka 20,00 · 03.01.2027", "Buchung: Edeka 20,00", "Buchung: Aldi 20,00", "Buchung: Edeka 99,00", "Freier Text 20,00"];
+const par = await Promise.all(T3.map((t) => inboxAdd(svc, A, { items: [{ txt: t, from: s3.id }] })));
+ok((await cntA()) == n0 + 1, "Parallel abweichend: Gesamtzahl " + ((await cntA()) - n0) + " neue Zeilen");
+ok(par.every((p: any) => !(p.items || []).some((x: any) => x.source !== "siri")) && par.flatMap((p: any) => p.acks.map((a: any) => a.state)).filter((x: string) => x == "converted").length == 1, "Parallel: genau eine Umwandlung " + JSON.stringify(par.map((p: any) => p.acks)));
+ok((await st(s3.id)) == "erledigt", "Parallel: Original nicht erledigt");
+// d) Textfälschung: gleicher Betrag, anderer Händler / freier Text -> review, nichts eingefügt, Original bleibt offen
+const s4 = await mkSmart("Mitteilung: Zahlung an Rossmann 5,10 € am 04.01.2027"); n0 = await cntA();
+for (const t of ["Buchung: Aldi 5,10", "Buchung: Rossmann 6,10", "Buchung: dot Rossmann 5,10 extra", "Nur Text 5,10", "Buchung: Rossmann 5,10 · 04.01.2027\nBuchung: Fremd 1,00"]) {
+  const sp = await inboxAdd(svc, A, { items: [{ txt: t, from: s4.id }] });
+  ok(sp.items?.length == 0 && sp.acks[0].state == "review", "Fälschung erzeugt Buchung/Herkunft: " + t + " " + JSON.stringify(sp));
+}
+ok((await cntA()) == n0 && (await st(s4.id)) == "offen", "Fälschung: Zeilenzahl/Original verändert");
+// e) fremde / unbekannte from-ID: gone, nichts eingefügt
+const foreign = (await psql(`select id from inbox where user_id='${B}' limit 1`)).out.trim(); n0 = await cntA(); const nB0 = Number((await psql(`select count(*) from inbox where user_id='${B}'`)).out.trim());
+const fr = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Fremd 1,00", from: Number(foreign) }, { txt: "Buchung: Nix 1,00", from: 99999999 }] });
+ok(fr.items.length == 0 && fr.acks.every((a: any) => a.state == "gone") && (await cntA()) == n0 && Number((await psql(`select count(*) from inbox where user_id='${B}'`)).out.trim()) == nB0, "Fremd-ID: " + JSON.stringify(fr));
+// f) Schreibfehler in der Datenbank: Aufruf scheitert, Original bleibt offen, danach klappt der Retry
+const s5 = await mkSmart("Mitteilung: Zahlung an Penny 3,33 € am 05.01.2027"); n0 = await cntA();
+await psql(`alter table inbox add constraint tmp_fail check (txt not like '%05.01.2099%')`);
+const fl = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Penny 3,33 · 05.01.2099", from: s5.id }] });
+ok(fl.acks[0].state == "error" && fl.items.length == 0 && (await cntA()) == n0 && (await st(s5.id)) == "offen", "Fehler: " + JSON.stringify(fl));
+await psql(`alter table inbox drop constraint tmp_fail`);
+const fl2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Penny 3,33 · 05.01.2027", from: s5.id }] }); ok(fl2.acks[0].state == "converted" && (await cntA()) == n0 + 1, "Retry nach Fehler: " + JSON.stringify(fl2));
+// g) anderer Text nach erfolgter Umwandlung: conflict, keine neue Zeile
+const fl3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: Penny 3,33 · 06.01.2027", from: s5.id }] }); ok(fl3.acks[0].state == "conflict" && fl3.items.length == 0 && (await cntA()) == n0 + 1, "Konflikt: " + JSON.stringify(fl3));
+// h) Dot-Zeile bleibt unberührt lesbar; ohne from: normales Einfügen ohne Herkunft, Client-source ohne Wirkung
 const orig = by("Café");
-let add = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Café · 31.12.2026", from: orig.id, source: "siri" }] });
-ok(add.items?.length == 1 && add.items[0].source == "dot", "Wiedereinreihung verliert Herkunft: " + JSON.stringify(add));
-const add2 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 4,20 Euro dot Café · 31.12.2026", from: orig.id }] }); ok(add2.items?.length == 1 && add2.items[0].id == add.items[0].id && add2.items[0].source == "dot", "Retry liefert nicht dieselbe Zeile: " + JSON.stringify(add2));
-ok((await psql(`select count(*) from inbox where converted_from=${orig.id}`)).out.trim() == "1", "Retry legt zweite abgeleitete Zeile an");
-// Paralleles Umwandeln mit abweichenden Texten: genau eine Zeile erbt, Original danach erledigt
-const orig3 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
-const o3txt = (await psql(`select txt from inbox where id=${orig3}`)).out.trim();
-const o3amt = (o3txt.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
-const par = await Promise.all([1, 2, 3, 4].map((k) => inboxAdd(svc, A, { items: [{ txt: `Buchung: ${o3amt} Euro variante ${k}`, from: Number(orig3) }] })));
-const inh = par.flatMap((p: any) => p.items || []).filter((x: any) => x.source == "siri");
-ok(new Set(inh.map((x: any) => x.id)).size == 1, "Parallele Umwandlung: mehrere Zeilen erben: " + JSON.stringify(par));
-ok((await psql(`select count(*) from inbox where converted_from=${orig3}`)).out.trim() == "1", "Parallel: mehr als eine abgeleitete Zeile");
-ok((await psql(`select status from inbox where id=${orig3}`)).out.trim() == "erledigt", "Parallel: Original nicht erledigt");
-// Reiner Textfälscher: anderer Betrag erbt nichts, Original bleibt offen
-const orig4 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
-if (orig4) {
-  const sp = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 987654,32 Euro beliebiger Text", from: Number(orig4) }] });
-  ok(sp.items?.length == 1 && sp.items[0].source === null, "Fremder Text erbt Herkunft: " + JSON.stringify(sp));
-  ok((await psql(`select status from inbox where id=${orig4}`)).out.trim() == "offen", "Original bei fremdem Text verbraucht");
-}
-// Fehler: Schreiben scheitert (Konflikt auf eindeutiger Referenz / Rollback) -> Original bleibt offen, nichts halb erledigt
-const orig5 = (await psql(`select id from inbox where user_id='${A}' and source='dot' and status='offen' order by id limit 1`)).out.trim();
-if (orig5) {
-  await psql(`alter table inbox add constraint tmp_fail check (txt <> 'BOOM')`);
-  const t5 = (await psql(`select txt from inbox where id=${orig5}`)).out.trim();
-  const am5 = (t5.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
-  const fl = await inboxAdd(svc, A, { items: [{ txt: "BOOM", from: Number(orig5) }] });
-  ok((await psql(`select status from inbox where id=${orig5}`)).out.trim() == "offen", "Bei Fehler Original erledigt");
-  await psql(`alter table inbox drop constraint tmp_fail`);
-  void am5; void fl;
-}
-const foreign = (await psql(`select id from inbox where user_id='${B}' limit 1`)).out.trim();
-const add3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 1 Euro fremde id", from: Number(foreign) }, { txt: "Buchung: 2 Euro ohne from" }, { txt: "Buchung: 3 Euro Client-source", source: "dot" }] });
-ok(add3.items?.length == 3 && add3.items.every((x: any) => x.source === null), "Fremd-ID/Client-source ergibt Herkunft: " + JSON.stringify(add3.items));
-const orig2 = (await psql(`select id from inbox where user_id='${A}' and source='siri' and status='offen' order by id limit 1`)).out.trim();
-if (orig2) {
-  const t2 = (await psql(`select txt from inbox where id=${orig2}`)).out.trim();
-  const am2 = (t2.match(/\d+(?:,\d{1,2})?/) || ["1"])[0];
-  const c1 = await inboxAdd(svc, A, { items: [{ txt: `Buchung: ${am2} Euro neu aus siri`, from: Number(orig2) }] }); ok(c1.items?.[0]?.source == "siri", "Wiedereinreihung (siri) verliert Herkunft");
-  ok((await psql(`select status from inbox where id=${orig2}`)).out.trim() == "erledigt", "Ursprungszeile nicht verbraucht");
-  const c2 = await inboxAdd(svc, A, { items: [{ txt: `Buchung: ${am2} Euro zweite Kopie`, from: Number(orig2) }] }); ok(c2.items?.[0]?.source === null || c2.items?.[0]?.id == c1.items[0].id, "Herkunft einer verbrauchten Zeile zweites Mal vererbt");
-}
-const c3 = await inboxAdd(svc, A, { items: [{ txt: "Kopie a", from: Number(orig.id) }, { txt: "Kopie b", from: Number(orig.id) }] }); ok(c3.items?.length == 2 && c3.items.every((x: any) => x.source === null), "Erledigte Zeile vererbt Herkunft: " + JSON.stringify(c3));
+const add3 = await inboxAdd(svc, A, { items: [{ txt: "Buchung: 2 Euro ohne from" }, { txt: "Buchung: 3 Euro Client-source", source: "dot" }] });
+ok(add3.items?.length == 2 && add3.items.every((x: any) => x.source === null), "Ohne from/Client-source: " + JSON.stringify(add3.items));
+ok((await st(orig.id)) == "offen", "Dot-Zeile verändert");
 const dup = await inboxAdd(svc, A, { items: [{ txt: "gleich" }, { txt: "gleich" }] }); ok(dup.items?.length == 1, "Duplikat im selben Aufruf");
 
 // 5) Offline/Retry der Client-Seite: dieselbe Zeile liefert beim erneuten Lesen dieselbe Herkunft
@@ -158,9 +159,10 @@ pr = await call({ op: "inbox", all: true }, "kein.gueltiges.token"); ok(pr.st ==
 pr = await call({ op: "inbox", all: true }, tokA); ok(pr.st == 200 && pr.j.items.some((x: any) => x.source == "dot") && pr.j.items.some((x: any) => x.source == "applepay") && pr.j.items.every((x: any) => "source" in x), "inbox liefert source nicht: " + JSON.stringify(pr.j).slice(0, 200));
 pr = await call({ op: "inbox", all: true }, tokB); ok(pr.st == 200 && pr.j.items.every((x: any) => !/Kiosk|Laden|Café/.test(x.txt)), "inbox von B zeigt Zeilen von A");
 const dotRow = (await call({ op: "inbox", all: true }, tokA)).j.items.find((x: any) => x.source == "dot");
-pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id, source: "siri" }] }, tokA); ok(pr.st == 200 && pr.j.items[0].source == "dot", "Wiedereinreihung über push verliert Herkunft");
-pr = await call({ op: "inbox_add", items: [{ txt: dotRow.txt + " · neu", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 1 && pr.j.items[0].source == "dot", "Retry über push: nicht dieselbe Zeile");
-pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: 2 Euro fremd", from: dotRow.id, source: "dot" }] }, tokB); ok(pr.st == 200 && pr.j.items[0].source === null, "Konto B erbt Herkunft von Konto A");
+pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: Café 4,20 · 31.12.2026", from: dotRow.id, source: "siri" }] }, tokA); ok(pr.st == 200 && pr.j.items[0].source == "dot" && pr.j.acks[0].state == "converted", "Wiedereinreihung über push verliert Herkunft");
+pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: Café 4,20 · 31.12.2026", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 1 && pr.j.items[0].source == "dot" && pr.j.acks[0].state == "retry", "Retry über push: nicht dieselbe Zeile");
+pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: Fremd 4,20", from: dotRow.id }] }, tokA); ok(pr.st == 200 && pr.j.items.length == 0 && pr.j.acks[0].state == "conflict", "Anderer Text nach Umwandlung über push");
+pr = await call({ op: "inbox_add", items: [{ txt: "Buchung: 2 Euro fremd", from: dotRow.id, source: "dot" }] }, tokB); ok(pr.st == 200 && pr.j.items.length == 0 && pr.j.acks[0].state == "gone", "Konto B erbt Herkunft von Konto A");
 const st0 = (await psql(`select status from inbox where id=${dotRow.id}`)).out.trim();
 pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokB); ok((await psql(`select status from inbox where id=${dotRow.id}`)).out.trim() == st0 && st0 != "gebucht", "Konto B ändert Status fremder Zeile");
 pr = await call({ op: "inbox_set", ids: [dotRow.id], st: "gebucht" }, tokA); ok((await psql(`select status||'|'||source from inbox where id=${dotRow.id}`)).out.trim() == "gebucht|dot", "Statuswechsel verändert Herkunft");

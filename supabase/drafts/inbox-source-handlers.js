@@ -26,38 +26,38 @@ export function inboxRead(sb, uid, all) {
   return q;
 }
 
-// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Mit `from` (ID einer eigenen, offenen Zeile) ruft der Server die
-// atomare Datenbankfunktion inbox_convert auf (eine Transaktion: neue Zeile mit der Herkunft der Ursprungszeile, Ursprungszeile erledigt;
-// eindeutige Referenz, an den Betrag des Originals gebunden, idempotent). Bei jedem Fehlschlag oder ohne Treffer wird normal OHNE Herkunft eingefügt
-// und die Ursprungszeile bleibt unberührt.
+// op "inbox_add" (Client): `source` aus dem Client wird nie übernommen. Einträge MIT `from` laufen ausschließlich über die atomare Funktion
+// inbox_convert (fail-closed: nie ein normales Einfügen als Ausweichweg). Antwort je `from` ein Status (acks): converted | retry | review | conflict | gone | error.
+// Nur Einträge OHNE `from` (lokal liegengebliebene Zahlungen) werden normal und ohne Herkunft eingefügt.
 export async function inboxAdd(sb, uid, body) {
   const items = (body.items || []).slice(0, 100)
     .map((x) => ({ txt: String((x && x.txt) || "").trim().slice(0, 4000), from: Number(x && x.from) || null }))
     .filter((x) => x.txt);
-  if (!items.length) return { items: [] };
-  const out = [], rest = [], seenFrom = new Set();
+  if (!items.length) return { items: [], acks: [] };
+  const out = [], acks = [], plain = [], seenFrom = new Set();
   for (const x of items) {
-    if (x.from && !seenFrom.has(x.from)) {
-      seenFrom.add(x.from);
-      const { data, error } = await sb.rpc("inbox_convert", { p_user: uid, p_from: x.from, p_txt: x.txt });
-      if (error) return { error: error.message }; // nichts halb erledigt: der Aufrufer wiederholt, die Ursprungszeile bleibt offen
-      if (data && data.length) { out.push(...data.map((r) => ({ id: r.id, txt: r.txt, created_at: r.created_at, status: r.status, source: r.source }))); continue; }
-    }
-    rest.push(x);
+    if (!x.from) { plain.push(x); continue; }
+    if (seenFrom.has(x.from)) continue;
+    seenFrom.add(x.from);
+    const { data, error } = await sb.rpc("inbox_convert", { p_user: uid, p_from: x.from, p_txt: x.txt });
+    if (error || !data || !data.state) { acks.push({ from: x.from, state: "error", msg: error ? error.message : "leer" }); continue; }
+    const row = data.row ? { id: data.row.id, txt: data.row.txt, created_at: data.row.created_at, status: data.row.status, source: data.row.source } : null;
+    if (row) out.push(row);
+    acks.push({ from: x.from, state: data.state, id: row ? row.id : null });
   }
-  if (rest.length) {
-    const L = rest.map((x) => x.txt);
+  if (plain.length) {
+    const L = plain.map((x) => x.txt);
     const { data: ex } = await sb.from("inbox").select("txt").eq("user_id", uid).in("txt", L);
     const have = new Set((ex || []).map((r) => r.txt));
     const seen = new Set(), add = [];
-    for (const x of rest) if (!have.has(x.txt) && !seen.has(x.txt)) { seen.add(x.txt); add.push({ user_id: uid, txt: x.txt, source: null }); }
+    for (const x of plain) if (!have.has(x.txt) && !seen.has(x.txt)) { seen.add(x.txt); add.push({ user_id: uid, txt: x.txt, source: null }); }
     if (add.length) {
       const { data: rows, error } = await sb.from("inbox").insert(add).select("id,txt,created_at,status,source");
       if (error) return { error: error.message };
       out.push(...(rows || []));
     }
   }
-  return { items: out };
+  return { items: out, acks };
 }
 
 // op "siri_key" (angemeldet): atomare Rotation je Konto und Eingangsart; andere Eingangsarten und Altschlüssel bleiben gültig.

@@ -1161,6 +1161,19 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
       m=AQ.msgs[AQ.msgs.length-1];if(!m||m.q!='Beleg nicht lesbar')o.push('neuer Pfad: keine Rückmeldung ('+(m&&m.q)+')');if(sent.some(x=>/Buchung:/.test(x)))o.push('neuer Pfad: falsche Buchung vorgeschlagen');
       if(!S.siriPend.length)o.push('Hinweis unter Einstellungen fehlt');
     }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
+  /* v859: Umwandlung Smart-Zeile: Original nur nach ausdrücklicher Bestätigung je Zeile löschen, unklar -> manuelle Prüfung, Netzfehler -> nichts löschen */
+  await REG('Siri-Umwandlung: Originalzeile nur nach Bestätigung gelöscht, unklare Umwandlung in manuelle Prüfung, Netzabbruch löscht nichts (v859)','2027-01-02T12:00',`(async()=>{const o=[],OP=pushCall,OR=readInbox;
+    try{const run=async(acks,fail)=>{const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);if(op==='inbox_add'){if(fail)throw new Error('offline');return{items:[],acks:acks}}return{items:[]}};
+      readInbox=async()=>({v:11,items:[{id:41,txt:'Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',created_at:new Date().toISOString()}]});
+      try{localStorage.setItem('cfPayV','11')}catch(e){}SY.url='https://x.test';SY.key='k';SY.refresh='r';SY.uid='u';siriBusy=false;S.siriPend=[];try{await siriPull(true)}catch(e){}
+      const del=sent.filter(x=>x[0]==='inbox_del').flatMap(x=>x[1].ids||[]);return{del,pend:S.siriPend.length}};
+      let r=await run([{from:41,state:'converted'}]);if(!r.del.includes(41))o.push('bestätigte Umwandlung: Original nicht gelöscht');
+      r=await run([{from:41,state:'error'}]);if(r.del.includes(41))o.push('Fehlerstatus: Original trotzdem gelöscht');
+      r=await run([{from:41,state:'conflict'}]);if(r.del.includes(41))o.push('Konflikt: Original trotzdem gelöscht');
+      r=await run([]);if(r.del.includes(41))o.push('ohne Bestätigung: Original gelöscht');
+      r=await run([{from:41,state:'review'}]);if(r.pend!==1||!r.del.includes(41))o.push('unklar: nicht in manueller Prüfung ('+r.pend+')');
+      r=await run(null,true);if(r.del.includes(41))o.push('Netzabbruch: Original gelöscht');
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
   /* v835: Buchungsquellen als strukturierte Chips (src), nie im Namen/Kommentar; Altbestand nur beim Anzeigen erkannt */
   await REG('Quellen-Hashtags: manuell ohne Quelle, Siri/Apple Pay als src, Textmarker nie Quelle, Bearbeiten erhält Quelle (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),b=BUDG[0];try{S.exp=[];
     openSheet(null,{type:'out',b,c:ALL.length?cats(b)[0][0]:'',amt:'3',n:'Manuell',dt:today()});$('ok').click();let m=S.exp[S.exp.length-1];if(!m||m.src||(m.tg&&m.tg.length))o.push('manuelle Buchung hat Quelle/Tag');

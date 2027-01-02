@@ -41,23 +41,49 @@ create or replace function public.inbox_amounts(t text) returns numeric[] langua
   from regexp_matches(coalesce(t,''), '(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{1,2}|\d+\.\d{1,2}|\d+)', 'g') as m
 $$;
 
-create or replace function public.inbox_convert(p_user uuid, p_from bigint, p_txt text) returns setof public.inbox
-language plpgsql as $$
-declare o public.inbox; n public.inbox; first_amt numeric;
+-- Strikte Bindung: Der neue Text muss eine kanonische Buchungszeile sein ("Buchung: [Gutschrift ]Händler Betrag[ · Datum]"),
+-- ihr Betrag muss im Originaltext vorkommen und jedes Wort des Händlers muss im Originaltext stehen (oder ein fester Platzhalter sein).
+-- Alles andere ist "unklar": keine automatische Herkunft, keine neue Buchung.
+create or replace function public.inbox_bound(o_txt text, n_txt text) returns boolean language plpgsql immutable as $$
+declare m text[]; w text; amt numeric;
 begin
-  select * into n from public.inbox where user_id = p_user and converted_from = p_from;
-  if found then                                                      -- Retry nach verlorener Antwort: nur bei identischem Text dieselbe Zeile
-    if n.txt = left(p_txt, 4000) then return next n; end if;
-    return;
-  end if;
-  select * into o from public.inbox where id = p_from and user_id = p_user and status = 'offen' for update;
-  if not found then return; end if;                                  -- nichts umzuwandeln: Aufrufer fügt ohne Herkunft ein
-  select (public.inbox_amounts(p_txt))[1] into first_amt;
-  if first_amt is null or not (first_amt = any (public.inbox_amounts(o.txt))) then return; end if;  -- an den Originalinhalt gebunden
-  insert into public.inbox (user_id, txt, source, converted_from) values (p_user, left(p_txt, 4000), o.source, o.id) returning * into n;
-  update public.inbox set status = 'erledigt', done_at = now() where id = o.id;
-  return next n;
+  if n_txt is null or length(n_txt) > 200 then return false; end if;
+  m := regexp_match(n_txt, '^Buchung: (Gutschrift )?(.*?) ?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})( · \d{1,2}\.\d{1,2}\.\d{2,4}(?:, ?\d{1,2}:\d{2}(?::\d{2})?)?)?$');
+  if m is null then return false; end if;
+  amt := replace(replace(m[3], '.', ''), ',', '.')::numeric;
+  if not (amt = any (public.inbox_amounts(o_txt))) then return false; end if;
+  foreach w in array regexp_split_to_array(lower(trim(m[2])), '\s+') loop
+    if w = '' or w in ('beleg', 'zahlung') then continue; end if;
+    if position(w in lower(o_txt)) = 0 then return false; end if;
+  end loop;
+  return true;
 end $$;
+
+-- Atomare, serverseitig kontrollierte Umwandlung. Liefert genau einen Status, schreibt nie außerhalb dieser Transaktion:
+--   converted: neue Zeile mit Herkunft des Originals, Original erledigt (eine Transaktion)
+--   retry:     identischer Wiederholungsaufruf, dieselbe Zeile wie zuvor (auch bei gleichzeitigem Aufruf: nach dem Lock erneut gesucht)
+--   review:    Umwandlung nicht bindbar -> nichts eingefügt, Original unverändert, Aufrufer prüft manuell
+--   conflict:  Original schon mit anderem Text umgewandelt -> nichts eingefügt
+--   gone:      Original gehört nicht dem Konto oder existiert nicht -> nichts eingefügt
+create or replace function public.inbox_convert(p_user uuid, p_from bigint, p_txt text) returns jsonb
+language plpgsql as $$
+declare o public.inbox; n public.inbox; t text := left(btrim(coalesce(p_txt, '')), 4000);
+begin
+  select * into o from public.inbox where id = p_from and user_id = p_user for update;
+  if not found then return jsonb_build_object('state', 'gone'); end if;
+  select * into n from public.inbox where user_id = p_user and converted_from = p_from;   -- nach dem Lock: gleichzeitiger Retry sieht das Ergebnis
+  if found then
+    if n.txt = t then return jsonb_build_object('state', 'retry', 'row', to_jsonb(n)); end if;
+    return jsonb_build_object('state', 'conflict');
+  end if;
+  if o.status <> 'offen' then return jsonb_build_object('state', 'gone'); end if;
+  if not public.inbox_bound(o.txt, t) then return jsonb_build_object('state', 'review'); end if;
+  insert into public.inbox (user_id, txt, source, converted_from) values (p_user, t, o.source, o.id) returning * into n;
+  update public.inbox set status = 'erledigt', done_at = now() where id = o.id;
+  return jsonb_build_object('state', 'converted', 'row', to_jsonb(n));
+end $$;
+revoke all on function public.inbox_bound(text, text) from public, anon, authenticated;
+grant execute on function public.inbox_bound(text, text) to service_role;
 revoke all on function public.inbox_convert(uuid, bigint, text) from public, anon, authenticated;
 grant execute on function public.inbox_convert(uuid, bigint, text) to service_role;
 
@@ -73,6 +99,7 @@ grant execute on function public.siri_key_set(uuid, text, text) to service_role;
 
 -- Rollback (Reihenfolge egal, Daten außer den Herkunftsmarken gehen nicht verloren):
 --   drop function if exists public.inbox_convert(uuid, bigint, text);
+--   drop function if exists public.inbox_bound(text, text);
 --   drop function if exists public.siri_key_set(uuid, text, text);
 --   drop function if exists public.inbox_amounts(text);
 --   drop index if exists public.inbox_converted_from_uniq;
