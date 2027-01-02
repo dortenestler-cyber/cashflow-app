@@ -35,7 +35,8 @@ function moreItems(){const{c1,c2,c3,c4,c5,c6}=MC;return {
   ['pin','lock','PIN & '+bioName(),pinActive()?(bioGet()?bioName()+' aktiv':'PIN aktiv'):'Aus']]],
  'g:berichte':['Berichte','book',c5,[
   ['anarep','book','Penny-Bericht (PDF)','Zeitraum wählen, bewerten lassen, als PDF sichern'],
-  ['report','book','Finanzbericht','Monat, Quartal, Jahr, Auszug']]],
+  ['report','book','Finanzbericht','Monat, Quartal, Jahr, Auszug'],
+  ['yearrev','sparkle','Dein Jahr','Jahresrückblick']]],
  'g:asst':['Assistent & Mitteilungen','bell',c4,[
   ['shopShare','cart','Einkaufszettel – Sprachassistent','Freigabe und Zugangsschlüssel'],
   ['push','bell','Mitteilungen',(pushOn()?'Aktiv auf diesem Gerät':'Aus')+' · Penny (KI): '+(aiOn()?'An · '+usd(aiUse().usd)+' diesen Monat':'Aus')],
