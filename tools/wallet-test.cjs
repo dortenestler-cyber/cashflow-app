@@ -67,7 +67,7 @@ function install(source){
  eq(notices[0]?.title.replace(/\s/g,' '),'Studio 24 12,34 €','Push amount')
  await c.setOffline(true)
  await p.evaluate(()=>siriPull())
- eq(calls.length,0,'offline')
+ eq(calls.filter(x=>x!=='siri_keys').length,0,'offline')/* v861: die Schlüsselübersicht fragt einmal beim Öffnen nach siri_keys */
  eq(await p.locator('#inboxStatus').textContent().then(x=>x.includes('Offline')),true,'visible offline notice')
  await c.setOffline(false)
  await p.waitForFunction(()=>AQ.msgs.at(-1)?.ad?.recs?.length===1)

@@ -577,7 +577,7 @@ const n=(h.match(/<div class="dch">/g)||[]).length;if(n<3)o.push('nur '+n+' Absc
   /* v613: Laden mit Altbestand – Auto ohne Startdatum (kd) und ohne Migrationsmarken darf beim Start keinen Fehler auslösen (ymd war beim Laden noch nicht definiert) */
   {const ctx=await br.newContext({timezoneId:'Europe/Berlin',locale:'de-DE',serviceWorkers:'block'}),pg=await ctx.newPage(),er=[];await pg.clock.setFixedTime(new Date('2026-12-06T12:00'));await pg.route(/^https?:/,r=>r.abort());pg.on('pageerror',e=>er.push(e.message));
    await pg.goto(URL);await pg.waitForFunction(()=>typeof S=='object'&&typeof calc=='function');runs++;
-   await pg.evaluate(()=>{S.cars=[{id:'z',n:'Auto',from:'2026-10-01',km0:20000,cap:75}];delete S.carkd1;delete S.carkd2;saveNow()});er.length=0;await pg.reload();await pg.waitForFunction(()=>typeof calc=='function');
+   await pg.evaluate(()=>{S.cars=[{id:'z',n:'Auto',from:'2026-10-01',km0:20000,cap:75}];delete S.carkd1;delete S.carkd2;saveNow()});er.length=0;await pg.reload();await pg.waitForFunction(()=>typeof calc=='function'&&Array.isArray(S.cars)&&S.cars.length>0);
    const kd=await pg.evaluate(()=>(S.cars[0]||{}).kd);if(er.length||!kd){fail++;console.log('FEHLER  [Start mit Altbestand (Auto ohne Startdatum)] '+(er.join(' | ')||'kd fehlt'))}await ctx.close()}
   await REG('Kategorie-Jahr: nur Monate ab Datenbeginn bis heute, keine leeren Zukunftsmonate (v609)','2026-12-06T12:00',`(()=>{const o=[],OE=S.exp,OY=yOff,b=BUDG.filter(x=>!isK(x)&&!isStock(x))[0],c=cats(b)[0][0],T=(m,d)=>new Date(2026,m,d,12).getTime();
 S.exp=[{id:uid(),type:'out',b,c,a:50,n:'a',t:T(9,3)},{id:uid(),type:'out',b,c,a:60,n:'b',t:T(10,3)}];DV++;yOff=0;const h=viewCatYear({b,c,type:'out'});const rows=(h.match(/data-cm=/g)||[]).length;if(rows>3)o.push('Monatszeilen '+rows+' statt höchstens 3');if(/>Jan</.test(h))o.push('Januar ohne Daten im Diagramm');S.exp=OE;yOff=OY;DV++;return o.join('; ')})()`);
@@ -1131,7 +1131,6 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
   }finally{Date=R}return o.join('; ')})()`);
   await REG('Vermögen einblenden (v841): Bestätigung ohne Wartezeit, Standard bleibt verborgen','2027-03-15T12:00',`(()=>{const o=[];curB=null;setView=null;tab='geld';depShow=false;wlOpen=false;render();wlAsk();const g=document.getElementById('wlGo');if(!g)return 'Bestätigung fehlt';if(g.disabled)o.push('Knopf gesperrt');if(g.textContent.trim()!=='Einblenden')o.push('Text '+g.textContent);if(depShow)o.push('Vor dem Tippen schon sichtbar');g.click();if(!depShow)o.push('Einblenden wirkt nicht');if(document.getElementById('wlPause'))o.push('Dialog bleibt');return o.join('; ')})()`);
   await REG('Audit: negative credit values rejected, zero-percent anchor and 40 cent debt retained','2026-12-30T12:00',`(()=>{let o=[];S.exp=[];S.rec=[];function add(total,rate,apr='',anchor=''){S.debts=[];openDebt(-1);$('dn').value='Audit';$('dt').value=total;$('dr').value=rate;$('dap').value=apr;$('dan').value=anchor;$('dS').click();const saved=S.debts[0];$('sheetRoot').innerHTML='';return saved}if(add('-100','50'))o.push('negative total');if(add('100','-50'))o.push('negative rate');if(add('100','50','-5','80'))o.push('negative APR');let d=add('100','50','0','80');if(!d||debtInfo(d).rest!==80||debtInfo(d).n!==2)o.push('zero-interest anchor');S.debts=[{n:'Rest',total:100,paidBefore:99.6,start:'2026-10-01',match:'AUDIT_NO_MATCH'}];const w=wParts().find(x=>x.k==='debt');if(!w||Math.abs(w.v+.4)>.005)o.push('small debt missing');return o.join('; ')})()`);
-  /* v835: Buchungsquellen als strukturierte Chips (src), nie im Namen/Kommentar; Altbestand nur beim Anzeigen erkannt */
   await REG('Beleg-Foto einer Ladung: kWh und Betrag kommen in die Sammelabrechnung, nicht als Einkaufsbeleg (v848)','2027-01-01T18:00',`(()=>{const o=[],OS=JSON.stringify({e:S.exp,s:S.sam});try{S.exp=[];S.sam=[{id:'pv1',n:'Musterlader',b:ALL[0],c:'Laden',day:20}];
     const j={ist_beleg:true,ist_ladung:true,haendler:'Musterlader',datum:'2027-01-01',summe:11.8,kwh:28.1,artikel:[]},L=aiLade(j,aiD(j.datum));
     if(!L||L.it.length!=1||L.it[0].kwh!=28.1||L.it[0].a!=11.8)o.push('Ladung nicht erkannt');else if(L.pid!='pv1')o.push('Anbieter nicht zugeordnet');
@@ -1162,17 +1161,37 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
       m=AQ.msgs[AQ.msgs.length-1];if(!m||m.q!='Beleg nicht lesbar')o.push('neuer Pfad: keine Rückmeldung ('+(m&&m.q)+')');if(sent.some(x=>/Buchung:/.test(x)))o.push('neuer Pfad: falsche Buchung vorgeschlagen');
       if(!S.siriPend.length)o.push('Hinweis unter Einstellungen fehlt');
     }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
-  await REG('Quellen-Hashtags: manuell ohne Quelle, Siri/Apple Pay als src, Altmarker nur Anzeige, Bearbeiten erhält Quelle (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),b=BUDG[0];try{S.exp=[];
+  /* v859: Umwandlung Smart-Zeile: Original nur nach ausdrücklicher Bestätigung je Zeile löschen, unklar -> manuelle Prüfung, Netzfehler -> nichts löschen */
+  await REG('Siri-Umwandlung: Originalzeile nur nach Bestätigung gelöscht, unklare Umwandlung in manuelle Prüfung, Netzabbruch löscht nichts (v859)','2027-01-02T12:00',`(async()=>{const o=[],OP=pushCall,OR=readInbox;
+    try{const run=async(acks,fail,items,keep)=>{const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);if(op==='inbox_add'){if(fail)throw new Error('offline');return{items:[],acks:acks}}return{items:[]}};
+      readInbox=async()=>({v:11,items:items||[{id:41,txt:'Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',created_at:new Date().toISOString()}]});
+      try{localStorage.setItem('cfPayV','11')}catch(e){}SY.url='https://x.test';SY.key='k';SY.refresh='r';SY.uid='u';siriBusy=false;if(!keep)S.siriPend=[];try{await siriPull(true)}catch(e){}
+      const del=sent.filter(x=>x[0]==='inbox_del').flatMap(x=>x[1].ids||[]),add=sent.filter(x=>x[0]==='inbox_add').flatMap(x=>x[1].items||[]);return{del,add,pend:S.siriPend.length}};
+      let r=await run([{from:41,state:'converted'}]);if(!r.del.includes(41))o.push('bestätigte Umwandlung: Original nicht gelöscht');
+      r=await run([{from:41,state:'error'}]);if(r.del.includes(41))o.push('Fehlerstatus: Original trotzdem gelöscht');
+      r=await run([{from:41,state:'conflict'}]);if(r.del.includes(41))o.push('Konflikt: Original trotzdem gelöscht');
+      r=await run([]);if(r.del.includes(41))o.push('ohne Bestätigung: Original gelöscht');
+      r=await run([{from:41,state:'review'}]);if(r.pend!==1||!r.del.includes(41))o.push('unklar: nicht in manueller Prüfung ('+r.pend+')');
+      r=await run(null,true);if(r.del.includes(41))o.push('Netzabbruch: Original gelöscht');
+      r=await run(undefined);if(!r.del.includes(41))o.push('älterer Server ohne acks: Original bleibt liegen');
+      /* zwei echte Käufe mit gleichem Händler/Betrag/Zeitstempel: je ID geführt, nur bestätigte gelöscht */
+      const T='Mitteilung: Zahlung an Rewe 12,50 € am 01.01.2027',two=[{id:51,txt:T,created_at:'2027-01-01T10:00:00Z'},{id:52,txt:T,created_at:'2027-01-01T10:00:00Z'}];
+      r=await run([{from:52,state:'converted'}],false,two);if(r.del.includes(51)||!r.del.includes(52)||r.add.length!=2)o.push('zwei gleiche Käufe: '+JSON.stringify(r));
+      /* wiederholter Pull mit unklarer Zeile legt die manuelle Prüfung nur einmal an (feste ID), auch wenn das Löschen verloren ging */
+      S.siriPend=[];await run([{from:41,state:'review'}],false,null,true);const p1=S.siriPend.length;await run([{from:41,state:'review'}],false,null,true);if(S.siriPend.length!==p1||p1!==1)o.push('manuelle Prüfung doppelt: '+S.siriPend.length);
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OP;readInbox=OR}return o.join('; ')})()`);
+  /* v835: Buchungsquellen als strukturierte Chips (src), nie im Namen/Kommentar; Altbestand nur beim Anzeigen erkannt */
+  await REG('Quellen-Hashtags: manuell ohne Quelle, Siri/Apple Pay als src, Textmarker nie Quelle, Bearbeiten erhält Quelle (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),b=BUDG[0];try{S.exp=[];
     openSheet(null,{type:'out',b,c:ALL.length?cats(b)[0][0]:'',amt:'3',n:'Manuell',dt:today()});$('ok').click();let m=S.exp[S.exp.length-1];if(!m||m.src||(m.tg&&m.tg.length))o.push('manuelle Buchung hat Quelle/Tag');
-    $('modalRoot').innerHTML='';openSheet(null,{type:'out',b,c:cats(b)[0][0],amt:'4',n:'Via Siri',dt:today(),src:'siri'});$('ok').click();let s=S.exp[S.exp.length-1];if(!s||s.src!='siri'||s.n!='Via Siri'||s.n.includes('#'))o.push('Siri: src fehlt oder Text verändert');
+    $('modalRoot').innerHTML='';openSheet(null,{type:'out',b,c:cats(b)[0][0],amt:'4',n:'Via Wallet',dt:today(),src:'applepay',sx:'applepay'});$('ok').click();let s=S.exp[S.exp.length-1];if(!s||s.src!='applepay'||s.n!='Via Wallet'||s.n.includes('#'))o.push('Nachgewiesene Herkunft (sx): src fehlt oder Text verändert');$('modalRoot').innerHTML='';openSheet(null,{type:'out',b,c:cats(b)[0][0],amt:'4,5',n:'Apple Pay: Spoof',dt:today(),src:'applepay'});$('ok').click();{const q=S.exp[S.exp.length-1];if(q.src||srcOf(q).length)o.push('Apple-Pay-Text ohne nachgewiesene Herkunft bekam Quelle');}openSheet(null,{type:'out',b,c:cats(b)[0][0],amt:'2',n:'Via Inbox',dt:today(),src:'siri'});$('ok').click();{const q=S.exp[S.exp.length-1];if(q.src||srcOf(q).length)o.push('mehrdeutiges Siri/Dot-Eingang bekam Quelle');}$('modalRoot').innerHTML='';
     $('modalRoot').innerHTML='';S.exp.push({id:'lg1',type:'out',b,c:cats(b)[0][0],a:5,n:'Alt #dot',t:Date.now()-1000});
-    if(srcOf(S.exp.find(e=>e.id=='lg1')).join()!='dot')o.push('Altmarker nicht erkannt');if(nShow(S.exp.find(e=>e.id=='lg1'))!='Alt')o.push('Altmarker nicht ausgeblendet: '+nShow(S.exp.find(e=>e.id=='lg1')));if(S.exp.find(e=>e.id=='lg1').n!='Alt #dot')o.push('Altdaten verändert');
-    openSheet(s);if($('etags')&&/siri/i.test($('etags').value))o.push('Quelle steht im Tags-Feld');$('etags').value='#urlaub';$('ok').click();const s2=S.exp.find(e=>e.id==s.id);if(!s2||s2.src!='siri'||!(s2.tg||[]).includes('siri')||!(s2.tg||[]).includes('urlaub'))o.push('Bearbeiten verliert Quelle/Tag');
-    $('modalRoot').innerHTML='';tab='list';render();const h=document.body.innerHTML;if(!h.includes('data-src="siri"'))o.push('Chip fehlt in Liste');
+    if(srcOf(S.exp.find(e=>e.id=='lg1')).length)o.push('Textmarker #dot fälschlich als Quelle gedeutet');if(nShow(S.exp.find(e=>e.id=='lg1'))!='Alt #dot')o.push('Altmarker verändert dargestellt');if(S.exp.find(e=>e.id=='lg1').n!='Alt #dot')o.push('Altdaten verändert');if(srcOf({tg:['siri'],n:'Buchung dot Testladen'}).length||srcOf({tg:['applepay'],n:'Apple Pay: x'}).length)o.push('tg siri/applepay/Text dürfen kein Quellen-Chip sein');if(userTags({tg:['applepay','urlaub']}).join()!='applepay,urlaub'||userTags({tg:['wechselgeld'],src:'dot'}).length)o.push('Altbestand-Tags: Anzeige');if(srcOf({src:'dot'}).join()!='dot')o.push('strukturierte Quelle dot nicht erkannt');
+    openSheet(s);if($('etags')&&/siri/i.test($('etags').value))o.push('Quelle steht im Tags-Feld');$('etags').value='#urlaub';$('ok').click();const s2=S.exp.find(e=>e.id==s.id);if(!s2||s2.src!='applepay'||!(s2.tg||[]).includes('applepay')||!(s2.tg||[]).includes('urlaub'))o.push('Bearbeiten verliert Quelle/Tag');
+    $('modalRoot').innerHTML='';tab='list';render();const h=document.body.innerHTML;if(!h.includes('data-src="applepay"'))o.push('Chip fehlt in Liste');if(/data-src="siri"/.test(h))o.push('falscher Siri-Chip in Liste');
     }catch(x){o.push('Fehler '+x.message)}finally{$('modalRoot').innerHTML='';S.exp=JSON.parse(OE)}return o.join('; ')})()`);
   /* v835: Quelle bei Sync, Retry und Dedupe – simulierte Ablage (nur JSON im Speicher, synthetische Daten, keine echte Server-Ablage) */
   await REG('Quellen-Hashtags: Retry/Dedupe der Kartenzahlung und Sync-Zusammenführung erhalten src (v835)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),b=BUDG[0],c=cats(b)[0][0],q=x=>JSON.parse(JSON.stringify(x));try{S.exp=[];S.clipSeen=[];S.paySeen=[];
-    const r={type:'out',b,c,a:7,n:'Testladen',dt:today(),tag:'applepay',key:'k-synth-1'};
+    const r={type:'out',b,c,a:7,n:'Testladen',dt:today(),tag:'applepay',key:'k-synth-1',src:'applepay'};clipCommit([{type:'out',b,c,a:2,n:'Buchung dot Laden',dt:today(),tag:'siri'}],false);{const z=S.exp.find(e=>e.n=='Buchung dot Laden');if(!z||z.src||srcOf(z).length)o.push('Siri/Dot-Text bekam Quelle');}
     clipCommit([r],true);clipCommit([q(r)],true);const ap=S.exp.filter(e=>e.n=='Testladen');if(ap.length!=1)o.push('Retry bucht doppelt: '+ap.length);else if(ap[0].src!='applepay'||(ap[0].n||'').includes('#'))o.push('Apple Pay: src fehlt oder Text verändert');
     if(!payHandled('k-synth-1'))o.push('Schlüssel nicht als bearbeitet vermerkt');
     const mk=(id,src,n)=>({id,type:'out',b,c,a:3,n,t:Date.now()-5e3,tg:src?[src]:[],src});
@@ -1182,5 +1201,44 @@ S.exp=O;S.cars=OC;S.sam=OS;setView=null;return o.join('; ')})()`);
     const m2=syMerge(q(m1),q(rem),null);if(JSON.stringify(m2.exp.map(e=>[e.id,e.src||'']).sort())!=JSON.stringify(m1.exp.map(e=>[e.id,e.src||'']).sort())||m2.exp.length!=m1.exp.length)o.push('Sync-Retry nicht idempotent');
     const rt=JSON.parse(JSON.stringify(m1));if(rt.exp.some(e=>e.src&&!SRCL[e.src]))o.push('unbekannte Quelle nach Rundlauf');
     }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
+  /* v860: Schlüssel je Eingangsart: Bestandsschutz, älterer Server unverändert, Rotation/Widerruf erst nach Serverantwort */
+  await REG('Schlüssel je Eingangsart: Bestandsschlüssel bleibt, älterer Server wird nie berührt, Rotation/Widerruf nur nach Serverantwort (v860)','2027-01-02T12:00',`(async()=>{const o=[],OPC=pushCall,OL=localStorage.getItem('cf_siri'),OSC=localStorage.getItem('cf_siri_sc'),OCAP=siriCap;try{const sent=[];let fail=false;pushCall=async(op,x)=>{sent.push([op,x]);if(fail)return{error:'x'};return{ok:true}};
+    siriSet({k:'cf_alt_bestand_key_0000000001',at:1});localStorage.removeItem('cf_siri_sc');
+    if(siriKeyFor('siri')!='cf_alt_bestand_key_0000000001'||siriKeyFor('wallet')!='cf_alt_bestand_key_0000000001')o.push('Bestandsschlüssel nicht Rückfall');
+    siriCap=false;let thr=false;try{await siriScRotate('wallet')}catch(e){thr=true}if(!thr||sent.length)o.push('älterer Server: Aufruf erfolgt trotzdem ('+sent.length+')');
+    try{await siriScRevoke(null)}catch(e){}if(sent.length||!siriGet())o.push('älterer Server: Widerruf berührt Bestand');
+    siriCap={scopes:true,keys:[]};const k=await siriScRotate('wallet');const c=sent.find(x=>x[0]=='siri_key');if(!c||c[1].scope!='wallet'||!/^[0-9a-f]{64}$/.test(c[1].h)||JSON.stringify(c[1]).includes(k))o.push('Rotation: falsche Anfrage oder Schlüssel im Klartext');
+    if(siriKeyFor('wallet')!=k||siriKeyFor('siri')!='cf_alt_bestand_key_0000000001'||siriGet().k!='cf_alt_bestand_key_0000000001')o.push('Rotation berührt falschen Schlüssel');
+    fail=true;siriCap={scopes:true,keys:[]};let t2=false;try{await siriScRotate('wallet')}catch(e){t2=true}if(!t2||siriKeyFor('wallet')!=k)o.push('Serverfehler: lokaler Schlüssel geändert');
+    t2=false;try{await siriScRevoke('wallet')}catch(e){t2=true}if(!t2||siriKeyFor('wallet')!=k)o.push('Serverfehler beim Widerruf: lokal entfernt');
+    fail=false;siriCap={scopes:true,keys:[]};await siriScRevoke('wallet');const rv=sent.filter(x=>x[0]=='siri_key_revoke').pop();if(!rv||rv[1].scope!='wallet'||siriKeyFor('wallet')!='cf_alt_bestand_key_0000000001')o.push('Widerruf wallet');
+    siriCap={scopes:true,keys:[]};await siriScRevoke(null);const rv2=sent.filter(x=>x[0]=='siri_key_revoke').pop();if(rv2[1].scope!==null||siriGet())o.push('Widerruf Bestand');
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OPC;siriCap=OCAP;if(OL===null)localStorage.removeItem('cf_siri');else localStorage.setItem('cf_siri',OL);if(OSC===null)localStorage.removeItem('cf_siri_sc');else localStorage.setItem('cf_siri_sc',OSC)}return o.join('; ')})()`);
+  /* v860: zwei echte Käufe mit gleichem Text und Zeitstempel: zwei Buchungen mit Herkunft, Status je Inbox-ID zurückgemeldet */
+  await REG('Zwei gleiche Käufe: zwei Buchungen mit src, Statusabgleich je Inbox-ID (v860)','2027-01-02T12:00',`(async()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),OPC=pushCall,OP=PAYSV,b=BUDG[0],c=cats(b)[0][0];try{S.exp=[];S.clipSeen=[];S.paySeen=[];const sent=[];pushCall=async(op,x)=>{sent.push([op,x]);return{}};
+    try{localStorage.setItem('cfPayV','11')}catch(e){}
+    const row=id=>({id,txt:'Buchung: Penny 4,44 · 01.01.2027',created_at:'2027-01-01T10:00:00Z',status:'offen',source:'siri'});const rows=[row(971),row(972)];paySvSet(rows);
+    const k=rows.map(r=>payKey(payLine(r)));if(k[0]===k[1])o.push('gleiche Schlüssel für zwei Käufe');
+    const mk=(r,key)=>({type:'out',b,c,a:4.44,n:'Penny',dt:today(),tag:'siri',key,src:PAYSRC[key]||undefined});
+    clipCommit([mk(rows[0],k[0]),mk(rows[1],k[1])],true);
+    const ex=S.exp.filter(e=>e.n=='Penny');if(ex.length!=2)o.push('Buchungen: '+ex.length+' statt 2');if(ex.some(e=>e.src!='siri'))o.push('Herkunft fehlt');
+    payDone(k,'gebucht');await Promise.resolve();const ids=sent.filter(x=>x[0]=='inbox_set').flatMap(x=>x[1].ids);if(!(ids.includes(971)&&ids.includes(972)))o.push('Status nicht je ID: '+JSON.stringify(ids));
+    }catch(e){o.push('Fehler '+e.message)}finally{pushCall=OPC;PAYSV=OP;S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1]}return o.join('; ')})()`);
+  /* v837: Herkunft aus dem serverseitigen Inbox-Feld `source` bis zum Chip; Freitext, falsche Werte und fehlendes Feld ergeben nie eine Quelle */
+  await REG('Inbox-source: nur gültiger Serverwert wird Quelle, Wiederholung bucht nicht doppelt, Sync erhält src (v837)','2026-12-31T12:00',`(()=>{const o=[],OE=JSON.stringify(S.exp),OS=JSON.stringify([S.clipSeen,S.paySeen]),OP=PAYSV,b=BUDG[0],c=cats(b)[0][0],q=x=>JSON.parse(JSON.stringify(x));try{S.exp=[];S.clipSeen=[];S.paySeen=[];
+    const row=(id,txt,source)=>Object.assign({id,txt,created_at:'2026-12-31T10:00:00Z',status:'offen'},source===undefined?{}:{source});
+    const rows=[row(901,'Buchung: 12,34 Euro dot Testladen Lebensmittel','dot'),row(902,'Buchung: 5 Euro Kiosk','admin'),row(903,'Buchung: 6 Euro dot Kiosk'),row(904,'Buchung: 7 Euro Café','siri'),row(905,'Buchung: 8 Euro Markt','DOT')];
+    paySvSet(rows);const S9=r=>PAYSRC[payKey(payLine(r))]||'';
+    if(S9(rows[0])!='dot')o.push('gültiges dot nicht übernommen');if(S9(rows[1])||S9(rows[4]))o.push('ungültiger Wert wurde Quelle');if(S9(rows[2]))o.push('Freitext dot wurde Quelle');if(S9(rows[3])!='siri')o.push('siri nicht übernommen');
+    const mkr=(r,n,a)=>({type:'out',b,c,a,n,dt:today(),tag:'siri',key:payKey(payLine(r)),src:S9(r)||undefined});
+    clipCommit([mkr(rows[0],'Testladen',12.34)],true);clipCommit([mkr(rows[1],'Kiosk',5)],true);clipCommit([mkr(rows[2],'Kiosk2',6)],true);
+    const g=n=>S.exp.find(e=>e.n==n);if(!g('Testladen')||g('Testladen').src!='dot')o.push('Buchung ohne dot');if(g('Kiosk').src||g('Kiosk2').src)o.push('Buchung mit falscher Quelle');
+    paySvSet(rows);if(S9(rows[0])!='dot')o.push('Wiederholung verliert Herkunft');
+    const loc=q(S);loc.exp=[Object.assign(q(g('Testladen')))];loc._m=2000;const rem=q(S);rem.exp=[];rem._m=1000;const m=syMerge(q(loc),q(rem),null);if(!m.exp.find(e=>e.n=='Testladen'&&e.src=='dot'))o.push('Sync verliert dot');
+    if(srcNote('Dot brezen kolb','dot')!='brezen kolb')o.push('Dot-Wort bleibt in der Notiz');if(srcNote('Dot brezen kolb','')!='Dot brezen kolb'||srcNote('Dot brezen kolb','siri')!='Dot brezen kolb')o.push('Notiz ohne strukturierte dot-Herkunft verändert');if(srcNote('Dotterblume','dot')!='Dotterblume'||srcNote('Dot','dot')!='Dot')o.push('srcNote zu gierig');
+    if(!clipLine({type:'out',b,c,a:9.1,n:'brezen kolb',dt:today(),src:'dot',tag:'siri'}).includes('#Dot'))o.push('Bestätigungskarte ohne #Dot');if(clipLine({type:'out',b,c,a:9.1,n:'Dot x',dt:today(),tag:'siri'}).includes('srcchip')||clipLine({type:'out',b,c,a:9.1,n:'Apple Pay: x',dt:today(),tag:'applepay'}).includes('srcchip'))o.push('Bestätigungskarte: falsches Kennzeichen ohne Herkunft');
+    openSheet(null,{type:'out',b,c,amt:'9,1',n:'brezen kolb',dt:today(),sx:'dot'});E.more=true;drawSheet();{const H=($('sheetRoot')||{}).innerHTML||'';if(!/Quelle[\\s\\S]{0,200}#Dot/.test(H)||/Dot brezen/.test(H))o.push('Maske zeigt Quelle nicht als #Dot');}$('sheetRoot').innerHTML='';$('modalRoot').innerHTML='';
+    tab='list';render();if(!document.body.innerHTML.includes('data-src="dot"'))o.push('Dot-Chip fehlt');
+    }catch(x){o.push('Fehler '+x.message)}finally{S.exp=JSON.parse(OE);const z=JSON.parse(OS);S.clipSeen=z[0];S.paySeen=z[1];paySvSet(OP||[])}return o.join('; ')})()`);
   await br.close();
   console.log(`Plausi: ${runs} Szenarien × ${n} Regeln · ${fail?fail+' Fehler':'keine Fehler'}${warn?' · '+warn+' Warnungen':''}`);process.exit(fail?1:0)})();
