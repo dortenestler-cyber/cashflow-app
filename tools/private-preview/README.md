@@ -20,4 +20,4 @@ Die [Codex-Dokumentation](https://learn.chatgpt.com/docs/environments/cloud-envi
 
 Der Dienst protokolliert keine Anfragen. Für die vorgelagerte Infrastruktur und den Browserverlauf ist keine Unterdrückung von Query-Parametern belegt. Daher nur künstliche Werte auf /simulation/return. Der echte Callback-Pfad wird abgewiesen. Keine Anbieter-Codes oder sonstigen vertraulichen Daten an diese Vorschau senden. Keine Änderung der Registrierung. Ein anderes Hosting ist für die Simulation nicht erforderlich.
 
-Lokaler Test mit Node 24 und den gepinnten Testabhängigkeiten über `node tools/private-preview/test.mjs`. Chromium verwendet eine abgefangene synthetische HTTPS-Origin und den isolierten Testserver auf einem flüchtigen Port. Die Tests prüfen die Browserlogik, nicht die Anmeldung am Cloud-Portal.
+Lokaler Test mit Node 24 und den gepinnten Testabhängigkeiten über `node tools/private-preview/test.mjs`. Chromium verwendet einen isolierten lokalen Testproxy auf einem flüchtigen Port. Er bildet die Test-Origin auf eine synthetische HTTPS-Origin ab. Die Tests prüfen die Browserlogik, nicht die Anmeldung am Cloud-Portal.

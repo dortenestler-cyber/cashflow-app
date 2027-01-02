@@ -61,24 +61,35 @@ test('session, host, origin, single use, cancellation, expiry and isolation',asy
  expire()
  assert.equal((await request(c.path,c.h)).status,403)
 })
-test('mobile simulation through isolated browser with synthetic HTTPS origin',async t=>{
+test('mobile browser follows both redirects through isolated fixture proxy',async t=>{
  const {request}=await setup(t)
- const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--host-resolver-rules=MAP * ~NOTFOUND','--no-proxy-server']})
+ // Chromium does not consistently intercept subsequent 303s in route.fulfill.
+ // Restrict the fixture to a random loopback port and translate only its exact origin.
+ let base
+ const redirects=[]
+ const proxy=http.createServer(async(req,res)=>{
+   if('http://'+req.headers.host!==base){res.writeHead(403);return res.end()}
+   const headers={}
+   if(req.headers.cookie)headers.cookie=req.headers.cookie
+   if(req.headers.origin)headers.origin=req.headers.origin===base?origin:req.headers.origin
+   if(req.headers['content-type'])headers['content-type']=req.headers['content-type']
+   let body=null
+   if(req.method==='POST'){body='';for await(const part of req)body+=part}
+   const response=await request(req.url,headers,body)
+   if(response.status===303)redirects.push(response.headers.location.split('?')[0])
+   res.writeHead(response.status,response.headers)
+   res.end(response.body)
+ })
+ proxy.listen(0,'127.0.0.1')
+ await once(proxy,'listening')
+ base='http://127.0.0.1:'+proxy.address().port
+ t.after(()=>proxy.close())
+ const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-proxy-server']})
  t.after(()=>browser.close())
  const ctx=await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true,serviceWorkers:'block'})
- await ctx.route('**/*',async route=>{
-   const r=route.request(),u=new URL(r.url())
-   if(u.origin!==origin)return route.abort()
-   const headers=await r.allHeaders()
-   const response=await request(u.pathname+u.search,Object.fromEntries(Object.entries(headers).filter(([k])=>['origin','cookie','content-type'].includes(k))),r.postData())
-   const out={'content-type':response.headers['content-type'],'content-security-policy':response.headers['content-security-policy'],'referrer-policy':response.headers['referrer-policy']}
-   if(response.headers['set-cookie'])out['set-cookie']=response.headers['set-cookie'][0]
-   if(response.headers.location)out.location=origin+response.headers.location
-   await route.fulfill({...response,headers:out})
- })
  const p=await ctx.newPage()
  p.setDefaultTimeout(7000)
- await p.goto(origin)
+ await p.goto(base)
  const tap=name=>p.getByRole('button',{name}).tap()
  await tap('Test starten')
  await tap('Test widerrufen')
@@ -87,6 +98,7 @@ test('mobile simulation through isolated browser with synthetic HTTPS origin',as
  await tap('Test starten')
  await tap('Rückleitung testen')
  await p.getByText('Rückleitung erfolgreich').waitFor()
- assert.equal(p.url(),origin+'/result')
+ assert.equal(p.url(),base+'/result')
+ assert.deepEqual(redirects,['/simulation/return','/result'])
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
 })
